@@ -1,0 +1,18 @@
+{
+  "name": "salsa-studio-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@scala-js/vite-plugin-scalajs": "^1.1.0",
+    "vite": "^7.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+target/
+node_modules/
+dist/
+.bsp/
+.metals/
+.bloop/
+.vite/
+.idea/
+.vscode/
+metals.sbt
+.DS_Store
+.env*
+# Mixamo / Blender assets are licensed per user and must never be committed
+assets/**/*.glb
+*.glb
+*.fbx

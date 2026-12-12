@@ -1,0 +1,10 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2230; font-family: system-ui, sans-serif; color: #eef; }
+#app canvas { display: block; }
+.panel { position: fixed; top: 12px; left: 12px; background: rgba(20, 24, 36, 0.82); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; }
+.title { font-weight: 700; letter-spacing: 0.04em; }
+.row { display: flex; gap: 8px; align-items: center; }
+button, select { background: #2c3347; color: #eef; border: 1px solid #4a5370; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button.play { min-width: 70px; font-weight: 600; }
+input[type=range] { width: 170px; }
+.count { position: fixed; top: 12px; right: 24px; font-size: 72px; font-weight: 800; color: #9aa4c4; font-variant-numeric: tabular-nums; }
+.count.accent { color: #f5c542; }

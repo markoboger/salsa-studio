@@ -1,0 +1,124 @@
+package salsa.web.three
+
+import org.scalajs.dom
+import scala.scalajs.js
+import scala.scalajs.js.annotation.*
+
+// Minimal Scala.js facades for the parts of Three.js the scene uses.
+
+@js.native
+@JSImport("three", "Vector3")
+class Vector3(var x: Double = js.native, var y: Double = js.native, var z: Double = js.native) extends js.Object:
+  def set(x: Double, y: Double, z: Double): Vector3 = js.native
+  def copy(v: Vector3): Vector3                    = js.native
+
+@js.native
+@JSImport("three", "Quaternion")
+class Quaternion() extends js.Object:
+  def setFromUnitVectors(from: Vector3, to: Vector3): Quaternion = js.native
+  def copy(q: Quaternion): Quaternion                            = js.native
+  def invert(): Quaternion                                       = js.native
+  def premultiply(q: Quaternion): Quaternion                     = js.native
+  def multiply(q: Quaternion): Quaternion                        = js.native
+
+@js.native
+@JSImport("three", "Euler")
+class Euler() extends js.Object:
+  var x: Double = js.native
+  var y: Double = js.native
+  var z: Double = js.native
+
+@js.native
+@JSImport("three", "Object3D")
+class Object3D() extends js.Object:
+  var name: String            = js.native
+  val position: Vector3       = js.native
+  val rotation: Euler         = js.native
+  val quaternion: Quaternion  = js.native
+  val scale: Vector3          = js.native
+  var castShadow: Boolean     = js.native
+  var receiveShadow: Boolean  = js.native
+  def add(objects: Object3D*): this.type = js.native
+
+@js.native
+@JSImport("three", "Group")
+class Group() extends Object3D
+
+@js.native
+@JSImport("three", "Color")
+class Color(value: js.Any) extends js.Object
+
+@js.native
+@JSImport("three", "Scene")
+class Scene() extends Object3D:
+  var background: Color = js.native
+
+@js.native
+@JSImport("three", "PerspectiveCamera")
+class PerspectiveCamera(fov: Double, aspectRatio: Double, near: Double, far: Double) extends Object3D:
+  var aspect: Double                = js.native
+  def updateProjectionMatrix(): Unit = js.native
+
+@js.native
+@JSImport("three", "BufferGeometry")
+class BufferGeometry() extends js.Object
+
+@js.native
+@JSImport("three", "CapsuleGeometry")
+class CapsuleGeometry(radius: Double, length: Double, capSegments: Int, radialSegments: Int) extends BufferGeometry
+
+@js.native
+@JSImport("three", "SphereGeometry")
+class SphereGeometry(radius: Double, widthSegments: Int, heightSegments: Int) extends BufferGeometry
+
+@js.native
+@JSImport("three", "BoxGeometry")
+class BoxGeometry(width: Double, height: Double, depth: Double) extends BufferGeometry
+
+@js.native
+@JSImport("three", "PlaneGeometry")
+class PlaneGeometry(width: Double, height: Double) extends BufferGeometry
+
+@js.native
+@JSImport("three", "ConeGeometry")
+class ConeGeometry(radius: Double, height: Double, radialSegments: Int) extends BufferGeometry
+
+@js.native
+@JSImport("three", "Material")
+class Material() extends js.Object
+
+@js.native
+@JSImport("three", "MeshStandardMaterial")
+class MeshStandardMaterial(parameters: js.Object) extends Material
+
+@js.native
+@JSImport("three", "Mesh")
+class Mesh(geometry: BufferGeometry, material: Material) extends Object3D
+
+@js.native
+@JSImport("three", "GridHelper")
+class GridHelper(size: Double, divisions: Int, colorCenterLine: js.Any, colorGrid: js.Any) extends Object3D
+
+@js.native
+@JSImport("three", "HemisphereLight")
+class HemisphereLight(skyColor: js.Any, groundColor: js.Any, intensity: Double) extends Object3D
+
+@js.native
+@JSImport("three", "DirectionalLight")
+class DirectionalLight(color: js.Any, intensity: Double) extends Object3D
+
+@js.native
+@JSImport("three", "WebGLRenderer")
+class WebGLRenderer(parameters: js.Object) extends js.Object:
+  val domElement: dom.HTMLCanvasElement                          = js.native
+  def setSize(width: Double, height: Double): Unit               = js.native
+  def setPixelRatio(ratio: Double): Unit                         = js.native
+  def render(scene: Scene, camera: PerspectiveCamera): Unit      = js.native
+  def setAnimationLoop(callback: js.Function1[Double, Unit]): Unit = js.native
+
+@js.native
+@JSImport("three/examples/jsm/controls/OrbitControls.js", "OrbitControls")
+class OrbitControls(camera: PerspectiveCamera, element: dom.HTMLElement) extends js.Object:
+  val target: Vector3          = js.native
+  var enableDamping: Boolean   = js.native
+  def update(): Boolean        = js.native
