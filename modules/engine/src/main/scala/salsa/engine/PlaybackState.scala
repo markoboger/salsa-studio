@@ -1,12 +1,32 @@
 package salsa.engine
 
-import salsa.dsl.Timing
+import salsa.dsl.{CoordinationTravel, HandHold, HandPlane, HandPlanes, Position, Timing}
 import scala.util.Try
 
 final case class CameraState(position: Vec3, target: Vec3)
 
 /** What survives a page reload (stored in sessionStorage). */
-final case class PlaybackState(bpm: Double, beat: Double, timing: Timing, figure: String, camera: Option[CameraState])
+final case class PlaybackState(
+    bpm: Double,
+    beat: Double,
+    timing: Timing,
+    figure: String,
+    camera: Option[CameraState],
+    /** A static position shown instead of the figure; None plays the figure. */
+    position: Option[Position] = None,
+    /** Which mannequins are shown. */
+    visibility: DancerVisibility = DancerVisibility.Default,
+    /** Hand-plane levels chosen in the UI for the left and right hand (None = auto). */
+    planes: HandPlanes = HandPlanes.Auto,
+    /** Heel state of each foot of each dancer (default flat). */
+    heels: CoupleHeels = CoupleHeels.Flat,
+    /** The hold chosen in the "Handhaltung" dropdown (selection only). */
+    handHold: HandHold = HandHoldChoice.Default,
+    /** The direction chosen in the "Richtung" dropdown (Koordination: in place, Adelante, Atras). */
+    travel: CoordinationTravel = TravelChoice.Default,
+    /** The Figur option (FigureTree), e.g. the Damenrechtsdrehung. */
+    variant: FigureVariant = FigureTree.DefaultVariant
+)
 
 object PlaybackState:
   val StorageKey: String = "salsa-studio:playback"
@@ -28,7 +48,18 @@ object PlaybackState:
       s"timing=${s.timing}",
       s"figure=${escape(s.figure)}",
       s"cam=${cam}"
-    ).mkString(";")
+    ).++(s.position.map(p => s"pos=${p}"))
+      .++(Option.when(s.visibility != DancerVisibility.Default)(s"vis=${s.visibility}"))
+      .++(s.planes.left.map(p => s"pl=$p"))
+      .++(s.planes.right.map(p => s"pr=$p"))
+      .++(Option.when(s.heels.leader.left != HeelState.Flat)(s"hll=${s.heels.leader.left}"))
+      .++(Option.when(s.heels.leader.right != HeelState.Flat)(s"hlr=${s.heels.leader.right}"))
+      .++(Option.when(s.heels.follower.left != HeelState.Flat)(s"hfl=${s.heels.follower.left}"))
+      .++(Option.when(s.heels.follower.right != HeelState.Flat)(s"hfr=${s.heels.follower.right}"))
+      .++(Option.when(s.handHold != HandHoldChoice.Default)(s"hh=${HandHoldChoice.value(s.handHold)}"))
+      .++(Option.when(s.travel != TravelChoice.Default)(s"tr=${TravelChoice.value(s.travel)}"))
+      .++(Option.when(s.variant != FigureTree.DefaultVariant)(s"fv=${FigureTree.value(s.variant)}"))
+      .mkString(";")
 
   /** Lenient decoding: unknown or broken input yields None, out-of-range tempo is clamped. */
   def decode(raw: String): Option[PlaybackState] =
@@ -48,5 +79,14 @@ object PlaybackState:
         val camera = kv.get("cam").map(_.split(",").toList.flatMap(_.toDoubleOption)).collect {
           case List(a, b, c, d, e, f) => CameraState(Vec3(a, b, c), Vec3(d, e, f))
         }
-        PlaybackState(Tempo.clamp(bpm), beat, timing, figure, camera)
+        val position = kv.get("pos").flatMap(p => Try(Position.valueOf(p)).toOption)
+        val visibility = kv.get("vis").flatMap(DancerVisibility.parse).getOrElse(DancerVisibility.Default)
+        def plane(k: String) = kv.get(k).flatMap(v => Try(HandPlane.valueOf(v)).toOption)
+        PlaybackState(Tempo.clamp(bpm), beat, timing, figure, camera, position, visibility,
+          HandPlanes(plane("pl"), plane("pr")),
+          { def heel(k: String) = kv.get(k).flatMap(HeelState.parse).getOrElse(HeelState.Flat)
+            CoupleHeels(FootHeels(heel("hll"), heel("hlr")), FootHeels(heel("hfl"), heel("hfr"))) },
+          kv.get("hh").flatMap(HandHoldChoice.parse).getOrElse(HandHoldChoice.Default),
+          kv.get("tr").flatMap(TravelChoice.parse).getOrElse(TravelChoice.Default),
+          kv.get("fv").flatMap(FigureTree.parse).getOrElse(FigureTree.DefaultVariant) )
     else None

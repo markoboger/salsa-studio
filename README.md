@@ -17,7 +17,7 @@ dancers animate in 3D in the browser. Pure **Scala.js** + **Three.js**, no backe
 ## The DSL
 
 Figures are written from the leader's point of view, one slot per count. The follower is derived from the
-position (mirrored when facing each other, parallel in shadow / side by side).
+position (mirrored when facing each other, parallel in Cuddle, Sweetheart and the Shadow positions).
 
 ```scala
 import salsa.dsl.*
@@ -27,8 +27,8 @@ val frontBasic = figure("front basic", Closed)(LF.forward, RF.replace, LF.close,
 val backBasic  = figure("back basic", Closed)(RF.back, LF.replace, RF.close, pause)     // counts 5-8
 val basic      = (frontBasic andThen backBasic).named("basic")
 
-val basicOpen  = basic.in(OpenFacing)                         // default two-hand hold
-val crossed    = basic.in(CrossHand, L.right holds F.right, L.left holds F.left)
+val basicOpen  = basic.in(Open)                               // default hold: LeftRight
+val cuddle     = basic.in(Cuddle)                             // side by side, facing the same way, close embrace
 val longer     = basic.repeat(4)
 ```
 

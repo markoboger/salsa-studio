@@ -4,6 +4,11 @@ package salsa.dsl
 enum Dancer:
   case Leader, Follower
 
+  def other: Dancer = if this == Leader then Follower else Leader
+
+  /** Short tag used in the DSL and in messages: L or F. */
+  def tag: String = if this == Leader then "L" else "F"
+
 enum Foot:
   case Left, Right
 
@@ -27,11 +32,33 @@ enum Move:
   case Close
   /** Step in place on the home position. */
   case InPlace
+  /** Step n grid cells forward (n > 0) or backward (n < 0) along the dancer's own facing, measured from where the
+    * foot is NOW (its previous position), so consecutive steps add up. One cell = Timeline.CellSize.
+    */
+  case Cells(n: Double)
+  /** Step n grid cells sideways, away from the body, measured from the foot's HOME spot (not from where it is now);
+    * the follower's mirror is automatic (the opposite foot goes to her own other side). One cell = Timeline.CellSize.
+    */
+  case SideCells(n: Double)
+  /** Weight shift (rock): the weight goes onto this foot; no foot moves.
+    */
+  case Rock
+  /** Bring this foot back to its start spot (home), wherever it is. */
+  case Home
+  /** Bring both feet back to their start spots (home); the weight goes onto this foot. */
+  case BothHome
+
+  /** A step forward along the dancer's facing: a forward break or a positive number of cells. */
+  def isForward: Boolean = this match
+    case Forward  => true
+    case Cells(n) => n > 0
+    case _        => false
 
   def mirrored: Move = this match
-    case Forward => Back
-    case Back    => Forward
-    case other   => other
+    case Forward  => Back
+    case Back     => Forward
+    case Cells(n) => Cells(-n)
+    case other    => other
 
 /** One count of a figure: either a step or a pause. */
 sealed trait Slot
@@ -52,13 +79,6 @@ enum FollowerRule:
   def apply(step: Step): Step = this match
     case Mirror   => step.mirrored
     case Parallel => step.parallel
-
-enum Hand:
-  case Left, Right
-
-/** A hand connection: the leader's hand holds the follower's hand. */
-final case class HandHold(leader: Hand, follower: Hand):
-  override def toString: String = s"L.${leader} holds F.${follower}"
 
 enum Timing:
   case On1, On2

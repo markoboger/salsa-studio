@@ -37,3 +37,31 @@ object ClickTrack:
       .takeWhile(_._2 < until)
       .map { (b, t) => val c = countOf(b); Click(t, b, c, c == 1 || c == 5) }
       .toVector
+
+  /** All clicks whose beat lies in [fromBeat, untilBeat), timed on the clock. Windows in BEATS (like the band's) are the
+    * ones to schedule with: consecutive windows never overlap or leave a gap, also when a tempo change re-anchors the
+    * clock in between. (Windows in seconds can play a beat twice or drop one then: a beat already scheduled at its old
+    * time lies after the new window start, or a beat not yet scheduled falls before it.)
+    */
+  def clicksBetweenBeats(clock: BeatClock, fromBeat: Double, untilBeat: Double): Vector[Click] =
+    if !(untilBeat > fromBeat) then Vector.empty
+    else
+      val first = math.ceil(fromBeat - 1e-9).toLong
+      Iterator.iterate(first)(_ + 1)
+        .takeWhile(_.toDouble < untilBeat - 1e-9)
+        .map { b => val c = countOf(b); Click(clock.timeOf(b.toDouble), b, c, c == 1 || c == 5) }
+        .toVector
+
+/** Where click scheduling has got to: the beat up to which clicks are scheduled (None before the first pump after Play).
+  * Same model as the band's MusicCursor and the count voice's VoiceCursor, so clicks, band and voice always agree on
+  * which beats are scheduled and at which times, also across tempo changes (the beat is continuous, see BeatClock.withBpm).
+  */
+final case class ClickCursor(scheduledUntil: Option[Double] = None):
+  /** After a tempo change: continue from the given beat (see salsa.engine.music.Retime). */
+  def resume(from: Option[Double]): ClickCursor = ClickCursor(from)
+
+  def pump(clock: BeatClock, now: Double, lookAhead: Double = salsa.engine.music.MusicSchedule.LookAhead): (ClickCursor, Vector[Click]) =
+    val from  = scheduledUntil.getOrElse(math.max(clock.anchorBeat, clock.beatAt(now)))
+    val until = clock.beatAt(now + lookAhead)
+    if until <= from then (ClickCursor(Some(from)), Vector.empty)
+    else (ClickCursor(Some(until)), ClickTrack.clicksBetweenBeats(clock, from, until))

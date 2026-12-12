@@ -37,6 +37,7 @@ class Object3D() extends js.Object:
   val quaternion: Quaternion  = js.native
   val scale: Vector3          = js.native
   var castShadow: Boolean     = js.native
+  var visible: Boolean        = js.native
   var receiveShadow: Boolean  = js.native
   def add(objects: Object3D*): this.type = js.native
 
@@ -61,7 +62,19 @@ class PerspectiveCamera(fov: Double, aspectRatio: Double, near: Double, far: Dou
 
 @js.native
 @JSImport("three", "BufferGeometry")
-class BufferGeometry() extends js.Object
+class BufferGeometry() extends js.Object:
+  def getAttribute(name: String): BufferAttribute = js.native
+  def computeVertexNormals(): Unit               = js.native
+
+@js.native
+@JSImport("three", "BufferAttribute")
+class BufferAttribute() extends js.Object:
+  def count: Int                                                = js.native
+  def getX(index: Int): Double                                  = js.native
+  def getY(index: Int): Double                                  = js.native
+  def getZ(index: Int): Double                                  = js.native
+  def setXYZ(index: Int, x: Double, y: Double, z: Double): this.type = js.native
+  var needsUpdate: Boolean                                      = js.native
 
 @js.native
 @JSImport("three", "CapsuleGeometry")
@@ -74,6 +87,13 @@ class SphereGeometry(radius: Double, widthSegments: Int, heightSegments: Int) ex
 @js.native
 @JSImport("three", "BoxGeometry")
 class BoxGeometry(width: Double, height: Double, depth: Double) extends BufferGeometry
+
+@js.native
+@JSImport("three", "CylinderGeometry")
+class CylinderGeometry(
+    radiusTop: Double, radiusBottom: Double, height: Double, radialSegments: Int, heightSegments: Int,
+    openEnded: Boolean, thetaStart: Double, thetaLength: Double
+) extends BufferGeometry
 
 @js.native
 @JSImport("three", "PlaneGeometry")

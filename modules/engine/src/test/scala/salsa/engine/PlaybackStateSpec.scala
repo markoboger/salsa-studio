@@ -4,7 +4,7 @@ import org.scalacheck.Gen
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import salsa.dsl.Timing
+import salsa.dsl.{Position, Timing}
 
 class PlaybackStateSpec extends AnyFunSuite with Matchers with ScalaCheckPropertyChecks:
   val coord = Gen.choose(-20.0, 20.0)
@@ -16,10 +16,24 @@ class PlaybackStateSpec extends AnyFunSuite with Matchers with ScalaCheckPropert
     timing <- Gen.oneOf(Timing.values.toIndexedSeq)
     name   <- Gen.oneOf("basic", "basic (open)", "x;y=z%")
     cam    <- Gen.option(camera)
-  yield PlaybackState(bpm, beat, timing, name, cam)
+    pos    <- Gen.option(Gen.oneOf(Position.values.toIndexedSeq))
+  yield PlaybackState(bpm, beat, timing, name, cam, pos)
 
   test("encode/decode round-trips") {
     forAll(states)(s => PlaybackState.decode(PlaybackState.encode(s)) shouldBe Some(s))
+  }
+
+  test("a selected static position is persisted, no position means the figure plays") {
+    val s = PlaybackState.Default.copy(position = Some(Position.SieteFollower))
+    PlaybackState.encode(s) should include("pos=SieteFollower")
+    PlaybackState.decode(PlaybackState.encode(s)).get.position shouldBe Some(Position.SieteFollower)
+    PlaybackState.encode(PlaybackState.Default) should not include "pos="
+    PlaybackState.decode(PlaybackState.encode(PlaybackState.Default)).get.position shouldBe None
+  }
+
+  test("an unknown position name is ignored and old states without one still decode") {
+    PlaybackState.decode("v1;bpm=180;beat=1;timing=On1;pos=Nowhere").get.position shouldBe None
+    PlaybackState.decode("v1;bpm=180;beat=1;timing=On1").get.position shouldBe None
   }
 
   test("garbage decodes to None") {

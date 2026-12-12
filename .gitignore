@@ -14,3 +14,13 @@ metals.sbt
 assets/**/*.glb
 *.glb
 *.fbx
+
+# build tooling, scratch, test output, logs, screenshots, secrets (never commit)
+.scala-build/
+__ABS__tmp/
+.vite-cache/
+test-results/
+*.log
+screenshots/
+*.pem
+*.key

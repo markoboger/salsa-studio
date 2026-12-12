@@ -36,8 +36,12 @@ class TimelinePropertySpec extends AnyFunSuite with Matchers with ScalaCheckProp
     }
   }
 
+  private val allMoves: Seq[Move] = Seq(
+    Move.Forward, Move.Back, Move.Side, Move.Replace, Move.Close, Move.InPlace, Move.Rock, Move.Home, Move.BothHome,
+    Move.Cells(1), Move.Cells(-2), Move.Cells(0))
+
   test("mirroring twice is the identity") {
-    forAll(Gen.oneOf(Foot.values.toIndexedSeq), Gen.oneOf(Move.values.toIndexedSeq)) { (f, m) =>
+    forAll(Gen.oneOf(Foot.values.toIndexedSeq), Gen.oneOf(allMoves)) { (f, m) =>
       Step(f, m).mirrored.mirrored shouldBe Step(f, m)
     }
   }

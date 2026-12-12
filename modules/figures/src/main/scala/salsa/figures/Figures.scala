@@ -8,17 +8,30 @@ import salsa.dsl.Position.*
   */
 object Figures:
 
-  /** Leader: left forward on 1, replace on 2, close on 3, pause on 4. */
-  val frontBasic: Figure = figure("front basic", Closed)(LF.forward, RF.replace, LF.close, pause)
+  /** The basic step; the cell offsets are in salsa.dsl.BasicStep. The follower is mirrored
+    * automatically. Play dances it from the displayed static pose (Figure.startingFrom), so its Closed position
+    * here is only the default when no pose is shown.
+    */
+  val basicStep: Figure = BasicStep.figure(Closed)
 
-  /** Leader: right back on 5, replace on 6, close on 7, pause on 8. */
-  val backBasic: Figure = figure("back basic", Closed)(RF.back, LF.replace, RF.close, pause)
+  /** Koordination: the basic step's weight shifts and hip swing danced in place (no foot moves); see salsa.dsl.Koordination. */
+  val koordination: Figure = Koordination.figure(Closed)
 
-  /** The basic step (forward/back basic) in closed position. The follower is mirrored automatically. */
-  val basic: Figure = (frontBasic andThen backBasic).named("basic")
+  /** Cucaracha (first draft): a side step of one cell to each side, back home in between; see salsa.dsl.Cucaracha. */
+  val cucaracha: Figure = Cucaracha.figure(Closed)
 
-  /** The same basic in open facing position with a two-hand hold. */
-  val basicOpen: Figure = basic.in(OpenFacing).named("basic (open)")
+  /** Guapea: the basic step with the leader's L back on 1 and a small sideways R on 5; the follower keeps her BasicStep; see salsa.dsl.Guapea. */
+  val guapea: Figure = Guapea.figure(Closed)
+
+  /** The basic step in closed position. */
+  val basic: Figure = basicStep
+
+  /** The name the basic step had before it was renamed to "BasicStep"; still accepted when restoring a saved selection. */
+  val FormerBasicStepName: String = "Grundschritt"
+
+  /** The figure with this name, also accepting the former German name of the basic step (old saved state). */
+  def byName(name: String): Option[Figure] =
+    all.find(_.name == name).orElse(if name == FormerBasicStepName then Some(basicStep) else None)
 
   /** Figures offered in the UI; the first one is played by default. */
-  val all: List[Figure] = List(basic, basicOpen)
+  val all: List[Figure] = List(basicStep, koordination, cucaracha, guapea)

@@ -1,6 +1,9 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2230; font-family: system-ui, sans-serif; color: #eef; }
 #app canvas { display: block; }
 .panel { position: fixed; top: 12px; left: 12px; background: rgba(20, 24, 36, 0.82); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; }
+/* top bar: all remaining items in one horizontal row (TopBar.Items) */
+.panel.topbar { flex-direction: row; align-items: center; gap: 10px; }
+.panel.topbar .title { white-space: nowrap; margin-right: 4px; }
 .title { font-weight: 700; letter-spacing: 0.04em; }
 .row { display: flex; gap: 8px; align-items: center; }
 button, select { background: #2c3347; color: #eef; border: 1px solid #4a5370; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
@@ -8,3 +11,33 @@ button.play { min-width: 70px; font-weight: 600; }
 input[type=range] { width: 170px; }
 .count { position: fixed; top: 12px; right: 24px; font-size: 72px; font-weight: 800; color: #9aa4c4; font-variant-numeric: tabular-nums; }
 .count.accent { color: #f5c542; }
+.segmented { display: inline-flex; border: 1px solid #4a5370; border-radius: 6px; overflow: hidden; }
+button.segment { border: 0; border-radius: 0; background: #2c3347; }
+button.segment + button.segment { border-left: 1px solid #4a5370; }
+button.segment.active { background: #f5c542; color: #1d2230; font-weight: 600; }
+
+/* transport bar: Play, beat buttons 1-8 and the scrubber along the bottom edge */
+.transport { position: fixed; left: 12px; right: 12px; bottom: 12px; background: rgba(20, 24, 36, 0.82); padding: 8px 12px; border-radius: 10px; display: flex; gap: 12px; align-items: center; }
+.transport button.play { min-width: 70px; }
+.transport .beats { flex: none; }
+button.beat { border: 0; border-radius: 0; background: #2c3347; min-width: 34px; font-variant-numeric: tabular-nums; }
+button.beat + button.beat { border-left: 1px solid #4a5370; }
+button.beat.active { background: #f5c542; color: #1d2230; font-weight: 600; }
+.transport input.scrubber { flex: 0 1 24%; width: 24%; min-width: 120px; cursor: ew-resize; }
+.transport .scale-label { flex: none; font-variant-numeric: tabular-nums; color: #9aa4c4; }
+.transport .readout { flex: none; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: #9aa4c4; }
+.transport .tempo-label { flex: none; margin-left: auto; color: #9aa4c4; font-size: 12px; letter-spacing: 0.04em; }
+.transport .tempo { flex: none; }
+.transport .tempo button.segment { min-width: 44px; font-variant-numeric: tabular-nums; }
+.transport input.bpm-slider { flex: none; width: 120px; }
+.transport .bpm { flex: none; min-width: 4.6em; font-variant-numeric: tabular-nums; color: #9aa4c4; }
+.transport button.preset { flex: none; }
+
+/* top bar play icon: a small right-pointing triangle, smaller than the other top bar items */
+.panel.topbar button.top-play { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; }
+.panel.topbar button.top-play::before { content: ""; display: block; width: 0; height: 0; margin-left: 2px; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
+/* bottom Play button: triangle icon followed by the word Play (or Pause while playing) */
+.transport button.play { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.transport button.play::before { content: ""; display: inline-block; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
+/* "Handhaltung": greyed out (still visible, layout unchanged) while it is disabled, i.e. unless Position is Open */
+.panel.topbar select:disabled { opacity: 0.45; color: #9aa4c4; cursor: not-allowed; }

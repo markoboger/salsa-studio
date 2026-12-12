@@ -32,7 +32,8 @@ class TimelineSpec extends AnyFunSuite with Matchers:
     f1.leader.step shouldBe Some(LF.forward)
     f1.follower.step shouldBe Some(RF.back)
     f1.leader.left shouldBe Vec2(Timeline.HalfStance, Timeline.StepLength)
-    f1.follower.right shouldBe Vec2(-Timeline.HalfStance, -Timeline.StepLength)
+    // the follower's feet are shifted by the closed leg offset (towards her left, +x)
+    f1.follower.right shouldBe Vec2(-Timeline.HalfStance + Position.Closed.ClosedLegOffset, -Timeline.StepLength)
     f1.leader.weight shouldBe Foot.Left
     f1.follower.weight shouldBe Foot.Right
   }
@@ -43,7 +44,8 @@ class TimelineSpec extends AnyFunSuite with Matchers:
       val l = fr.leader.worldFoot(Foot.Left)
       val f = fr.follower.worldFoot(Foot.Right)
       (l.x - fr.leader.placement.anchor.x) shouldBe (f.x - fr.follower.placement.anchor.x) +- 1e-9
-      l.z shouldBe f.z +- 1e-9
+      // the follower's feet are shifted by the closed leg offset towards the leader's right (+z)
+      f.z - l.z shouldBe Position.Closed.ClosedLegOffset +- 1e-9
   }
 
   test("the basic returns to the start pose so the loop is seamless") {
@@ -63,15 +65,20 @@ class TimelineSpec extends AnyFunSuite with Matchers:
   }
 
   test("in(position) changes placement and holds") {
-    val open = basic.in(Position.OpenFacing)
+    val open = basic.in(Position.Open)
     val t    = Timeline.compileOrThrow(open)
-    t.frames.head.position shouldBe Position.OpenFacing
-    t.frames.head.holds shouldBe Set(L.left holds F.right, L.right holds F.left)
-    t.frames.head.leader.placement.anchor.x shouldBe -0.6
+    t.frames.head.position shouldBe Position.Open
+    t.frames.head.holds.handholds shouldBe Set(HandHold.BothHands)
+    t.frames.head.leader.placement.anchor.x shouldBe (Position.OpenCentreX - Position.OpenHalfSpacing)
+  }
+
+  test("a custom hold replaces the position's holds") {
+    val t = Timeline.compileOrThrow(basic.in(Position.Open, HandHold.RightLeft, L.left on F.back))
+    t.frames.head.holds shouldBe Holds(Set(HandHold.RightLeft), Set(L.left on F.back), None)
   }
 
   test("shadow position uses parallel footwork") {
-    val shadow = basic.in(Position.Shadow)
+    val shadow = basic.in(Position.ShadowFollower)
     val f1     = Timeline.compileOrThrow(shadow).frame(0)
     f1.follower.step shouldBe Some(RF.forward)
   }

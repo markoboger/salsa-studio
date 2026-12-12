@@ -20,11 +20,11 @@ class ValidationSpec extends AnyFunSuite with Matchers:
     )
   }
 
-  test("closed position without the leader's left holding the follower's right is rejected") {
+  test("closed position does not require a hand-to-hand hold: the embrace is made of shoulder contacts") {
     val noHold = figure("loose", Position.Closed, L.right holds F.left)(
       LF.forward, RF.replace, LF.close, pause, RF.back, LF.replace, RF.close, pause)
-    Validation.validate(noHold) shouldBe List(
-      ValidationError.MissingHold("loose", 0, Position.Closed, L.left holds F.right))
+    Validation.validate(noHold) shouldBe Nil
+    Position.Closed.requiredHolds shouldBe Set.empty
   }
 
   test("an empty figure is rejected") {
