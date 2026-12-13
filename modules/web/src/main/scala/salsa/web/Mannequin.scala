@@ -127,10 +127,12 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
     private val dir  = Vector3()
     private val q1   = Quaternion()
     private val q2   = Quaternion()
+    private val q3   = Quaternion()
+    private val up   = Vector3(0, 1, 0)
 
     private def unit(a: Vec3, b: Vec3): Vector3 = { val d = (b - a).normalized; dir.set(d.x, d.y, d.z) }
 
-    def update(p: LegPose, heelAngle: Double = 0.0): Unit =
+    def update(p: LegPose, heelAngle: Double = 0.0, footYaw: Double = 0.0): Unit =
       heelPivot.rotation.x = heelAngle
       // Raised heel: the heel part turns about the crease, so the ankle rises and moves towards the crease
       // (FootModel.ankleOffset). The shin follows that ankle (knee re-solved, hip fixed), the ankle joint and the
@@ -148,6 +150,7 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
       // child rotation = parent^-1 * world
       leg.quaternion.copy(q1).invert().multiply(q2)
       foot.quaternion.copy(q2).invert() // keep the foot flat on the floor
+      if footYaw != 0.0 then foot.quaternion.multiply(q3.setFromAxisAngle(up, footYaw)) // pivot on the ball (Damenrechtsdrehung)
       frontHalf.position.set(0, -BottomBelowAnkle + Height / 2 - off.y, BallZ - off.z)
       frontToCrease.position.set(0, -BottomBelowAnkle + Height / 2 - off.y, (BallZ + CreaseZ) / 2 - off.z)
       heelPivot.position.set(0, -BottomBelowAnkle - off.y, CreaseZ - off.z)
@@ -202,7 +205,7 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
     hips.position.set(h.x, h.y, h.z)
     hips.rotation.y = pose.hipYaw
     hips.rotation.z = pose.hipRoll // Koordination: the weighted hip up, the other side down (HipTilt); the torso stays level
-    left.update(pose.leftLeg, pose.heelAngle(Foot.Left))
-    right.update(pose.rightLeg, pose.heelAngle(Foot.Right))
+    left.update(pose.leftLeg, pose.heelAngle(Foot.Left), pose.leftFootYaw)
+    right.update(pose.rightLeg, pose.heelAngle(Foot.Right), pose.rightFootYaw)
     leftArm.update(pose.leftArm)
     rightArm.update(pose.rightArm)

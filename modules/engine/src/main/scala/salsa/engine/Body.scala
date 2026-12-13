@@ -52,7 +52,10 @@ final case class DancerPose(
     /** Tilt of the hips in the frontal plane (radians, Three.js rotation.z of the hips): positive lifts the dancer's left hip.
       * Zero except in the Koordination (see HipTilt). The legs' hip joints already include it.
       */
-    hipRoll: Double = 0.0
+    hipRoll: Double = 0.0,
+    /** Yaw of a foot relative to the body (radians, + towards the dancer's left): a pivot on the ball of the foot (Damenrechtsdrehung). */
+    leftFootYaw: Double = 0.0,
+    rightFootYaw: Double = 0.0
 ):
   /** The hips (pelvis proper): where the legs hang from. */
   def hips: Vec3 = pelvis + hipShift - Vec3(torsoSwayX, 0.0, 0.0)

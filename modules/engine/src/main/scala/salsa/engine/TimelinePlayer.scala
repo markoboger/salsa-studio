@@ -227,7 +227,13 @@ final class TimelinePlayer(
     val turnBeat = beat - timeline.timing.offset
     val turning  = !ending && !inLeadIn && LadyRightTurn.applies(variant, timeline.figureName, frame.position, handHold)
     val leader   = solver.solve(feetAt(beat, Dancer.Leader, endAt).copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Leader)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Leader, baseHeels, endAt))
-    val follower = solver.solve(feetAt(beat, Dancer.Follower, endAt).pipe(fp => if turning then LadyRightTurn.turnFeet(fp, turnBeat, feetAt(beat, Dancer.Leader, endAt).placement.anchor) else fp).copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Follower)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Follower, baseHeels, endAt))
+    // the Damenrechtsdrehung's footwork (LadyRightTurn.footwork) replaces her feet on counts 3 to 8; then she turns about her centre
+    val fFeet0 = feetAt(beat, Dancer.Follower, endAt)
+    val fwork =
+      if turning then Some(LadyRightTurn.footwork(fFeet0, turnBeat, b => footPoseAt(b + timeline.timing.offset, Dancer.Follower), feetAt(beat, Dancer.Leader, endAt).placement.anchor)) else None
+    val fFeet1 = fwork.map(_.feet).getOrElse(fFeet0)
+    val fFeet = if turning then LadyRightTurn.turnFeet(fFeet1, turnBeat, feetAt(beat, Dancer.Leader, endAt).placement.anchor) else fFeet1
+    val follower = solver.solve(fFeet.copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Follower)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Follower, baseHeels, endAt)).pipe(p => fwork.fold(p)(f => LadyRightTurn.keepReach(LadyRightTurn.overLeft(LadyRightTurn.pivot(p, f), fFeet, turnBeat), fFeet)))
     // in Open the chosen hand hold (Handhaltung dropdown) drives the arms; every other position keeps its holds
     val arms     = (if turning then Some(LadyRightTurn.arms(handHold.get, leader, follower, turnBeat)) else HandHoldPose.armsIn(frame.position, handHold, leader, follower)).getOrElse(HoldSolver.solve(frame.holds, frame.position.followerRule, leader, follower, frame.position.highArms, frame.position.relaxedJoinedHold, frame.position.cuddleEmbrace, frame.position.sweetheartEmbrace, frame.position.sieteFollowerHold, PairGeometry.of(frame.position)))
     val by       = CoupleShift.offset(frame.position)

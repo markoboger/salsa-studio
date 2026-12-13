@@ -20,6 +20,7 @@ class Quaternion() extends js.Object:
   def invert(): Quaternion                                       = js.native
   def premultiply(q: Quaternion): Quaternion                     = js.native
   def multiply(q: Quaternion): Quaternion                        = js.native
+  def setFromAxisAngle(axis: Vector3, angle: Double): Quaternion = js.native
 
 @js.native
 @JSImport("three", "Euler")
