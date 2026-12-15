@@ -49,9 +49,14 @@ button.beat.active { background: #f5c542; color: #1d2230; font-weight: 600; }
 .edit-hint .edit-legend { color: #9aa4c4; }
 .panel.topbar button.edit-save:disabled { opacity: 0.55; cursor: default; }
 .panel.topbar button.edit-save.dirty { border-color: #f5c542; color: #f5c542; font-weight: 600; }
-/* "Ansicht": the camera presets (CameraPreset), compact so the row keeps Edit and Speichern on screen */
-.panel.topbar select.camera-view { flex: none; width: 132px; text-overflow: ellipsis; }
-/* the row grew (Ansicht, Edit, Speichern): selects are capped (the open list still shows the full option texts) and the gaps are tighter */
-.panel.topbar { gap: 6px; }
-.panel.topbar select { max-width: 120px; text-overflow: ellipsis; }
-.panel.topbar select.camera-view { width: 120px; }
+/* the top bar: wide (up to the big count on the right), wrapping into a second row on narrow windows; small captions above the dropdowns */
+.panel.topbar { right: 120px; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
+.panel.topbar .field { display: flex; flex-direction: column; gap: 2px; }
+.panel.topbar .field .caption { font-size: 10px; line-height: 12px; letter-spacing: 0.04em; color: #9aa4c4; white-space: nowrap; padding-left: 2px; }
+.panel.topbar .title, .panel.topbar button.top-play, .panel.topbar .edit-group { margin-bottom: 2px; }
+/* the camera: five radio buttons in one row (Standard, Top, Side, Leader, Follower), styled like the band's instrument buttons; a manual camera move deselects all */
+.panel.topbar .camera-radios { display: inline-flex; gap: 4px; flex-wrap: nowrap; }
+.panel.topbar button.camera-radio { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; font-size: 12px; white-space: nowrap; user-select: none; color: #c9d1ea; background: #232838; transition: background 120ms; }
+.panel.topbar button.camera-radio::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #4a5370; }
+.panel.topbar button.camera-radio.on { background: #34405c; border-color: #f5c542; color: #fff; }
+.panel.topbar button.camera-radio.on::before { background: #f5c542; box-shadow: 0 0 4px #f5c542; }

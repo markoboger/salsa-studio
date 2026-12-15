@@ -100,6 +100,20 @@ object ShoeOutline:
     val side = if foot == Foot.Left then 1.0 else -1.0
     unit.map((u, v) => Vec2(u * s.width * side, v * s.length))
 
+  /** The outline pushed outwards by d metres (each vertex along its outward normal; either winding), for the neon ring
+    * of the next step (FootprintView): the ring lies between the outline and its offset.
+    */
+  def offset(points: Vector[Vec2], d: Double): Vector[Vec2] =
+    val n    = points.size
+    val sign = if area(points) >= 0 then 1.0 else -1.0 // counter-clockwise: outward is to the right of the direction
+    points.indices.toVector.map { i =>
+      val prev = points((i - 1 + n) % n); val next = points((i + 1) % n)
+      val t    = next - prev
+      val len  = t.length
+      if len < 1e-12 then points(i)
+      else points(i) + Vec2(t.z / len, -t.x / len) * (d * sign)
+    }
+
   /** The signed area (m², shoelace formula) of an outline: positive when counter-clockwise in (x, z). */
   def area(points: Vector[Vec2]): Double =
     points.indices.map { i => val a = points(i); val b = points((i + 1) % points.size); a.x * b.z - b.x * a.z }.sum / 2

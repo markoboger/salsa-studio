@@ -41,6 +41,16 @@ class FootprintColorsSpec extends AnyFunSuite with Matchers:
       hueGap(l, f) should be >= 90.0
   }
 
+  test("stance fill is a darker shade of the foot colour; the neon target colours are brighter, same family") {
+    for d <- Dancer.values; f <- Foot.values do
+      FootprintColors.brightness(FootprintColors.stance(d, f)) should be < FootprintColors.brightness(FootprintColors.of(d, f))
+      hueGap(FootprintColors.stance(d, f), FootprintColors.of(d, f)) should be < 3.0
+      FootprintColors.brightness(FootprintColors.neon(d, f)) shouldBe 1.0 +- 0.01
+      hueGap(FootprintColors.neon(d, f), FootprintColors.of(d, f)) should be < 25.0
+    Set(NeonLeaderLeft, NeonLeaderRight, NeonFollowerLeft, NeonFollowerRight).size shouldBe 4
+    darken(0xffffff, 0.5) shouldBe 0x808080
+  }
+
   test("colour helpers: hue, blend and distance") {
     hue(0xff0000) shouldBe 0.0
     hue(0x00ff00) shouldBe 120.0

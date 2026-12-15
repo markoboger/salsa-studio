@@ -1,7 +1,7 @@
 package salsa.web
 
 import salsa.dsl.Foot
-import salsa.engine.{ArmPose, ArmProportions, DancerPose, FloorGrid, HipMotion, FootModel, HeelState, LegPose, LegSolver, Proportions, TorsoShape, Vec3}
+import salsa.engine.{ArmPose, ArmProportions, DancerPose, FloorGrid, HipMotion, FootModel, HeelState, LegPose, LegSolver, Proportions, TorsoModel, TorsoShape, Vec3}
 import salsa.web.three.*
 import scala.scalajs.js
 import scala.scalajs.js.annotation.JSImport
@@ -15,10 +15,10 @@ private[web] class CapsuleGeometryH(radius: Double, length: Double, capSegments:
     extends BufferGeometry
 
 object Mannequin:
-  /** Rings along the straight middle of the torso capsule (0.3 m): one every 2 cm, so the belly can bend smoothly. */
+  /** Rings along the straight middle of the upper torso capsule, so it can bend smoothly with the hips' forward/back follow. */
   val TorsoHeightSegments: Int = 15
-  /** Height of the torso mesh centre above the pelvis: the spine joint 0.08 m above the hips plus the mesh 0.25 m above the spine. */
-  val TorsoSpineHeight: Double = 0.08 + 0.25
+  /** Height of the upper torso mesh centre above the pelvis (TorsoModel: it sits on the belly sphere). */
+  val TorsoSpineHeight: Double = TorsoModel.UpperCenterY
 
 /** A stylised dancer built from primitives in an Object3D hierarchy whose joint names follow the Mixamo
   * skeleton (Hips, Spine, LeftUpLeg, LeftLeg, LeftFoot, ...), so a GLB rig can replace it later.
@@ -45,22 +45,36 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
   root.add(hips)
   root.add(torsoRoot)
   hips.add(mesh(BoxGeometry(0.3, 0.14, 0.18), body))
+  // The torso in two parts plus a neck (TorsoModel): the belly, a sphere of about head size in the body colour that sinks
+  // a little into the hips, and the upper torso on top of it. The upper torso hangs on its own joint ("Spine") at the
+  // belly centre and carries the shoulders, the neck and the head; upperTilt turns it forward/back about that joint.
+  private val bellyMesh = mesh(SphereGeometry(TorsoModel.BellyRadius, 20, 14), body, y = TorsoModel.BellyCenterY)
+  torsoRoot.add(bellyMesh)
   torsoRoot.add(spine)
-  spine.position.set(0, 0.08, 0)
-  // the torso: a capsule of radius 0.15 scaled in x (width) and z (depth) to the dancer's TorsoShape (round for the leader, oval for the follower)
-  private val torsoGeometry = CapsuleGeometryH(TorsoShape.CapRadius, 0.3, 6, 12, Mannequin.TorsoHeightSegments)
-  private val torsoMesh = mesh(torsoGeometry, body, y = 0.25)
-  torsoMesh.scale.set(torsoShape.halfWidth / TorsoShape.CapRadius, 1.0, torsoShape.halfDepth / TorsoShape.CapRadius)
+  spine.position.set(0, TorsoModel.BellyCenterY, 0)
+  // the upper torso: the capsule of radius 0.15 scaled in x (width) and z (depth) to the dancer's TorsoShape (oval) and in y
+  // to TorsoModel.UpperScaleY (shorter, with a flatter top where the arms hang)
+  private val torsoGeometry = CapsuleGeometryH(TorsoShape.CapRadius, TorsoModel.UpperLength, 6, 12, Mannequin.TorsoHeightSegments)
+  private val torsoMesh = mesh(torsoGeometry, body, y = TorsoModel.relative(TorsoModel.UpperCenterY))
+  torsoMesh.scale.set(torsoShape.halfWidth / TorsoShape.CapRadius, TorsoModel.UpperScaleY, torsoShape.halfDepth / TorsoShape.CapRadius)
   spine.add(torsoMesh)
   // graded forward/back follow (HipMotion.BellyExtraForwardShare / ShoulderExtraForwardShare): the rest vertices of the
-  // torso capsule, and the height of each above the pelvis (spine sits 0.08 m above the pelvis, the mesh 0.25 m above the spine)
+  // upper torso capsule, and the height of each above the pelvis (mesh centre TorsoSpineHeight, scaled by UpperScaleY)
   private val torsoPositions = torsoGeometry.getAttribute("position")
   private val torsoRest: Array[(Double, Double, Double)] =
     Array.tabulate(torsoPositions.count)(i => (torsoPositions.getX(i), torsoPositions.getY(i), torsoPositions.getZ(i)))
   private val torsoZScale = torsoShape.halfDepth / TorsoShape.CapRadius
+  // the neck: a small cylinder in the skin colour from inside the upper torso up into the head
+  private val neckMesh = mesh(
+    CylinderGeometry(TorsoModel.NeckRadius, TorsoModel.NeckRadius, TorsoModel.NeckLength, 14, 1, false, 0, 2 * math.Pi),
+    skin, y = TorsoModel.relative(TorsoModel.NeckCenterY))
+  spine.add(neckMesh)
   spine.add(head)
-  head.position.set(0, 0.62, 0)
-  head.add(mesh(SphereGeometry(0.11, 20, 14), skin))
+  head.position.set(0, TorsoModel.relative(TorsoModel.HeadY), 0)
+  head.add(mesh(SphereGeometry(TorsoModel.HeadRadius, 20, 14), skin))
+
+  /** Forward (+) / back (-) tilt of the upper torso about the belly centre (radians); 0 keeps it upright (TorsoModel.tilted). */
+  var upperTilt: Double = 0.0
   if skirt then
       import salsa.engine.SkirtDimensions.*
       // oval top ring (SkirtTopHalfWidth x SkirtTopHalfDepth) blending into the circular hem; child of the hips, so it moves and turns with them
@@ -77,7 +91,7 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
 
   private def arm(side: String, sign: Double): Unit =
     val shoulder = joint(s"${side}Arm")
-    shoulder.position.set(sign * 0.2, 0.47, 0)
+    shoulder.position.set(sign * ArmProportions.ShoulderHalfWidth, TorsoModel.relative(TorsoModel.ShoulderHeight), 0)
     shoulder.add(mesh(CapsuleGeometry(ArmProportions.ArmThickness / 2, 0.22, 4, 8), body, y = -0.14))
     val fore = joint(s"${side}ForeArm")
     fore.position.set(0, -0.28, 0)
@@ -166,13 +180,15 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
     private val dir  = Vector3()
     private val q1   = Quaternion()
     private val q2   = Quaternion()
+    private val q0   = Quaternion()
 
     private def unit(a: Vec3, b: Vec3): Vector3 = { val d = (b - a).normalized; dir.set(d.x, d.y, d.z) }
 
     def update(p: Option[ArmPose]): Unit = p match
       case Some(a) =>
         q1.setFromUnitVectors(down, unit(a.shoulder, a.elbow))
-        shoulder.quaternion.copy(q1)
+        // the shoulder hangs on the upper torso joint: undo its tilt so the solved arm keeps its direction (identity at tilt 0)
+        shoulder.quaternion.copy(q0.copy(spine.quaternion).invert()).multiply(q1)
         q2.setFromUnitVectors(down, unit(a.elbow, a.wrist))
         fore.quaternion.copy(q1).invert().multiply(q2)
       case None =>
@@ -195,12 +211,16 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
     // HipMotion.upperBodyExtra (full in the belly, blending to nothing at the shoulder line); pure function of the pose
     for i <- torsoRest.indices do
       val (x, y, z) = torsoRest(i)
-      val extra     = HipMotion.upperBodyExtra(pose.hipShift.z, Mannequin.TorsoSpineHeight + y)
+      val extra     = HipMotion.upperBodyExtra(pose.hipShift.z, Mannequin.TorsoSpineHeight + y * TorsoModel.UpperScaleY)
       torsoPositions.setXYZ(i, x, y, z + extra / torsoZScale)
     torsoPositions.needsUpdate = true
     torsoGeometry.computeVertexNormals() // the bent belly/chest shades as bent, so the follow is visible
     // the head travels with the upper torso: the shoulders' travel plus a little (HipMotion.HeadExtraForwardShare), forward/back only
-    head.position.set(0, 0.62, HipMotion.headExtra(pose.hipShift.z))
+    head.position.set(0, TorsoModel.relative(TorsoModel.HeadY), HipMotion.headExtra(pose.hipShift.z))
+    // the belly follows the hips like the lower torso did; the neck between the shoulder line and the head
+    bellyMesh.position.z = HipMotion.upperBodyExtra(pose.hipShift.z, TorsoModel.BellyCenterY)
+    neckMesh.position.z = (HipMotion.upperBodyExtra(pose.hipShift.z, TorsoModel.NeckCenterY) + HipMotion.headExtra(pose.hipShift.z)) / 2
+    spine.rotation.x = upperTilt
     val h = pose.hips
     hips.position.set(h.x, h.y, h.z)
     hips.rotation.y = pose.hipYaw

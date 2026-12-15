@@ -24,16 +24,26 @@ object TopBar:
     case Play       extends Item("Play")
     /** Which dancers are shown: Both, Leader, Follower. */
     case Visibility extends Item("Visible dancers")
-    /** "Ansicht": the camera presets (CameraPreset: Standard, Von oben, Seitenansicht, over the shoulders), after the
-      * visibility group.
+    /** "Camera": the camera presets as one row of radio buttons (CameraPreset.Radios: Standard, Top, Side, Leader,
+      * Follower), after the visibility group; a manual camera move deselects them all.
       */
-    case Camera     extends Item("Ansicht")
+    case Camera     extends Item("Camera")
     /** "Edit": the footprint edit mode (drag and turn the footprints on the floor), at the right end of the row. */
     case Edit       extends Item("Edit")
 
   /** The items in display order, left to right. */
   val Items: Vector[Item] =
     Vector(Item.Title, Item.Timing, Item.Position, Item.HandHold, Item.Variation, Item.Figure, Item.Travel, Item.Play, Item.Visibility, Item.Camera, Item.Edit)
+
+  /** The small captions above the controls (English); items without one get none. */
+  def caption(item: Item): Option[String] = item match
+    case Item.Timing    => Some("On One / On Two")
+    case Item.Position  => Some("Position")
+    case Item.HandHold  => Some("Handholds")
+    case Item.Figure    => Some("Steps")
+    case Item.Variation => Some("Figure")
+    case Item.Travel    => Some("Variant")
+    case _              => None
 
   /** Controls that were removed from the top bar (testing only). */
   val RemovedControls: Vector[String] = Vector("Hand planes", "Leader heels", "Follower heels")

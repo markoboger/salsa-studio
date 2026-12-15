@@ -55,8 +55,23 @@ class TopBarSpec extends AnyFunSuite:
     assert(TopBar.Items.last == TopBar.Item.Edit)
     assert(TopBar.Items(TopBar.Items.size - 2) == TopBar.Item.Camera)
     assert(TopBar.Items(TopBar.Items.size - 3) == TopBar.Item.Visibility)
-    assert(TopBar.Item.Camera.label == "Ansicht")
+    assert(TopBar.Item.Camera.label == "Camera")
     assert(TopBar.Item.Edit.label == "Edit")
+  }
+
+  test("small English captions above the dropdowns, exactly as given; other items have none") {
+    assert(TopBar.caption(TopBar.Item.Timing) == Some("On One / On Two"))
+    assert(TopBar.caption(TopBar.Item.Position) == Some("Position"))
+    assert(TopBar.caption(TopBar.Item.HandHold) == Some("Handholds"))
+    assert(TopBar.caption(TopBar.Item.Figure) == Some("Steps"))
+    assert(TopBar.caption(TopBar.Item.Variation) == Some("Figure"))
+    assert(TopBar.caption(TopBar.Item.Travel) == Some("Variant"))
+    Seq(TopBar.Item.Title, TopBar.Item.Play, TopBar.Item.Visibility, TopBar.Item.Camera, TopBar.Item.Edit).foreach(i => assert(TopBar.caption(i) == None))
+    assert(TopBar.Items.flatMap(TopBar.caption) == Vector("On One / On Two", "Position", "Handholds", "Figure", "Steps", "Variant"))
+  }
+
+  test("the camera view is a row of five radio buttons labelled Standard, Top, Side, Leader, Follower") {
+    assert(CameraPreset.Radios.map(_.label) == Vector("Standard", "Top", "Side", "Leader", "Follower"))
   }
 
   test("the play icon is labelled Play for accessibility") {

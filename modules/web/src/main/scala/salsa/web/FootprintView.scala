@@ -132,57 +132,83 @@ final class FootprintView(parent: Group):
     m.asInstanceOf[js.Dynamic].frustumCulled = false
     m
 
-  // ---------- labels ----------
-  private val textures = mutable.Map.empty[(String, Int, FootprintStatus), CanvasTexture]
-  private def texture(text: String, c: Int, status: FootprintStatus): CanvasTexture =
-    textures.getOrElseUpdate((text, c, status), {
+  // ---------- step numbers inside the footprints ----------
+  private val textures = mutable.Map.empty[String, CanvasTexture]
+  /** White bold numbers with a dark rim, on a transparent background: readable on every foot colour and the parquet. */
+  private def texture(text: String): CanvasTexture =
+    textures.getOrElseUpdate(text, {
       val canvas = dom.document.createElement("canvas").asInstanceOf[dom.HTMLCanvasElement]
-      canvas.width = 192; canvas.height = 80
+      canvas.width = 256; canvas.height = 128
       val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
-      val r = ((c >> 16) & 255, (c >> 8) & 255, c & 255)
-      val alpha = if status == FootprintStatus.Planned then 0.92 else 0.5
-      g.fillStyle = s"rgba(${r._1}, ${r._2}, ${r._3}, $alpha)"
-      g.beginPath()
-      g.asInstanceOf[js.Dynamic].roundRect(4, 4, 184, 72, 30)
-      g.fill()
-      g.font = "bold 46px system-ui, sans-serif"
+      val size = if text.length <= 1 then 104 else if text.length <= 3 then 88 else 66
+      g.font = "800 " + size + "px system-ui, sans-serif"
       g.textAlign = "center"
       g.textBaseline = "middle"
-      g.fillStyle = if status == FootprintStatus.Planned then "#ffffff" else "rgba(255,255,255,0.8)"
-      g.fillText(text, 96, 43)
+      g.lineJoin = "round"
+      g.lineWidth = 14
+      g.strokeStyle = "rgba(10, 14, 24, 0.78)"
+      g.strokeText(text, 128, 68)
+      g.fillStyle = "#ffffff"
+      g.fillText(text, 128, 68)
       val t = CanvasTexture(canvas)
       t.asInstanceOf[js.Dynamic].anisotropy = 4
       t
     })
-  private lazy val labelGeometry: BufferGeometry = PlaneGeometry(0.12, 0.05)
+  private lazy val numberGeometry: BufferGeometry = PlaneGeometry(1.0, 0.5)
 
-  /** stack: how many marks of the same dancer already lie on this spot (a danced and a planned step on one spot): the
-    * label moves further out so the labels do not cover each other.
+  /** Where the numbers sit: the middle of the sole (unit along the shoe), between its back edge and the toe tip. */
+  private def numberAlong(d: Dancer): Double =
+    val keys = ShoeOutline.soleKeys(d)
+    (keys.head.v + keys.last.v) / 2 - 0.02
+
+  /** The step numbers of a footprint written inside its sole, scaled to the sole's width; the group turns so they read
+    * upright from the camera (faceCamera), also from straight above.
     */
-  private def label(fp: Footprint, stack: Int): Group =
-    val g    = Group()
-    val s    = FootprintShape.of(fp.dancer)
-    val out  = side(fp.foot) * (s.width / 2 + 0.075 + stack * 0.13) // beside the foot, on its outer side (away from the other foot)
-    val at   = fp.center + Vec2(out, -0.02).rotated(fp.yaw)
-    g.position.set(at.x, Height + 2 * Lift, at.z)
+  private def numbers(fp: Footprint): Group =
+    val g  = Group()
+    val s  = FootprintShape.of(fp.dancer)
+    val at = fp.center + Vec2(0, numberAlong(fp.dancer) * s.length).rotated(fp.yaw)
+    g.position.set(at.x, Height + 3 * Lift, at.z)
+    val w   = s.width * 0.95
     val mat = MeshBasicMaterial(js.Dynamic.literal(
-      map = texture(fp.label + (if fp.edited then "*" else ""), color(fp.dancer, fp.foot), fp.status), transparent = true,
-      opacity = math.min(1.0, 0.35 + 0.7 * fp.strength), depthWrite = FootprintLayer.DepthWrite, depthTest = FootprintLayer.DepthTest,
+      map = texture(fp.numbers + (if fp.edited then "*" else "")), transparent = true,
+      opacity = if fp.stance then 1.0 else math.min(1.0, 0.5 + 1.2 * fp.strength),
+      depthWrite = FootprintLayer.DepthWrite, depthTest = FootprintLayer.DepthTest,
       polygonOffset = true, polygonOffsetFactor = FootprintLayer.PolygonOffsetFactor, polygonOffsetUnits = FootprintLayer.PolygonOffsetUnits,
       toneMapped = false))
-    val m = Mesh(labelGeometry, mat)
+    val m = Mesh(numberGeometry, mat)
+    m.scale.set(w, w, 1)
     m.rotation.x = -math.Pi / 2 // flat, text up = -z of the group; the group turns towards the camera (faceCamera)
     m.asInstanceOf[js.Dynamic].renderOrder = OrderLabel
     g.add(m)
     g
 
+  // ---------- the next step: a glowing neon outline (a target) ----------
+  private val ringGeometries = mutable.Map.empty[(ShoeOutline.Part, Dancer, Foot, Double, Double), BufferGeometry]
+  /** A band around a shoeprint part between the outline offset by inner and by outer metres. */
+  private def ring(part: ShoeOutline.Part, d: Dancer, f: Foot, inner: Double, outer: Double): BufferGeometry =
+    ringGeometries.getOrElseUpdate((part, d, f, inner, outer), {
+      val o  = ShoeOutline.outline(d, f, part, 32)
+      val sh = polygon(ShoeOutline.offset(o, outer))
+      sh.asInstanceOf[js.Dynamic].holes.push(polygon(ShoeOutline.offset(o, inner)))
+      ShapeGeometry(sh, 1)
+    })
+  private val glowMaterials = mutable.Map.empty[(Int, Double, Boolean), Material]
+  /** additive: the soft outer glow brightens the floor; the crisp ring is drawn normally so it keeps its neon colour. */
+  private def glow(c: Int, opacity: Double, additive: Boolean = false): Material =
+    glowMaterials.getOrElseUpdate((c, opacity, additive), MeshBasicMaterial(js.Dynamic.literal(
+      color = c, transparent = true, opacity = opacity, depthWrite = false, depthTest = FootprintLayer.DepthTest, side = 2,
+      toneMapped = false, blending = if additive then 2 else 1 /* Additive / Normal */,
+      polygonOffset = true, polygonOffsetFactor = FootprintLayer.PolygonOffsetFactor, polygonOffsetUnits = FootprintLayer.PolygonOffsetUnits)))
+
   private def mark(fp: Footprint, active: Boolean, editMode: Boolean, handle: Boolean = false): Group =
     val g = Group()
     g.position.set(fp.center.x, Height, fp.center.z)
     g.rotation.y = fp.yaw
-    val c       = color(fp.dancer, fp.foot)
+    // the stance footprint (weight on it) filled in a darker shade; every other one in the foot colour
+    val c       = if fp.stance then FootprintColors.stance(fp.dancer, fp.foot) else color(fp.dancer, fp.foot)
     def level(a: Double) = math.max(0.02, math.round(a * 100) / 100.0) // cached materials per 1 % of opacity
-    val opacity = level(fp.strength) // Footprints: the next step strongest, later and danced steps faint
+    val opacity = level(fp.strength) // Footprints: stance dark, the other planned steps subtle, danced steps fainter
     val ghost   = level(fp.strength * 0.3)
     def part(name: ShoeOutline.Part, a: Double, y: Double = 0) =
       g.add(flat(geometry(name, fp.dancer, fp.foot), material(c, a), y, if a == ghost && ghost != opacity then OrderGhost else OrderFill))
@@ -196,6 +222,12 @@ final class FootprintView(parent: Group):
       case FootContact.Toe => // Tipp: only the front tip of the sole, the rest a ghost
         Seq(Part.Sole, Part.Heel).foreach(part(_, ghost))
         part(Part.Toe, opacity, Lift)
+    if fp.next then // the next step: a crisp neon ring around sole and heel, with a soft glow outside it
+      val n = FootprintColors.neon(fp.dancer, fp.foot)
+      for p <- Seq(Part.Sole, Part.Heel) do
+        g.add(flat(ring(p, fp.dancer, fp.foot, 0.004, 0.02), glow(n, 0.35), 2 * Lift, OrderLabel - 1))
+        g.add(flat(ring(p, fp.dancer, fp.foot, 0.0045, 0.012), glow(n, 0.25, additive = true), 2 * Lift, OrderLabel - 1))
+        g.add(flat(ring(p, fp.dancer, fp.foot, -0.001, 0.0045), glow(n, 1.0), 3 * Lift, OrderLabel - 1))
     if active then
       val s    = FootprintShape.of(fp.dancer)
       val halo = flat(haloGeometry, material(0xffffff, 0.9, overlay = true), 2 * Lift, OrderHalo)
@@ -225,11 +257,10 @@ final class FootprintView(parent: Group):
       shown = visible
       root.asInstanceOf[js.Dynamic].clear()
       labelGroups.clear()
-      visible.zipWithIndex.foreach { (fp, i) =>
+      visible.foreach { fp =>
         val isActive = active.exists(_.exists(fp.keys.contains))
         root.add(mark(fp, isActive, editMode, editMode && fp.keys.exists(handles.contains)))
-        val stack = visible.take(i).count(o => o.dancer == fp.dancer && (o.center - fp.center).length < 0.03)
-        val l = label(fp, stack); labelGroups += l; root.add(l)
+        val l = numbers(fp); labelGroups += l; root.add(l)
       }
       publish(visible, editMode)
 
@@ -254,7 +285,8 @@ final class FootprintView(parent: Group):
       js.Dynamic.literal(
         dancer = fp.dancer.toString, foot = fp.foot.toString, label = fp.label, counts = js.Array(fp.counts*),
         contact = Footprints.contactLabel(fp.contact), status = fp.status.label, x = fp.center.x, z = fp.center.z,
-        yaw = fp.yaw, edited = fp.edited, strength = math.round(fp.strength * 1000) / 1000.0)
+        yaw = fp.yaw, edited = fp.edited, strength = math.round(fp.strength * 1000) / 1000.0,
+        stance = fp.stance, next = fp.next, numbers = fp.numbers)
     }
     dom.window.asInstanceOf[js.Dynamic].salsaFootprints =
       js.Dynamic.literal(editMode = editMode, count = prints.size, items = js.Array(items*))

@@ -14,15 +14,22 @@ final case class CameraPose(position: Vec3, target: Vec3)
   * leaving the top view restores it (showsMannequin).
   */
 enum CameraPreset(val label: String):
-  case Free           extends CameraPreset("Freie Kamera")
+  /** The free camera after a manual orbit / zoom: no radio button is selected. */
+  case Free           extends CameraPreset("Free")
   case Front          extends CameraPreset("Standard")
-  case Top            extends CameraPreset("Von oben (nur Fu\u00dfspuren)")
-  case Side           extends CameraPreset("Seitenansicht")
-  case BehindLeader   extends CameraPreset("\u00dcber Leader-Schulter")
-  case BehindFollower extends CameraPreset("\u00dcber Follower-Schulter")
+  case Top            extends CameraPreset("Top")
+  case Side           extends CameraPreset("Side")
+  case BehindLeader   extends CameraPreset("Leader")
+  case BehindFollower extends CameraPreset("Follower")
 
 object CameraPreset:
   val Choices: Vector[CameraPreset] = values.toVector
+
+  /** The radio buttons of the top bar, in one row (Free has none: a manual camera move deselects them all). */
+  val Radios: Vector[CameraPreset] = Vector(Front, Top, Side, BehindLeader, BehindFollower)
+
+  /** Which radio button is selected for a preset (none in the free state). */
+  def selected(p: CameraPreset): Option[CameraPreset] = Some(p).filter(Radios.contains)
 
   def parse(s: String): Option[CameraPreset] = values.find(_.toString == s)
 

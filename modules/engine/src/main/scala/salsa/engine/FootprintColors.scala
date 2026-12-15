@@ -19,6 +19,32 @@ object FootprintColors:
     case (Dancer.Follower, Foot.Left)  => FollowerLeft
     case (Dancer.Follower, Foot.Right) => FollowerRight
 
+  /** The neon outline colours of the next step (a glowing target), bright versions of the foot colours. */
+  val NeonLeaderLeft: Int    = 0x00e5ff
+  val NeonLeaderRight: Int   = 0x2f7dff
+  val NeonFollowerLeft: Int  = 0xff2a3d
+  val NeonFollowerRight: Int = 0xff3ddc
+
+  def neon(d: Dancer, f: Foot): Int = (d, f) match
+    case (Dancer.Leader, Foot.Left)    => NeonLeaderLeft
+    case (Dancer.Leader, Foot.Right)   => NeonLeaderRight
+    case (Dancer.Follower, Foot.Left)  => NeonFollowerLeft
+    case (Dancer.Follower, Foot.Right) => NeonFollowerRight
+
+  /** How much darker the stance footprint (the foot bearing the weight) is filled than the foot colour. */
+  val StanceShade: Double = 0.72
+
+  /** The filled, relatively dark colour of the stance footprint. */
+  def stance(d: Dancer, f: Foot): Int = darken(of(d, f), StanceShade)
+
+  def darken(c: Int, k: Double): Int =
+    val (r, g, b) = rgb(c)
+    def s(x: Int) = math.round(x * k).toInt
+    (s(r) << 16) | (s(g) << 8) | s(b)
+
+  /** HSV value (brightness, 0..1). */
+  def brightness(c: Int): Double = { val (r, g, b) = rgb(c); math.max(r, math.max(g, b)) / 255.0 }
+
   def rgb(c: Int): (Int, Int, Int) = ((c >> 16) & 255, (c >> 8) & 255, c & 255)
 
   /** The hue in degrees [0, 360). */

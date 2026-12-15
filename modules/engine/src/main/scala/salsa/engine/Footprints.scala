@@ -25,6 +25,8 @@ final case class FootprintKey(figure: String, timing: Timing, dancer: Dancer, cy
   * center: the middle of the footprint (heel end to toe tip). yaw: the direction the foot points (world, Three.js
   * rotation.y: 0 = +z, pi/2 = +x), the dancer's facing plus a pivot of the foot. dancerYaw: the dancer's facing on that
   * beat (edits are stored dancer-local and turned with it). strength: how strongly it is drawn (0..1, Footprints).
+  * stance: the foot standing here bears the weight now (drawn filled and dark). next: the next upcoming step of the
+  * dancer (drawn as a glowing neon outline, a target).
   */
 final case class Footprint(
     dancer: Dancer,
@@ -38,8 +40,13 @@ final case class Footprint(
     keys: Vector[FootprintKey],
     edited: Boolean = false,
     dancerYaw: Double = 0.0,
-    strength: Double = 1.0
+    strength: Double = 1.0,
+    stance: Boolean = false,
+    next: Boolean = false
 ):
+  /** The step numbers written inside the footprint, e.g. "1" or "2·7". */
+  def numbers: String = counts.mkString("·")
+
   /** The timing annotation drawn at the foot: the count(s) and the foot, e.g. "1 L" or "2·7 R". */
   def label: String = counts.mkString("\u00b7") + " " + Footprints.footLetter(foot)
 
@@ -66,10 +73,11 @@ object FootprintShape:
   * (weight change, the foot does not move) has one where that foot stands. Before the first dance beat (the lead-in from
   * the static pose, beat < 0) nothing is danced yet.
   *
-  * Strength (per dancer): the immediately upcoming step is the strongest (plannedStrength(0) = 0.95) and the later ones
-  * fade continuously (factor 0.55 per step: 0.95, 0.52, 0.29, 0.16, 0.09, then 0.06), so the 4th and 5th upcoming steps
-  * are only very faint. Danced steps are faint and fade with age (dancedStrength: 0.24, 0.17, 0.11). Where a danced step
-  * and a planned one lie on the same spot (every closed figure dances its spots again), they are one mark: the planned one,
+  * Highlights (per dancer): the footprint under the foot bearing the weight now (stance, the weight foot of the landed
+  * beat; on a Pause count still the foot of the last step) is filled and dark (StanceStrength); the next upcoming step is
+  * a glowing neon outline (next). The other planned steps fade subtly (plannedStrength: 0.34, 0.28, 0.23, ... at least
+  * 0.12); danced steps are fainter still (dancedStrength: 0.16, 0.12, 0.09, at least 0.08). Where a danced step and a
+  * planned one lie on the same spot (every closed figure dances its spots again), they are one mark: the planned one,
   * with the stronger of the two strengths.
   *
   * Positions come from the solved scene pose on each landing beat (TimelinePlayer.poseAt): the footprints sit exactly where
@@ -100,10 +108,28 @@ object Footprints:
     case FootContact.Toe   => FootContact.Whole
 
   /** Strength of the planned step of rank r (0 = the immediately upcoming one), fading continuously. */
-  def plannedStrength(rank: Int): Double = math.max(0.06, 0.95 * math.pow(0.55, rank))
+  def plannedStrength(rank: Int): Double = math.max(0.12, 0.34 * math.pow(0.82, rank))
+
+  /** Strength of the footprint under the foot that bears the weight now: filled and dark. */
+  val StanceStrength: Double = 0.9
+
+  /** The beat (unwrapped) of the step whose footprint carries the weight at beat: the latest step, at or before the
+    * landed beat, of the dancer's weight foot (on a Pause count the weight stays on the last step's foot). None before
+    * the first dance beat or when that foot has not stepped in the last 8 counts.
+    */
+  def stanceBeat(timeline: Timeline, beat: Double, dancer: Dancer): Option[Int] =
+    val k = landedBeat(beat)
+    if k < 0 then None
+    else
+      val wf = timeline.frame(k).dancer(dancer).weight
+      (k until (k - Window) by -1).find(j => timeline.frame(j).dancer(dancer).step.exists(_.foot == wf))
+
+  /** The beat (unwrapped) of the dancer's next upcoming step after the landed beat (Pause counts skipped). */
+  def nextStepBeat(timeline: Timeline, beat: Double, dancer: Dancer): Option[Int] =
+    plannedBeats(beat).find(j => timeline.frame(j).dancer(dancer).step.isDefined)
 
   /** Strength of the danced step of age a (0 = the step just danced): faint, fading. */
-  def dancedStrength(age: Int): Double = math.max(0.06, 0.24 * math.pow(0.7, age))
+  def dancedStrength(age: Int): Double = math.max(0.08, 0.16 * math.pow(0.75, age))
 
   /** The beat on screen as a whole landed beat (-1 before the first dance beat). */
   def landedBeat(beat: Double): Int = if beat < 0 then -1 else math.floor(beat + 1e-9).toInt
@@ -146,12 +172,24 @@ object Footprints:
         .zipWithIndex.map((fp, rank) => fp.copy(strength = plannedStrength(rank)))
       val danced = merge(dancedBeats(beat).iterator.flatMap(print(_, dancer, FootprintStatus.Completed)).take(DancedShown).toVector)
         .zipWithIndex.map((fp, age) => fp.copy(strength = dancedStrength(age)))
-      danced.foldLeft(planned) { (acc, d) =>
+      val all = danced.foldLeft(planned) { (acc, d) =>
         acc.indexWhere(sameSpot(_, d)) match
           case -1 => acc :+ d
           case i =>
             val p = acc(i)
             acc.updated(i, p.copy(strength = math.max(p.strength, d.strength), keys = (p.keys ++ d.keys).distinct, edited = p.edited || d.edited))
+      }
+      // the stance mark: the footprint the weight foot stands on (added when it is older than the danced window)
+      // (the mark on the spot of that step: a closed figure's planned step on the same spot is the same mark)
+      val withStance = stanceBeat(timeline, beat, dancer).flatMap(j => print(j, dancer, FootprintStatus.Completed)).fold(all) { s =>
+        val idx = all.indexWhere(fp => fp.keys.contains(s.keys.head) && sameSpot(fp, s))
+        if idx >= 0 then all.updated(idx, all(idx).copy(stance = true, strength = StanceStrength))
+        else all :+ s.copy(stance = true, strength = StanceStrength)
+      }
+      // the next upcoming step: a neon outline
+      nextStepBeat(timeline, beat, dancer).fold(withStance) { j =>
+        val idx = withStance.indexWhere(fp => fp.status == FootprintStatus.Planned && fp.beats.contains(j))
+        if idx >= 0 then withStance.updated(idx, withStance(idx).copy(next = true)) else withStance
       }
     }
 

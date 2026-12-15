@@ -13,9 +13,16 @@ class CameraPresetSpec extends AnyFunSuite with Matchers:
   private def flat(v: Vec3) = Vec2(v.x, v.z)
   private def near(a: Vec2, b: Vec2, eps: Double = 1e-9) = (a - b).length shouldBe 0.0 +- eps
 
-  test("the presets in the dropdown order with German labels; Free has no pose; values round trip") {
+  test("the radio buttons in one row: Standard, Top, Side, Leader, Follower; the free state selects none") {
+    CameraPreset.Radios.map(_.label) shouldBe Vector("Standard", "Top", "Side", "Leader", "Follower")
+    CameraPreset.Radios shouldBe Vector(CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower)
+    CameraPreset.selected(CameraPreset.Free) shouldBe None
+    CameraPreset.Radios.foreach(p => CameraPreset.selected(p) shouldBe Some(p))
+  }
+
+  test("the presets in order; Free has no pose; values round trip") {
     CameraPreset.Choices shouldBe Vector(CameraPreset.Free, CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower)
-    CameraPreset.Choices.map(_.label) shouldBe Vector("Freie Kamera", "Standard", "Von oben (nur Fu\u00dfspuren)", "Seitenansicht", "\u00dcber Leader-Schulter", "\u00dcber Follower-Schulter")
+    CameraPreset.Choices.map(_.label) shouldBe Vector("Free", "Standard", "Top", "Side", "Leader", "Follower")
     CameraPreset.pose(CameraPreset.Free, L, F) shouldBe None
     CameraPreset.Choices.foreach(p => CameraPreset.parse(p.toString) shouldBe Some(p))
     CameraPreset.parse("nope") shouldBe None

@@ -259,7 +259,13 @@ final class App:
     editButton.setAttribute("aria-pressed", on.toString)
     editReset.style.display = if on then "" else "none"
     editHint.style.display = if on then "" else "none"
+    placeEditHint()
     if !on then renderer.domElement.style.cursor = ""
+
+  /** The edit hint sits just below the top bar (which may wrap into two rows on narrow windows). */
+  private def placeEditHint(): Unit =
+    val bar = document.querySelector(".panel.topbar")
+    if bar != null then editHint.style.top = s"${math.round(bar.getBoundingClientRect().bottom + 8)}px"
 
   private def buildEditUi(): Unit =
     editGroup.setAttribute("role", "group")
@@ -334,9 +340,28 @@ final class App:
 
   private val AutoValue = "auto"
 
-  /** The camera preset chosen in "Ansicht" (CameraPreset); Free once the user moves the camera. */
+  /** The camera preset chosen with the camera radios (CameraPreset); Free once the user moves the camera. */
   private var cameraPreset: CameraPreset = CameraPreset.Free
-  private val cameraSel = el[html.Select]("select", "camera-view")
+  /** One row of radio buttons (CameraPreset.Radios: Standard, Top, Side, Leader, Follower), styled like the band. */
+  private val cameraGroup = el[html.Div]("div", "camera-radios")
+  private val cameraRadios: Vector[(CameraPreset, html.Button)] = CameraPreset.Radios.map { p =>
+    val b = el[html.Button]("button", "camera-radio")
+    b.setAttribute("type", "button")
+    b.setAttribute("role", "radio")
+    b.setAttribute("data-camera", p.toString)
+    b.textContent = p.label
+    b.title = s"Camera: ${p.label}"
+    p -> b
+  }
+  /** Marks the selected radio (none in the free state, after a manual camera move). */
+  private def syncCameraRadios(): Unit =
+    val sel = CameraPreset.selected(cameraPreset)
+    cameraRadios.foreach { (p, b) =>
+      val on = sel.contains(p)
+      b.classList.toggle("on", on)
+      b.setAttribute("aria-checked", on.toString)
+      b.tabIndex = if on || (sel.isEmpty && p == CameraPreset.Radios.head) then 0 else -1
+    }
   /** Does the camera look straight down (CameraPreset.looksStraightDown)? Then both mannequins are hidden. */
   private var topDown: Boolean = false
   /** The couple's placements on screen now (for the camera presets). */
@@ -345,7 +370,7 @@ final class App:
   /** Moves the camera to a preset, framing the couple where it is now; Free leaves the camera alone. */
   private def applyCameraPreset(p: CameraPreset): Unit =
     cameraPreset = p
-    cameraSel.value = p.toString
+    syncCameraRadios()
     for (l, f) <- couple; cp <- CameraPreset.pose(p, l, f) do
       camera.position.set(cp.position.x, cp.position.y, cp.position.z)
       controls.target.set(cp.target.x, cp.target.y, cp.target.z)
@@ -430,18 +455,16 @@ final class App:
       visibilityGroup.appendChild(b)
     }
     applyVisibility()
-    cameraSel.setAttribute("aria-label", TopBar.Item.Camera.label)
-    cameraSel.title = TopBar.Item.Camera.label
-    CameraPreset.Choices.foreach { p =>
-      val o = document.createElement("option").asInstanceOf[html.Option]
-      o.value = p.toString; o.textContent = p.label
-      cameraSel.appendChild(o)
+    cameraGroup.setAttribute("role", "radiogroup")
+    cameraGroup.setAttribute("aria-label", TopBar.Item.Camera.label)
+    cameraRadios.foreach { (p, b) =>
+      b.onclick = _ => applyCameraPreset(p)
+      cameraGroup.appendChild(b)
     }
-    cameraSel.value = cameraPreset.toString
-    cameraSel.onchange = _ => CameraPreset.parse(cameraSel.value).foreach(applyCameraPreset)
+    syncCameraRadios()
     // the user orbits, pans or zooms: the view is free again (the top view's hiding follows the real camera direction)
     controls.asInstanceOf[js.Dynamic].addEventListener("start", ((_: js.Any) => {
-      if cameraPreset != CameraPreset.Free then { cameraPreset = CameraPreset.Free; cameraSel.value = CameraPreset.Free.toString }
+      if cameraPreset != CameraPreset.Free then { cameraPreset = CameraPreset.Free; syncCameraRadios() }
     }): js.Function1[js.Any, Unit])
     playButton.onclick = _ =>
       // Play from a displayed static pose keeps it as the start pose; Play after Pause just resumes.
@@ -462,7 +485,7 @@ final class App:
       TopBar.Item.Travel     -> travelSel,
       TopBar.Item.Play       -> topPlayButton,
       TopBar.Item.Visibility -> visibilityGroup,
-      TopBar.Item.Camera     -> cameraSel,
+      TopBar.Item.Camera     -> cameraGroup,
       TopBar.Item.Edit       -> editGroup)
     timingSel.setAttribute("aria-label", TopBar.Item.Timing.label)
     positionSel.setAttribute("aria-label", TopBar.Item.Position.label)
@@ -474,7 +497,18 @@ final class App:
     variantSel.setAttribute("aria-label", TopBar.Item.Variation.label)
     variantSel.title = TopBar.Item.Variation.label
     panel.classList.add("topbar")
-    TopBar.Items.foreach(i => panel.appendChild(topBarElements(i)))
+    // a small caption above the captioned controls (TopBar.caption)
+    TopBar.Items.foreach { i =>
+      val e = topBarElements(i)
+      TopBar.caption(i) match
+        case Some(text) =>
+          val field = el[html.Div]("div", "field")
+          val cap   = el[html.Span]("span", "caption")
+          cap.textContent = text
+          field.append(cap, e)
+          panel.appendChild(field)
+        case None => panel.appendChild(e)
+    }
     buildTransport()
     buildEditUi()
     app.append(panel, countView, transportBar, editHint)
@@ -756,7 +790,7 @@ final class App:
     buildScene()
     buildUi()
     resize()
-    dom.window.addEventListener("resize", (_: dom.Event) => resize())
+    dom.window.addEventListener("resize", (_: dom.Event) => { resize(); placeEditHint() })
     dom.window.addEventListener("beforeunload", (_: dom.Event) => save())
     dom.window.setInterval(() => clock.foreach(audio.pump), 25)
     dom.window.setInterval(() => { band.pump(clock); bandStrip.publish() }, 25) // silent while paused (clock None)

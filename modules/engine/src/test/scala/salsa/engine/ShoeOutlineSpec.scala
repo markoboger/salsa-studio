@@ -78,6 +78,16 @@ class ShoeOutlineSpec extends AnyFunSuite with Matchers:
       math.abs(ShoeOutline.area(toe)) should be < math.abs(ShoeOutline.area(ball))
   }
 
+  test("the offset outline (neon ring) lies outside the outline by the offset, for both windings") {
+    for d <- Dancer.values; f <- Foot.values; p <- Seq(Part.Sole, Part.Heel) do
+      val o  = out(d, f, p)
+      val o2 = ShoeOutline.offset(o, 0.005)
+      o2.size shouldBe o.size
+      math.abs(ShoeOutline.area(o2)) should be > math.abs(ShoeOutline.area(o))
+      math.signum(ShoeOutline.area(o2)) shouldBe math.signum(ShoeOutline.area(o))
+      o.zip(o2).foreach((a, b) => (b - a).length should be <= 0.005 + 1e-9)
+  }
+
   test("footprint layer: just above the floor and below the slot line top, depth-tested, no depth writes, ordered") {
     FootprintLayer.Height should be > 0.0
     FootprintLayer.Height should be <= 0.002
