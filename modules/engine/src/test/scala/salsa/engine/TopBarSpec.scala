@@ -15,7 +15,9 @@ class TopBarSpec extends AnyFunSuite:
         TopBar.Item.Figure,
         TopBar.Item.Travel,
         TopBar.Item.Play,
-        TopBar.Item.Visibility
+        TopBar.Item.Visibility,
+        TopBar.Item.Camera,
+        TopBar.Item.Edit
       )
     )
   }
@@ -47,6 +49,14 @@ class TopBarSpec extends AnyFunSuite:
     val i = TopBar.Items.indexOf(TopBar.Item.Play)
     assert(TopBar.Items(i - 1) == TopBar.Item.Travel)
     assert(TopBar.Items(i + 1) == TopBar.Item.Visibility)
+  }
+
+  test("the footprint Edit button sits at the right end of the row, after the visibility group and the camera view, labelled Edit") {
+    assert(TopBar.Items.last == TopBar.Item.Edit)
+    assert(TopBar.Items(TopBar.Items.size - 2) == TopBar.Item.Camera)
+    assert(TopBar.Items(TopBar.Items.size - 3) == TopBar.Item.Visibility)
+    assert(TopBar.Item.Camera.label == "Ansicht")
+    assert(TopBar.Item.Edit.label == "Edit")
   }
 
   test("the play icon is labelled Play for accessibility") {

@@ -63,15 +63,16 @@ final class ClickPlayer:
   private def play(c: dom.AudioContext, click: Click): Unit =
     val osc  = c.createOscillator()
     val gain = c.createGain()
-    osc.asInstanceOf[js.Dynamic].updateDynamic("type")("square")
-    osc.frequency.value = if click.accent then 1760 else 1100
+    // the sound of the click's level (ClickLevel): accented 1 and 5, normal, soft 4 and 8
+    val s    = click.level.sound
+    osc.asInstanceOf[js.Dynamic].updateDynamic("type")(s.waveform)
+    osc.frequency.value = s.frequency
     val t    = math.max(click.time, c.currentTime)
-    val peak = if click.accent then 0.35 else 0.18
     gain.gain.setValueAtTime(0.0001, t)
-    gain.gain.exponentialRampToValueAtTime(peak, t + 0.002)
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05)
+    gain.gain.exponentialRampToValueAtTime(s.peak, t + s.attack)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + s.decay)
     osc.connect(gain)
     gain.connect(MetronomeBus.output(c)) // the metronome mute's gain, then the output
     osc.start(t)
-    osc.stop(t + 0.06)
+    osc.stop(t + s.stop)
     pending += ((osc, Retime.Scheduled(click.beat.toDouble, t)))

@@ -60,6 +60,15 @@ enum Move:
     case Cells(n) => Cells(-n)
     case other    => other
 
+/** Which part of the foot touches the floor on a step (footprints; additive, default Whole).
+  *  - Whole: the whole foot (heel and sole), a plain step ("Step").
+  *  - Ball: only the ball of the foot ("Tap").
+  *  - Toe: only the tip of the toes ("Tipp").
+  * An annotation for display (footprints) only: the weight transfer, heels and foot waves of a step do not depend on it.
+  */
+enum FootContact:
+  case Whole, Ball, Toe
+
 /** One count of a figure: either a step or a pause. */
 sealed trait Slot
 

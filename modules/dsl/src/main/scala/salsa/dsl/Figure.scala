@@ -5,9 +5,21 @@ package salsa.dsl
   * slots: the leader's footwork, one slot per count. followerFrom (optional): leader-written slots, one per count, from
   * which the FOLLOWER's footwork is derived by the position's follower rule INSTEAD of from slots, so the follower can
   * step independently of the leader (None, the default: she answers the leader's slots, as always).
+  *
+  * contacts (optional, additive): which part of the foot touches the floor on a dancer's step, by dancer and 0-based count
+  * index within this segment (FootContact.Ball = Tap, FootContact.Toe = Tipp). Counts without an entry are FootContact.Whole (Step).
   */
-final case class Segment(position: Position, holds: Holds, slots: Vector[Slot], followerFrom: Option[Vector[Slot]] = None):
+final case class Segment(
+    position: Position,
+    holds: Holds,
+    slots: Vector[Slot],
+    followerFrom: Option[Vector[Slot]] = None,
+    contacts: Map[(Dancer, Int), FootContact] = Map.empty
+):
   def counts: Int = slots.size
+
+  /** The contact of a dancer's step on a count of this segment (0-based); Whole unless annotated. */
+  def contactAt(dancer: Dancer, index: Int): FootContact = contacts.getOrElse((dancer, index), FootContact.Whole)
 
   /** The leader-written slots the follower's footwork is derived from on each count. */
   def followerSlots: Vector[Slot] = followerFrom.getOrElse(slots)
@@ -37,6 +49,36 @@ final case class Figure(name: String, segments: Vector[Segment], stance: Vector[
   def followerDances(slots: Slot*): Figure =
     require(segments.size == 1, s"followerDances needs a figure of exactly one segment, '${name}' has ${segments.size}")
     copy(segments = Vector(segments.head.copy(followerFrom = Some(slots.toVector))))
+
+  /** The contact (Step, Tap, Tipp) of a dancer's step on a count (0-based index over the whole figure); Whole by default. */
+  def contactAt(dancer: Dancer, index: Int): FootContact =
+    locate(index).fold(FootContact.Whole)((at, i) => segments(at).contactAt(dancer, i))
+
+  /** The figure with a contact on one count of one dancer (count 1-based over the whole figure). The count must be a step
+    * of that dancer (the follower's slots are her own track when the segment has one). Additive: nothing else changes.
+    * {{{
+    * BasicStep.figure(Closed).withContact(Dancer.Follower, 5, FootContact.Ball)   // her step on 5 is a tap (ball only)
+    * }}}
+    */
+  def withContact(dancer: Dancer, count: Int, contact: FootContact): Figure =
+    require(count >= 1 && count <= counts, s"count ${count} is outside 1..${counts} of '${name}'")
+    val (at, i) = locate(count - 1).get
+    val seg     = segments(at)
+    val slot    = if dancer == Dancer.Leader then seg.slots(i) else seg.followerSlots(i)
+    require(slot != Pause, s"count ${count} of '${name}' is a pause for the ${dancer}, it has no foot contact")
+    val contacts = if contact == FootContact.Whole then seg.contacts - ((dancer, i)) else seg.contacts.updated((dancer, i), contact)
+    copy(segments = segments.updated(at, seg.copy(contacts = contacts)))
+
+  /** Taps (ball only) on the given counts (1-based) of a dancer. */
+  def taps(dancer: Dancer, counts: Int*): Figure = counts.foldLeft(this)((f, c) => f.withContact(dancer, c, FootContact.Ball))
+
+  /** Tipps (toe only) on the given counts (1-based) of a dancer. */
+  def tips(dancer: Dancer, counts: Int*): Figure = counts.foldLeft(this)((f, c) => f.withContact(dancer, c, FootContact.Toe))
+
+  /** The segment number and the segment-local index of a 0-based count index over the whole figure. */
+  private def locate(index: Int): Option[(Int, Int)] =
+    val starts = segments.scanLeft(0)(_ + _.counts)
+    segments.indices.find(s => index >= starts(s) && index < starts(s + 1)).map(s => (s, index - starts(s)))
 
   /** All counts' follower slots in order (aligned with slots): the leader's own slots unless a segment has followerFrom. */
   def followerSlots: Vector[Slot] = segments.flatMap(_.followerSlots)

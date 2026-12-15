@@ -27,6 +27,10 @@ final case class Transport(playing: Boolean = false, beat: Double = 0.0, endAt: 
   /** Play/Pause toggle; the current beat is the clock's beat when it is running. */
   def toggle(currentBeat: Double): Transport = if playing then pauseAt(currentBeat) else play
 
+  /** Arrow-key stepping (Transport.stepBeat): pauses at the stepped beat. */
+  def stepFrom(currentBeat: Double, step: Transport.BeatStep): Transport =
+    Transport(playing = false, beat = Transport.stepBeat(currentBeat, step))
+
   /** A beat button (count 1 to 8): pauses exactly on that count's pose. */
   def goToCount(count: Int): Transport = Transport(playing = false, beat = Transport.beatOfCount(count))
 
@@ -128,3 +132,40 @@ object Transport:
 
   /** Seconds from beat 0 at a tempo (the BeatClock's time axis starting at 0). */
   def secondsOfBeat(beat: Double, bpm: Double): Double = BeatClock(bpm, 0.0, 0.0).timeOf(beat)
+
+  /** Stepping through the figure with the arrow keys (paused, silent): whole beats snap to the next / previous FULL beat
+    * (from 2.3: forward 3, back 2), quarter steps move by 0.25 on the quarter grid (from 2.3: forward 2.5, back 2.25).
+    */
+  enum BeatStep:
+    case NextBeat, PreviousBeat, QuarterForward, QuarterBack
+
+  /** One step on a grid of size g within the 8-count, wrapping (beat 8 is beat 0; back from 0 is the end of the
+    * 8-count). From the lead-in (beat < 0): forward goes on in the lead-in up to beat 0, back wraps to the end.
+    */
+  def stepBeat(beat: Double, step: BeatStep): Double =
+    val eps = 1e-9
+    val (g, dir) = step match
+      case BeatStep.NextBeat       => (1.0, 1)
+      case BeatStep.PreviousBeat   => (1.0, -1)
+      case BeatStep.QuarterForward => (0.25, 1)
+      case BeatStep.QuarterBack    => (0.25, -1)
+    def wrap(b: Double) = { val w = ((b % Counts) + Counts) % Counts; if w > Counts - eps then 0.0 else w }
+    val b = if beat.isNaN then -LeadInBeats else beat
+    val next =
+      if dir > 0 then (math.floor(b / g + eps) + 1) * g
+      else (math.ceil(b / g - eps) - 1) * g
+    if b < 0 then
+      if dir > 0 then math.min(0.0, next) // through the lead-in to count 1
+      else wrap(Counts - g)               // back from the lead-in: the end of the 8-count
+    else if next < 0 then wrap(Counts - g)
+    else wrap(next)
+
+  /** The step of an arrow key: Right / Down forward one beat, Left / Up back one beat; with Shift, Left / Right are
+    * quarter-beat steps. None for other keys.
+    */
+  def stepForKey(key: String, shift: Boolean): Option[BeatStep] = key match
+    case "ArrowRight" => Some(if shift then BeatStep.QuarterForward else BeatStep.NextBeat)
+    case "ArrowLeft"  => Some(if shift then BeatStep.QuarterBack else BeatStep.PreviousBeat)
+    case "ArrowDown"  => Some(BeatStep.NextBeat)
+    case "ArrowUp"    => Some(BeatStep.PreviousBeat)
+    case _            => None

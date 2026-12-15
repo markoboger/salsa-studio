@@ -20,8 +20,44 @@ object Tempo:
   val Practice: Double = 120
   def clamp(bpm: Double): Double = math.max(Min, math.min(Max, bpm))
 
-/** One metronome click. Counts 1 and 5 are accented. */
-final case class Click(time: Double, beat: Long, count: Int, accent: Boolean)
+/** One metronome click. Counts 1 and 5 are accented; 4 and 8 are soft (ClickLevel). */
+final case class Click(time: Double, beat: Long, count: Int, accent: Boolean):
+  /** How the click sounds: Accent on 1 and 5, Soft on 4 and 8, Normal otherwise. */
+  def level: ClickLevel = ClickLevel.ofCount(count)
+
+/** The oscillator click of a level: waveform, pitch (Hz), peak gain, attack (s, exponential ramp up) and the time (s)
+  * after the start at which it has decayed (exponential ramp down); the oscillator stops at stop (s).
+  */
+final case class ClickSound(waveform: String, frequency: Double, peak: Double, attack: Double, decay: Double, stop: Double)
+
+/** The loudness level of a metronome click per count of the 8-count. */
+enum ClickLevel:
+  /** Counts 1 and 5: the emphasised click (unchanged). */
+  case Accent
+  /** Counts 2, 3, 6, 7: the normal click (unchanged). */
+  case Normal
+  /** Counts 4 and 8 (the pauses of the basic step): a small, soft, delicate click, still audible. */
+  case Soft
+
+  def sound: ClickSound = this match
+    case Accent => ClickLevel.AccentSound
+    case Normal => ClickLevel.NormalSound
+    case Soft   => ClickLevel.SoftSound
+
+object ClickLevel:
+  /** The accented click as before: square wave, 1760 Hz, peak 0.35, 2 ms attack, decayed after 50 ms. */
+  val AccentSound: ClickSound = ClickSound("square", 1760, 0.35, 0.002, 0.05, 0.06)
+  /** The normal click as before: square wave, 1100 Hz, peak 0.18. */
+  val NormalSound: ClickSound = ClickSound("square", 1100, 0.18, 0.002, 0.05, 0.06)
+  /** The soft click on 4 and 8: a pure sine tick, high (3200 Hz), low gain (0.06) and fast decay (18 ms). The attack is the
+    * same 2 ms ramp, so it is heard at the same moment as the others (Onset.ClickOnset).
+    */
+  val SoftSound: ClickSound = ClickSound("sine", 3200, 0.06, 0.002, 0.018, 0.025)
+
+  def ofCount(count: Int): ClickLevel = count match
+    case 1 | 5 => Accent
+    case 4 | 8 => Soft
+    case _     => Normal
 
 object ClickTrack:
   def countOf(beat: Long): Int = (Math.floorMod(beat, 8L) + 1).toInt

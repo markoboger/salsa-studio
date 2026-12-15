@@ -1,0 +1,297 @@
+package salsa.engine
+
+import salsa.dsl.*
+
+/** Whether the step of a footprint has been danced already or is still to come. */
+enum FootprintStatus:
+  case Completed, Planned
+
+  /** German UI label. */
+  def label: String = this match
+    case Completed => "getanzt"
+    case Planned   => "geplant"
+
+/** Identifies one footprint of a figure across bars: the figure (timeline name), the timing, the figure variant ("" for
+  * none, e.g. "LadyRightTurn" for the Damenrechtsdrehung), the dancer and the beat of the landing within one cycle of the
+  * timeline (0 = count 1). The key of an edit (FootprintEdits). The position (Closed, Open, ...) is not part of the key: an
+  * edit is a dancer-local delta and applies in every position the figure is danced in.
+  */
+final case class FootprintKey(figure: String, timing: Timing, dancer: Dancer, cycleBeat: Int, variant: String = "")
+
+/** One footprint on the floor: a flat 2D mark where a foot lands (world floor coordinates, y = 0).
+  *
+  * counts / beats: the count(s) 1..8 and unwrapped beat(s) on which the foot lands there (several when one foot lands on
+  * the same spot more than once, e.g. the rock on 2 and the step home on 7; then they are drawn as one mark "2·7").
+  * center: the middle of the footprint (heel end to toe tip). yaw: the direction the foot points (world, Three.js
+  * rotation.y: 0 = +z, pi/2 = +x), the dancer's facing plus a pivot of the foot. dancerYaw: the dancer's facing on that
+  * beat (edits are stored dancer-local and turned with it). strength: how strongly it is drawn (0..1, Footprints).
+  */
+final case class Footprint(
+    dancer: Dancer,
+    foot: Foot,
+    counts: Vector[Int],
+    beats: Vector[Int],
+    center: Vec2,
+    yaw: Double,
+    contact: FootContact,
+    status: FootprintStatus,
+    keys: Vector[FootprintKey],
+    edited: Boolean = false,
+    dancerYaw: Double = 0.0,
+    strength: Double = 1.0
+):
+  /** The timing annotation drawn at the foot: the count(s) and the foot, e.g. "1 L" or "2·7 R". */
+  def label: String = counts.mkString("\u00b7") + " " + Footprints.footLetter(foot)
+
+  /** Is a floor point on this footprint (its outline box, plus margin metres)? */
+  def contains(p: Vec2, margin: Double = 0.02): Boolean =
+    val local = (p - center).rotated(-yaw)
+    val size  = FootprintShape.of(dancer)
+    math.abs(local.x) <= size.width / 2 + margin && math.abs(local.z) <= size.length / 2 + margin
+
+/** The outline sizes of a footprint (metres): the leader's foot is longer and wider with a large heel; the follower's is
+  * daintier, with a small heel (the heel tip of her dance shoe).
+  */
+final case class FootprintShape(length: Double, width: Double, heelRadius: Double)
+
+object FootprintShape:
+  val Leader: FootprintShape   = FootprintShape(length = 0.25, width = 0.10, heelRadius = 0.034)
+  val Follower: FootprintShape = FootprintShape(length = 0.215, width = 0.078, heelRadius = 0.014)
+  def of(d: Dancer): FootprintShape = if d == Dancer.Leader then Leader else Follower
+
+/** The footprints of the figure on screen (pure model; the view is salsa.web.FootprintView).
+  *
+  * A rolling window, per dancer: the steps of the next 8 counts after the beat on screen are Planned, the last
+  * DancedShown steps up to and including it are Completed. A count without a step (a pause) has no footprint; a rock
+  * (weight change, the foot does not move) has one where that foot stands. Before the first dance beat (the lead-in from
+  * the static pose, beat < 0) nothing is danced yet.
+  *
+  * Strength (per dancer): the immediately upcoming step is the strongest (plannedStrength(0) = 0.95) and the later ones
+  * fade continuously (factor 0.55 per step: 0.95, 0.52, 0.29, 0.16, 0.09, then 0.06), so the 4th and 5th upcoming steps
+  * are only very faint. Danced steps are faint and fade with age (dancedStrength: 0.24, 0.17, 0.11). Where a danced step
+  * and a planned one lie on the same spot (every closed figure dances its spots again), they are one mark: the planned one,
+  * with the stronger of the two strengths.
+  *
+  * Positions come from the solved scene pose on each landing beat (TimelinePlayer.poseAt): the footprints sit exactly where
+  * the mannequins' feet land, including the travel of a Koordination, position shifts and pivots.
+  */
+object Footprints:
+  /** Counts looked ahead: one 8-count. */
+  val Window: Int = 8
+
+  /** How many danced steps per dancer stay visible. */
+  val DancedShown: Int = 3
+
+  /** The middle of the footprint ahead of the ankle (heel end to toe tip, see FootModel). */
+  val CentreAhead: Double = (FootModel.HeelZ + FootModel.ToeZ) / 2
+
+  def footLetter(f: Foot): String = if f == Foot.Left then "L" else "R"
+
+  /** German UI label of a contact: Step (whole foot), Tap (ball), Tipp (toe). */
+  def contactLabel(c: FootContact): String = c match
+    case FootContact.Whole => "Step"
+    case FootContact.Ball  => "Tap"
+    case FootContact.Toe   => "Tipp"
+
+  /** The next contact when cycling with a double click in the edit mode: Step, Tap, Tipp, Step, ... */
+  def nextContact(c: FootContact): FootContact = c match
+    case FootContact.Whole => FootContact.Ball
+    case FootContact.Ball  => FootContact.Toe
+    case FootContact.Toe   => FootContact.Whole
+
+  /** Strength of the planned step of rank r (0 = the immediately upcoming one), fading continuously. */
+  def plannedStrength(rank: Int): Double = math.max(0.06, 0.95 * math.pow(0.55, rank))
+
+  /** Strength of the danced step of age a (0 = the step just danced): faint, fading. */
+  def dancedStrength(age: Int): Double = math.max(0.06, 0.24 * math.pow(0.7, age))
+
+  /** The beat on screen as a whole landed beat (-1 before the first dance beat). */
+  def landedBeat(beat: Double): Int = if beat < 0 then -1 else math.floor(beat + 1e-9).toInt
+
+  /** The beats looked ahead: the next 8 counts after the landed beat. */
+  def plannedBeats(beat: Double): Vector[Int] =
+    val k = landedBeat(beat)
+    Vector.range(k + 1, k + 1 + Window)
+
+  /** The beats looked back (newest first): the landed beat and the 8 counts before it, none before beat 0. */
+  def dancedBeats(beat: Double): Vector[Int] =
+    val k = landedBeat(beat)
+    Vector.range(math.max(0, k - Window + 1), k + 1).reverse
+
+  /** The footprints at beat. pose gives the scene on an (integer) landing beat of the player; the player dances its
+    * footprint edits (TimelinePlayer.withFootprintEdits), so the solved feet are already on the edited spots and the
+    * footprints show exactly where the mannequins step. The edits only add their contact (Step, Tap, Tipp) and the edited
+    * mark; the keys carry the player's footprint variant.
+    */
+  def at(player: TimelinePlayer, beat: Double, pose: Int => ScenePose): Vector[Footprint] =
+    val timeline = player.timeline
+    val edits    = player.footprintEdits
+    val variant  = player.footprintVariant
+    val poses    = scala.collection.mutable.Map.empty[Int, ScenePose]
+    def print(k: Int, dancer: Dancer, status: FootprintStatus): Option[Footprint] =
+      val frame = timeline.frame(k).dancer(dancer)
+      frame.step.map { step =>
+        val p      = poses.getOrElseUpdate(k, pose(k))
+        val dp     = if dancer == Dancer.Leader then p.leader else p.follower
+        val ankle  = if step.foot == Foot.Left then dp.leftLeg.ankle else dp.rightLeg.ankle
+        val pivot  = if step.foot == Foot.Left then dp.leftFootYaw else dp.rightFootYaw
+        val yaw    = dp.placement.yaw + pivot
+        val center = dp.placement.toWorld(Vec2(ankle.x, ankle.z)) + Vec2(0, CentreAhead).rotated(yaw)
+        val key    = FootprintKey(timeline.figureName, timeline.timing, dancer, Math.floorMod(k, timeline.beats), variant)
+        edits.mark(Footprint(dancer, step.foot, Vector(timeline.frame(k).count), Vector(k), center, yaw, frame.contact, status,
+          Vector(key), dancerYaw = dp.placement.yaw))
+      }
+    Dancer.values.toVector.flatMap { dancer =>
+      val planned = merge(plannedBeats(beat).flatMap(print(_, dancer, FootprintStatus.Planned)))
+        .zipWithIndex.map((fp, rank) => fp.copy(strength = plannedStrength(rank)))
+      val danced = merge(dancedBeats(beat).iterator.flatMap(print(_, dancer, FootprintStatus.Completed)).take(DancedShown).toVector)
+        .zipWithIndex.map((fp, age) => fp.copy(strength = dancedStrength(age)))
+      danced.foldLeft(planned) { (acc, d) =>
+        acc.indexWhere(sameSpot(_, d)) match
+          case -1 => acc :+ d
+          case i =>
+            val p = acc(i)
+            acc.updated(i, p.copy(strength = math.max(p.strength, d.strength), keys = (p.keys ++ d.keys).distinct, edited = p.edited || d.edited))
+      }
+    }
+
+  private def sameSpot(a: Footprint, b: Footprint): Boolean =
+    a.dancer == b.dancer && a.foot == b.foot && a.contact == b.contact &&
+      (a.center - b.center).length < 0.01 && math.abs(angleDelta(a.yaw, b.yaw)) < 0.02
+
+  /** Footprints of one foot that coincide (same spot, direction, contact and status) become one mark with all counts. */
+  def merge(prints: Vector[Footprint]): Vector[Footprint] =
+    prints.foldLeft(Vector.empty[Footprint]) { (acc, fp) =>
+      acc.indexWhere(o => o.status == fp.status && sameSpot(o, fp)) match
+        case -1 => acc :+ fp
+        case i =>
+          val o = acc(i)
+          acc.updated(i, o.copy(counts = o.counts ++ fp.counts, beats = o.beats ++ fp.beats, keys = (o.keys ++ fp.keys).distinct, edited = o.edited || fp.edited))
+    }
+
+  /** The footprint under a floor point (the nearest centre among those whose outline contains it). */
+  def pick(prints: Vector[Footprint], p: Vec2): Option[Footprint] =
+    prints.filter(_.contains(p)).minByOption(fp => (fp.center - p).length)
+
+  /** The yaw (Three.js rotation.y) of the direction from one floor point to another. */
+  def yawTowards(from: Vec2, to: Vec2): Double = math.atan2(to.x - from.x, to.z - from.z)
+
+  /** The signed difference b - a of two angles, in (-pi, pi]. */
+  def angleDelta(a: Double, b: Double): Double =
+    val d = (b - a) % (2 * math.Pi)
+    if d > math.Pi then d - 2 * math.Pi else if d <= -math.Pi then d + 2 * math.Pi else d
+
+  /** The turn (radians) for one wheel event over a footprint in the edit mode. deltaY, or deltaX when deltaY is 0 (macOS
+    * turns a Shift+wheel into a horizontal scroll), in pixels (deltaMode 0), lines (1, ~33 px) or pages (2, ~800 px). One
+    * mouse wheel notch (100 px) turns 7.5 degrees; small trackpad deltas turn smoothly; one event never more than 30 degrees.
+    */
+  def wheelTurn(deltaX: Double, deltaY: Double, deltaMode: Int): Double =
+    val d     = if math.abs(deltaY) >= 1e-9 then deltaY else deltaX
+    val scale = deltaMode match
+      case 1 => 33.0
+      case 2 => 800.0
+      case _ => 1.0
+    val turn = d * scale / 100.0 * math.Pi / 24
+    math.max(-math.Pi / 6, math.min(math.Pi / 6, turn))
+
+  /** The rotation handle of a footprint in the edit mode (like PowerPoint / Google Slides): a small ball on a short stem
+    * beyond the toe, HandleGap ahead of the toe tip along the foot.
+    */
+  val HandleGap: Double = 0.07
+
+  /** Radius (metres) around the handle's centre that picks it (the ball is drawn smaller). */
+  val HandlePickRadius: Double = 0.035
+
+  /** Where the rotation handle of a footprint is (floor point). */
+  def handlePosition(fp: Footprint): Vec2 =
+    fp.center + Vec2(0, FootprintShape.of(fp.dancer).length / 2 + HandleGap).rotated(fp.yaw)
+
+  /** Is a floor point on the footprint's rotation handle? */
+  def onHandle(fp: Footprint, p: Vec2): Boolean = (handlePosition(fp) - p).length <= HandlePickRadius
+
+  /** The footprint whose rotation handle is under a floor point, among those showing one (the hovered or selected marks);
+    * picked before the footprints themselves.
+    */
+  def pickHandle(withHandles: Seq[Footprint], p: Vec2): Option[Footprint] =
+    withHandles.filter(onHandle(_, p)).minByOption(fp => (handlePosition(fp) - p).length)
+
+  /** The turn (radians, Three.js rotation.y) of a handle drag from one floor point to another: the change of the direction
+    * from the footprint centre to the pointer, so the toe follows the pointer around the centre.
+    */
+  def handleTurn(center: Vec2, from: Vec2, to: Vec2): Double =
+    if (from - center).length < 1e-6 || (to - center).length < 1e-6 then 0.0
+    else angleDelta(yawTowards(center, from), yawTowards(center, to))
+
+  /** The yaw that points the toe at a floor point (a handle drag sets the direction absolutely: toe towards pointer). */
+  def yawPointing(center: Vec2, at: Vec2): Double = yawTowards(center, at)
+
+  /** Does a drag move turn the footprint (Shift held now, or the right button pressed) instead of moving it? */
+  def dragRotates(shiftKey: Boolean, buttons: Int): Boolean = shiftKey || (buttons & 2) != 0
+
+/** A manual change of one footprint in the edit mode: moved by offset, turned by yaw (radians), and optionally shown with
+  * another contact (Step, Tap, Tipp). The offset is DANCER-LOCAL (metres, x = the dancer's left, z = forward), so it
+  * survives the dancer's facing and placement (another position, a travelling figure).
+  */
+final case class FootprintEdit(offset: Vec2 = Vec2.Zero, yaw: Double = 0.0, contact: Option[FootContact] = None):
+  def isNeutral: Boolean = offset.length < 1e-12 && math.abs(yaw) < 1e-12 && contact.isEmpty
+
+/** The edit-mode overrides by FootprintKey (in memory; FootprintEditStore saves and loads them). They are deltas relative
+  * to the position the figure computes, so an edit follows the couple when the figure travels and is the same on every bar.
+  */
+final case class FootprintEdits(byKey: Map[FootprintKey, FootprintEdit] = Map.empty):
+  def size: Int        = byKey.size
+  def isEmpty: Boolean = byKey.isEmpty
+
+  /** A footprint with the display part of its edit: the contact and the edited mark (the edit of its first edited key; all
+    * keys of a merged mark are edited together). Its position and turn come from the player dancing the edits.
+    */
+  def mark(fp: Footprint): Footprint =
+    fp.keys.iterator.flatMap(byKey.get).nextOption().fold(fp) { e =>
+      fp.copy(contact = e.contact.getOrElse(fp.contact), edited = true)
+    }
+
+  /** A footprint as an edit places it, computed from the unedited one: the centre moved by the offset (dancer-local), the
+    * foot turned by the yaw about its centre. TimelinePlayer.withFootprintEdits makes the mannequin's foot land exactly here.
+    */
+  def placed(fp: Footprint): Footprint =
+    fp.keys.iterator.flatMap(byKey.get).nextOption().fold(fp) { e =>
+      fp.copy(center = fp.center + e.offset.rotated(fp.dancerYaw), yaw = fp.yaw + e.yaw, contact = e.contact.getOrElse(fp.contact), edited = true)
+    }
+
+  private def update(keys: Seq[FootprintKey])(f: FootprintEdit => FootprintEdit): FootprintEdits =
+    FootprintEdits(keys.foldLeft(byKey) { (m, k) =>
+      val e = f(m.getOrElse(k, FootprintEdit()))
+      if e.isNeutral then m - k else m.updated(k, e)
+    })
+
+  /** Moves the footprint(s) by a WORLD floor delta; it is stored dancer-local (turned back by the dancer's facing). */
+  def moveBy(keys: Seq[FootprintKey], worldDelta: Vec2, dancerYaw: Double = 0.0): FootprintEdits =
+    val local = worldDelta.rotated(-dancerYaw)
+    update(keys)(e => e.copy(offset = e.offset + local))
+
+  /** Turns the footprint(s) by an angle (radians, Three.js rotation.y). */
+  def rotateBy(keys: Seq[FootprintKey], angle: Double): FootprintEdits = update(keys)(e => e.copy(yaw = e.yaw + angle))
+
+  /** Shows the footprint(s) with a contact (Step, Tap, Tipp) instead of the figure's own. */
+  def withContact(keys: Seq[FootprintKey], contact: FootContact): FootprintEdits =
+    update(keys)(e => e.copy(contact = Some(contact)))
+
+  /** The figures that have edits. */
+  def figures: Set[String] = byKey.keySet.map(_.figure)
+
+  /** Only the edits of one figure (every timing and variant). */
+  def forFigure(figure: String): FootprintEdits = FootprintEdits(byKey.filter((k, _) => k.figure == figure))
+
+  /** The edits of one figure replaced by those given (only their keys of that figure are taken). */
+  def replaceFigure(figure: String, edits: FootprintEdits): FootprintEdits =
+    FootprintEdits(byKey.filterNot((k, _) => k.figure == figure) ++ edits.byKey.filter((k, _) => k.figure == figure))
+
+  /** All edits of other figures stay; those of this figure (every timing and variant) are dropped. */
+  def resetFigure(figure: String): FootprintEdits = replaceFigure(figure, FootprintEdits.Empty)
+
+  def countFor(figure: String): Int = byKey.keys.count(_.figure == figure)
+
+  def ++(other: FootprintEdits): FootprintEdits = FootprintEdits(byKey ++ other.byKey)
+
+object FootprintEdits:
+  val Empty: FootprintEdits = FootprintEdits()

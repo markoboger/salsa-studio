@@ -86,6 +86,53 @@ final class App:
   private val follower = Mannequin(0xe2555f, skirt = true, salsa.engine.TorsoShape.Follower)
   /** Foot waves (rings on the floor on the counts the feet take the weight), a view of the beat; see FootWaveView. */
   private val footWaves = FootWaveView(leader.root, follower.root)
+  /** The footprints of the figure on screen: flat marks on the floor, planned and danced steps of the 8-count for leader
+    * and follower (engine Footprints, drawn by FootprintView).
+    */
+  private val footprintRoot = Group()
+  private val footprintView = FootprintView(footprintRoot)
+  /** The footprint edit mode ("Edit" button): footprints can be dragged and turned on the floor (FootprintEditor). */
+  private var editMode: Boolean = false
+  /** Where "Speichern" keeps the footprint edits (localStorage, one versioned entry per figure); loaded on startup. */
+  private val footprintStore: FootprintEditStore = LocalStorageFootprintEditStore()
+  /** The footprint edits as last saved / loaded (to show unsaved changes on the "Speichern" button). */
+  private var savedFootprintEdits: FootprintEdits = footprintStore.loadAll(Figures.all.map(_.name))
+  /** The edit-mode overrides of the footprints: dancer-local deltas by figure, timing, variant, dancer and beat of the cycle
+    * (FootprintEdits). The dance follows them live (dancePlayer): the mannequins step onto the edited spots with the edited
+    * foot turn. The figure's own data (DSL) stays as written. Unsaved until "Speichern".
+    */
+  private var footprintEdits: FootprintEdits = savedFootprintEdits
+  private var footprintEditor: Option[FootprintEditor] = None
+  private var footprintCache: Option[(Any, Vector[Footprint])] = None
+
+  private var dancePlayerCache: Option[(TimelinePlayer, FootprintEdits, String, TimelinePlayer)] = None
+  /** The player that dances: the figure's player with the footprint edits (TimelinePlayer.withFootprintEdits), rebuilt
+    * whenever the player, the edits or the figure variant change, so every edit changes the dance immediately.
+    */
+  private def dancePlayer: TimelinePlayer = dancePlayerCache match
+    case Some((p, e, v, d)) if (p eq player) && (e eq footprintEdits) && v == footprintVariant => d
+    case _ =>
+      val d = player.withFootprintEdits(footprintEdits, footprintVariant)
+      dancePlayerCache = Some((player, footprintEdits, footprintVariant, d))
+      d
+  /** The scene on screen now (for automated checks of where the feet are). */
+  private var lastPose: Option[ScenePose] = None
+
+  /** The footprints at a beat; recomputed only when the landed count, the player, the edits or the pose inputs change. */
+  private def footprintsAt(beat: Double): Vector[Footprint] =
+    val shownBeat = if beat < 0 then -1.0 else math.floor(beat + 1e-9)
+    val dp        = dancePlayer
+    val key       = (dp, shownBeat, heels, handHold, figureVariant)
+    footprintCache match
+      case Some((k, prints)) if k == key => prints
+      case _ =>
+        val prints = Footprints.at(dp, shownBeat, k => dp.poseAt(k.toDouble, None, heels, Some(handHold), figureVariant))
+        footprintCache = Some((key, prints))
+        prints
+
+  /** The figure variant in the footprint keys: "" unless a figure option (e.g. the Damenrechtsdrehung) is danced in Open. */
+  private def footprintVariant: String =
+    if FigureTree.isDisabled(selectedPosition) || figureVariant == FigureVariant.NoFigure then "" else FigureTree.value(figureVariant)
 
   /** The parquet floor; it follows a travelling dance in whole checkerboard periods (TravelView). */
   private lazy val floorMesh = ParquetFloorView.mesh(FloorGrid.default)
@@ -118,14 +165,19 @@ final class App:
     grid.position.y = 0.001
     grid.visible = false // the parquet cell seams mark the grid lines; the yellow slot line stays
     // the slot: the line along which salsa on1/on2 is danced (world x axis)
-    val slot = Mesh(BoxGeometry(6, 0.004, 0.035), MeshStandardMaterial(js.Dynamic.literal(color = 0xf5c542, emissive = 0x6b5210)))
+    // the slot line writes no depth, so the footprints (FootprintLayer, just above the floor) show on it; the mannequins
+    // still cover it (it is depth-tested)
+    val slot = Mesh(BoxGeometry(6, 0.004, 0.035), MeshStandardMaterial(js.Dynamic.literal(color = 0xf5c542, emissive = 0x6b5210, depthWrite = false)))
     slot.position.y = 0.003
+    slot.asInstanceOf[js.Dynamic].renderOrder = 1 // after the floor (it writes no depth, the floor must not overdraw it)
     scene.add(slot)
     for x <- Seq(-3.0, 3.0) do
-      val end = Mesh(BoxGeometry(0.035, 0.004, 0.4), MeshStandardMaterial(js.Dynamic.literal(color = 0xf5c542)))
+      val end = Mesh(BoxGeometry(0.035, 0.004, 0.4), MeshStandardMaterial(js.Dynamic.literal(color = 0xf5c542, depthWrite = false)))
       end.position.set(x, 0.003, 0)
+      end.asInstanceOf[js.Dynamic].renderOrder = 1
       scene.add(end)
     scene.add(leader.root, follower.root)
+    scene.add(footprintRoot) // flat footprints on the floor (FootprintView)
     saved.camera match
       case Some(c) =>
         camera.position.set(c.position.x, c.position.y, c.position.z)
@@ -161,6 +213,103 @@ final class App:
   private val visibilityGroup = el[html.Div]("div", "segmented")
   private val visibilityButtons: Map[DancerVisibility, html.Button] =
     DancerVisibility.values.map(v => v -> el[html.Button]("button", "segment", v.label)).toMap
+  /** "Edit" (footprint edit mode) and, while it is on, "Zurücksetzen" (drops this figure's footprint edits). */
+  private val editGroup  = el[html.Div]("div", "edit-group")
+  private val editButton = el[html.Button]("button", "edit-toggle", "Edit")
+  private val editReset  = el[html.Button]("button", "edit-reset", "Zur\u00fccksetzen")
+  /** "Speichern": stores the footprint edits (FootprintEditStore); shows "Speichern •" while there are unsaved changes. */
+  private val saveButton = el[html.Button]("button", "edit-save", "Speichern")
+
+  /** Figures whose edits differ from what is stored. */
+  private def unsavedFigures: Set[String] =
+    (footprintEdits.figures ++ savedFootprintEdits.figures).filter(f => footprintEdits.forFigure(f) != savedFootprintEdits.forFigure(f))
+
+  private def updateSaveButton(): Unit =
+    val dirty = unsavedFigures.nonEmpty
+    val text  = if dirty then "Speichern \u2022" else "Speichern"
+    if saveButton.textContent != text then saveButton.textContent = text
+    saveButton.className = if dirty then "edit-save dirty" else "edit-save"
+    saveButton.disabled = !dirty
+    saveButton.title = if dirty then "Ungespeicherte \u00c4nderungen an den Fu\u00dfspuren speichern" else "Fu\u00dfspuren sind gespeichert"
+
+  private def setFootprintEdits(e: FootprintEdits): Unit =
+    footprintEdits = e
+    updateSaveButton()
+
+  /** Stores the edits of every figure that changed. */
+  private def saveFootprintEdits(): Unit =
+    unsavedFigures.foreach(f => footprintStore.save(f, footprintEdits))
+    savedFootprintEdits = footprintEdits
+    updateSaveButton()
+
+  /** "Zurücksetzen": drops this figure's edits, in memory and in the store. */
+  private def resetFootprintEdits(): Unit =
+    val f = player.timeline.figureName
+    footprintStore.clear(f)
+    savedFootprintEdits = savedFootprintEdits.resetFigure(f)
+    setFootprintEdits(footprintEdits.resetFigure(f))
+  /** Help and legend under the top bar while the edit mode is on. */
+  private val editHint   = el[html.Div]("div", "edit-hint")
+
+  /** Switches the footprint edit mode; a running dance pauses so the footprints hold still. */
+  private def setEditMode(on: Boolean): Unit =
+    editMode = on
+    if on && clock.isDefined then pauseHere()
+    editButton.className = if on then "edit-toggle active" else "edit-toggle"
+    editButton.setAttribute("aria-pressed", on.toString)
+    editReset.style.display = if on then "" else "none"
+    editHint.style.display = if on then "" else "none"
+    if !on then renderer.domElement.style.cursor = ""
+
+  private def buildEditUi(): Unit =
+    editGroup.setAttribute("role", "group")
+    editGroup.setAttribute("aria-label", "Fu\u00dfspuren")
+    editButton.setAttribute("type", "button")
+    editButton.title = "Fu\u00dfspuren bearbeiten"
+    editButton.onclick = _ => setEditMode(!editMode)
+    editReset.setAttribute("type", "button")
+    editReset.title = "\u00c4nderungen an den Fu\u00dfspuren dieser Figur verwerfen"
+    editReset.onclick = _ => resetFootprintEdits()
+    saveButton.setAttribute("type", "button")
+    saveButton.onclick = _ => saveFootprintEdits()
+    editGroup.append(editButton, saveButton)
+    updateSaveButton()
+    val help = el[html.Div]("div", "edit-help",
+      "Fu\u00dfspur ziehen: verschieben \u00b7 Griff (Punkt vor der Spitze) ziehen: drehen \u00b7 auch Shift+Ziehen, rechte Maustaste, Mausrad \u00b7 Doppelklick: Step / Tap / Tipp")
+    val legend = el[html.Div]("div", "edit-legend",
+      "Leader blau \u00b7 Follower rot \u00b7 kr\u00e4ftig: n\u00e4chster Schritt \u00b7 immer blasser: sp\u00e4tere \u00b7 ganz blass: getanzt \u00b7 Step: ganzer Fu\u00df \u00b7 Tap: Ballen \u00b7 Tipp: Spitze")
+    editHint.append(help, legend, editReset)
+    footprintEditor = Some(FootprintEditor(
+      renderer.domElement, camera, controls, footprintView,
+      editMode = () => editMode,
+      edits = () => footprintEdits,
+      setEdits = e => setFootprintEdits(e),
+      beforeEdit = () => if clock.isDefined then pauseHere()))
+    setEditMode(false)
+    // for automated checks: the footprints' screen positions (CSS pixels)
+    dom.window.asInstanceOf[js.Dynamic].salsaFootprintsScreen = () =>
+      js.Array(footprintView.current.map { fp =>
+        val v = Vector3(fp.center.x, 0, fp.center.z).asInstanceOf[js.Dynamic].project(camera)
+        js.Dynamic.literal(label = fp.label, dancer = fp.dancer.toString, contact = Footprints.contactLabel(fp.contact),
+          x = (v.x.asInstanceOf[Double] + 1) / 2 * dom.window.innerWidth, y = (1 - v.y.asInstanceOf[Double]) / 2 * dom.window.innerHeight,
+          hx = screen(Footprints.handlePosition(fp))._1, hy = screen(Footprints.handlePosition(fp))._2,
+          handle = footprintEditor.exists(_.handles.exists(fp.keys.contains)), wx = fp.center.x, wz = fp.center.z, yaw = fp.yaw)
+      }*)
+    // for automated checks: where the mannequins' feet are now (footprint centre of each foot, world and screen)
+    dom.window.asInstanceOf[js.Dynamic].salsaFeet = () =>
+      js.Array(lastPose.toSeq.flatMap { s =>
+        for (d, p) <- Seq(Dancer.Leader -> s.leader, Dancer.Follower -> s.follower); f <- Seq(Foot.Left, Foot.Right) yield
+          val a   = if f == Foot.Left then p.leftLeg.ankle else p.rightLeg.ankle
+          val yaw = p.placement.yaw + (if f == Foot.Left then p.leftFootYaw else p.rightFootYaw)
+          val c   = p.placement.toWorld(Vec2(a.x, a.z)) + Vec2(0, Footprints.CentreAhead).rotated(yaw)
+          val (x, y) = screen(c)
+          js.Dynamic.literal(dancer = d.toString, foot = f.toString, wx = c.x, wz = c.z, yaw = yaw, x = x, y = y)
+      }*)
+
+  private def screen(p: Vec2): (Double, Double) =
+    val v = Vector3(p.x, 0, p.z).asInstanceOf[js.Dynamic].project(camera)
+    ((v.x.asInstanceOf[Double] + 1) / 2 * dom.window.innerWidth, (1 - v.y.asInstanceOf[Double]) / 2 * dom.window.innerHeight)
+
   // ---------- transport bar (bottom edge): Play, beats 1-8, scrubber ----------
   private val transportBar   = el[html.Div]("div", "transport")
   private val transportPlay  = el[html.Button]("button", "play", "Play")
@@ -185,9 +334,37 @@ final class App:
 
   private val AutoValue = "auto"
 
+  /** The camera preset chosen in "Ansicht" (CameraPreset); Free once the user moves the camera. */
+  private var cameraPreset: CameraPreset = CameraPreset.Free
+  private val cameraSel = el[html.Select]("select", "camera-view")
+  /** Does the camera look straight down (CameraPreset.looksStraightDown)? Then both mannequins are hidden. */
+  private var topDown: Boolean = false
+  /** The couple's placements on screen now (for the camera presets). */
+  private var couple: Option[(Placement, Placement)] = None
+
+  /** Moves the camera to a preset, framing the couple where it is now; Free leaves the camera alone. */
+  private def applyCameraPreset(p: CameraPreset): Unit =
+    cameraPreset = p
+    cameraSel.value = p.toString
+    for (l, f) <- couple; cp <- CameraPreset.pose(p, l, f) do
+      camera.position.set(cp.position.x, cp.position.y, cp.position.z)
+      controls.target.set(cp.target.x, cp.target.y, cp.target.z)
+      controls.update()
+      updateTopDown()
+
+  /** Hides both mannequins while the camera looks straight down (only the footprints show); the visible-dancers filter
+    * itself is kept, so it is back as soon as the camera leaves the top view.
+    */
+  private def updateTopDown(): Unit =
+    val td = CameraPreset.looksStraightDown(
+      Vec3(camera.position.x, camera.position.y, camera.position.z), Vec3(controls.target.x, controls.target.y, controls.target.z))
+    if td != topDown then
+      topDown = td
+      applyVisibility()
+
   private def applyVisibility(): Unit =
-    leader.root.visible = visibility.shows(Dancer.Leader)
-    follower.root.visible = visibility.shows(Dancer.Follower)
+    leader.root.visible = CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown)
+    follower.root.visible = CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown)
     visibilityButtons.foreach { (v, b) =>
       val active = v == visibility
       b.className = if active then "segment active" else "segment"
@@ -253,6 +430,19 @@ final class App:
       visibilityGroup.appendChild(b)
     }
     applyVisibility()
+    cameraSel.setAttribute("aria-label", TopBar.Item.Camera.label)
+    cameraSel.title = TopBar.Item.Camera.label
+    CameraPreset.Choices.foreach { p =>
+      val o = document.createElement("option").asInstanceOf[html.Option]
+      o.value = p.toString; o.textContent = p.label
+      cameraSel.appendChild(o)
+    }
+    cameraSel.value = cameraPreset.toString
+    cameraSel.onchange = _ => CameraPreset.parse(cameraSel.value).foreach(applyCameraPreset)
+    // the user orbits, pans or zooms: the view is free again (the top view's hiding follows the real camera direction)
+    controls.asInstanceOf[js.Dynamic].addEventListener("start", ((_: js.Any) => {
+      if cameraPreset != CameraPreset.Free then { cameraPreset = CameraPreset.Free; cameraSel.value = CameraPreset.Free.toString }
+    }): js.Function1[js.Any, Unit])
     playButton.onclick = _ =>
       // Play from a displayed static pose keeps it as the start pose; Play after Pause just resumes.
       staticPosition.foreach(p => if clock.isEmpty then startFromStatic(p))
@@ -271,7 +461,9 @@ final class App:
       TopBar.Item.Figure     -> figureSel,
       TopBar.Item.Travel     -> travelSel,
       TopBar.Item.Play       -> topPlayButton,
-      TopBar.Item.Visibility -> visibilityGroup)
+      TopBar.Item.Visibility -> visibilityGroup,
+      TopBar.Item.Camera     -> cameraSel,
+      TopBar.Item.Edit       -> editGroup)
     timingSel.setAttribute("aria-label", TopBar.Item.Timing.label)
     positionSel.setAttribute("aria-label", TopBar.Item.Position.label)
     figureSel.setAttribute("aria-label", TopBar.Item.Figure.label)
@@ -284,7 +476,8 @@ final class App:
     panel.classList.add("topbar")
     TopBar.Items.foreach(i => panel.appendChild(topBarElements(i)))
     buildTransport()
-    app.append(panel, countView, transportBar)
+    buildEditUi()
+    app.append(panel, countView, transportBar, editHint)
     app.appendChild(bandStrip.element)
     updateBpmLabel()
 
@@ -322,6 +515,22 @@ final class App:
     // grabbing the slider pauses a running dance right where it is
     scrubber.addEventListener("pointerdown", (_: dom.Event) => if clock.isDefined then pauseHere())
     scrubber.oninput = _ => goToBeat(Transport().scrubTo(scrubber.value.toDouble))
+    // arrow keys step through the figure (Transport.stepBeat), paused and silent: Right/Down and Left/Up a whole beat
+    // (snapping to full beats), Shift+Right/Left a quarter beat. Not while typing or in a form control (a select or the
+    // scrubber keep their own arrow keys), not with Ctrl/Alt/Meta (browser and system shortcuts); OrbitControls does not
+    // listen to keys here. preventDefault only for a handled key, so the page never scrolls instead.
+    dom.window.addEventListener("keydown", (e: dom.KeyboardEvent) => {
+      val target = e.target match
+        case el: dom.HTMLElement => el
+        case _                   => null
+      val inForm = target != null && (target.isContentEditable || Seq("INPUT", "TEXTAREA", "SELECT").contains(target.tagName))
+      if !inForm && !e.ctrlKey && !e.altKey && !e.metaKey && !e.defaultPrevented then
+        Transport.stepForKey(e.key, e.shiftKey).foreach { step =>
+          val from = if staticPosition.isDefined then -Transport.LeadInBeats else currentBeat
+          goToBeat(Transport().stepFrom(from, step))
+          e.preventDefault()
+        }
+    })
     scrubber.setAttribute("aria-valuemin", "0")
     scrubber.setAttribute("aria-valuemax", Transport.Counts.toString)
     val scrubStart = el[html.Span]("span", "scale-label", "0")
@@ -559,7 +768,9 @@ final class App:
           val scene = StaticPose.of(p, planes, heels, Some(handHold)) // in Open the hand hold drives the arms
           leader.update(scene.leader)
           follower.update(scene.follower)
+          couple = Some((scene.leader.placement, scene.follower.placement))
           footWaves.hide()
+          footprintView.hide() // a static position has no step sequence
           followTravel(Vec2(0, 0))
           countView.textContent = "-"
           countView.className = "count"
@@ -567,15 +778,20 @@ final class App:
         case None =>
           tickBarSwitch() // a pending figure change switches here, at the bar boundary, before this frame's pose is computed
           if Transport.endingDone(endAt, currentBeat, player.EndBeats) then finishStop() // only an explicit Stop ends the dance
-          val pose = player.poseAt(currentBeat, endAt, heels, Some(handHold), figureVariant) // the chosen heels, with the planted back foot raised on forward steps
+          val pose = dancePlayer.poseAt(currentBeat, endAt, heels, Some(handHold), figureVariant) // the chosen heels, with the planted back foot raised on forward steps; the footprint edits danced
+          lastPose = Some(pose)
+          couple = Some((pose.leader.placement, pose.follower.placement))
           leader.update(pose.leader)
           follower.update(pose.follower)
           footWaves.show(player, pose, currentBeat, endAt)
+          footprintView.show(footprintsAt(currentBeat), editMode, footprintEditor.flatMap(_.active), footprintEditor.filter(_ => editMode).map(_.handles).getOrElse(Set.empty)) // both dancers, also a hidden one
           followTravel(player.travelAt(currentBeat, endAt)) // Adelante / Atras: camera and floor follow the couple
           countView.textContent = pose.count.toString
           countView.className = if pose.count == 1 || pose.count == 5 then "count accent" else "count"
           (pose.count, figure.name)
       controls.update()
+      updateTopDown()
+      footprintView.faceCamera(camera.position, controls.target)
       updateTransport()
       renderer.render(scene, camera)
       frames += 1
@@ -589,6 +805,13 @@ final class App:
           pendingPosition = barSwitch.pending.flatMap(_.position).fold("")(_.toString),
           pendingHandHold = barSwitch.pending.fold("")(p => HandHoldChoice.value(p.handHold)),
           visibility = visibility.toString,
+          cameraPreset = cameraPreset.toString,
+          topDown = topDown,
+          leaderShown = leader.root.visible,
+          followerShown = follower.root.visible,
+          editMode = editMode,
+          footprintEdits = footprintEdits.size,
+          footprintUnsaved = unsavedFigures.size,
           handHold = HandHoldChoice.value(handHold),
           handHoldDisabled = handHoldSel.disabled,
           travel = TravelChoice.value(travel),

@@ -1,0 +1,76 @@
+package salsa.engine
+
+import salsa.dsl.{Dancer, Placement, Vec2}
+
+/** A camera position and the point it looks at (world, metres; y up). */
+final case class CameraPose(position: Vec3, target: Vec3)
+
+/** The camera presets of the "Ansicht" dropdown in the top bar. Free: the camera stays where the user put it. The others
+  * are computed from the couple's placements on screen (pose), so they frame the couple wherever it is; the camera then
+  * follows a travelling couple like every view (Main.followTravel moves camera and target with the travel).
+  *
+  * Top looks straight down on the floor: while the camera looks straight down (looksStraightDown, also when the user
+  * orbits there) both mannequins are hidden and only the footprints show; the visible-dancers filter is not changed, so
+  * leaving the top view restores it (showsMannequin).
+  */
+enum CameraPreset(val label: String):
+  case Free           extends CameraPreset("Freie Kamera")
+  case Front          extends CameraPreset("Standard")
+  case Top            extends CameraPreset("Von oben (nur Fu\u00dfspuren)")
+  case Side           extends CameraPreset("Seitenansicht")
+  case BehindLeader   extends CameraPreset("\u00dcber Leader-Schulter")
+  case BehindFollower extends CameraPreset("\u00dcber Follower-Schulter")
+
+object CameraPreset:
+  val Choices: Vector[CameraPreset] = values.toVector
+
+  def parse(s: String): Option[CameraPreset] = values.find(_.toString == s)
+
+  /** Height of the top view camera (m) and its tiny forward offset (OrbitControls needs a direction off the pole). */
+  val TopHeight: Double = 1.7
+  val TopOffset: Double = 0.002
+  /** The side view: distance from the couple's centre (m), camera height and look-at height. */
+  val SideDistance: Double = 3.0
+  val SideHeight: Double   = 1.25
+  val LookHeight: Double   = 0.85
+  /** The over-the-shoulder views: behind the near dancer, to the side, at about head height, looking at the partner. */
+  val ShoulderBack: Double   = 2.0
+  val ShoulderSide: Double   = 0.6
+  val ShoulderHeight: Double = 1.95
+  val PartnerLook: Double    = 0.7
+  /** Within this angle (radians) of straight down the view counts as the top view (mannequins hidden). */
+  val TopTilt: Double = math.toRadians(4.0)
+
+  /** The couple's centre and axis: the midpoint of the two dancers and the unit direction from leader to follower (the
+    * leader's facing when they stand on one spot); the side normal points to +z (the default camera's side).
+    */
+  def frame(leader: Placement, follower: Placement): (Vec2, Vec2, Vec2) =
+    val c   = (leader.anchor + follower.anchor) * 0.5
+    val d   = follower.anchor - leader.anchor
+    val u   = if d.length > 0.05 then d * (1.0 / d.length) else Vec2(0, 1).rotated(leader.yaw)
+    val n0  = u.rotated(math.Pi / 2)
+    val n   = if n0.z < 0 || (math.abs(n0.z) < 1e-9 && n0.x < 0) then n0 * -1.0 else n0
+    (c, u, n)
+
+  /** The camera pose of a preset for the couple's placements (world); None for Free. */
+  def pose(preset: CameraPreset, leader: Placement, follower: Placement): Option[CameraPose] =
+    val (c, u, n) = frame(leader, follower)
+    def at(p: Vec2, y: Double) = Vec3(p.x, y, p.z)
+    preset match
+      case Free  => None
+      case Front => Some(CameraPose(Vec3(c.x + 0.4, 1.9, c.z + 3.6), Vec3(c.x, 0.9, c.z)))
+      case Top   => Some(CameraPose(Vec3(c.x, TopHeight, c.z + TopOffset), Vec3(c.x, 0.0, c.z)))
+      case Side  => Some(CameraPose(at(c + n * SideDistance, SideHeight), at(c, LookHeight)))
+      case BehindLeader =>
+        Some(CameraPose(at(leader.anchor - u * ShoulderBack + n * ShoulderSide, ShoulderHeight), at(follower.anchor, PartnerLook)))
+      case BehindFollower =>
+        Some(CameraPose(at(follower.anchor + u * ShoulderBack + n * ShoulderSide, ShoulderHeight), at(leader.anchor, PartnerLook)))
+
+  /** Does the camera look (almost) straight down? */
+  def looksStraightDown(position: Vec3, target: Vec3): Boolean =
+    val d = target - position
+    d.y < 0 && math.atan2(math.hypot(d.x, d.z), -d.y) <= TopTilt
+
+  /** Is a mannequin drawn: the visible-dancers filter, but none in the top view (only the footprints). */
+  def showsMannequin(visibility: DancerVisibility, dancer: Dancer, topDown: Boolean): Boolean =
+    !topDown && visibility.shows(dancer)

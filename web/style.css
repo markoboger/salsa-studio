@@ -41,3 +41,17 @@ button.beat.active { background: #f5c542; color: #1d2230; font-weight: 600; }
 .transport button.play::before { content: ""; display: inline-block; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
 /* "Handhaltung": greyed out (still visible, layout unchanged) while it is disabled, i.e. unless Position is Open */
 .panel.topbar select:disabled { opacity: 0.45; color: #9aa4c4; cursor: not-allowed; }
+/* footprint edit mode: "Edit" toggle in the top bar, help and legend under it */
+.panel.topbar .edit-group { display: inline-flex; gap: 6px; align-items: center; }
+.panel.topbar button.edit-toggle.active { background: #f5c542; color: #1d2230; font-weight: 600; }
+.edit-hint { position: fixed; top: 64px; left: 12px; background: rgba(20, 24, 36, 0.82); padding: 6px 10px; border-radius: 8px; font-size: 12px; color: #c9d1ea; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.edit-hint button.edit-reset { font-size: 12px; }
+.edit-hint .edit-legend { color: #9aa4c4; }
+.panel.topbar button.edit-save:disabled { opacity: 0.55; cursor: default; }
+.panel.topbar button.edit-save.dirty { border-color: #f5c542; color: #f5c542; font-weight: 600; }
+/* "Ansicht": the camera presets (CameraPreset), compact so the row keeps Edit and Speichern on screen */
+.panel.topbar select.camera-view { flex: none; width: 132px; text-overflow: ellipsis; }
+/* the row grew (Ansicht, Edit, Speichern): selects are capped (the open list still shows the full option texts) and the gaps are tighter */
+.panel.topbar { gap: 6px; }
+.panel.topbar select { max-width: 120px; text-overflow: ellipsis; }
+.panel.topbar select.camera-view { width: 120px; }

@@ -1,0 +1,86 @@
+package salsa.engine
+
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatest.matchers.should.Matchers
+import salsa.dsl.*
+
+/** The camera presets of the "Ansicht" dropdown (CameraPreset) and the mannequins hidden in the top view. */
+class CameraPresetSpec extends AnyFunSuite with Matchers:
+  private val closed = TimelinePlayer(Timeline.compileOrThrow(BasicStep.figure(Position.Closed))).poseAt(0.0)
+  private val L = closed.leader.placement
+  private val F = closed.follower.placement
+  private def pose(p: CameraPreset) = CameraPreset.pose(p, L, F).get
+  private def flat(v: Vec3) = Vec2(v.x, v.z)
+  private def near(a: Vec2, b: Vec2, eps: Double = 1e-9) = (a - b).length shouldBe 0.0 +- eps
+
+  test("the presets in the dropdown order with German labels; Free has no pose; values round trip") {
+    CameraPreset.Choices shouldBe Vector(CameraPreset.Free, CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower)
+    CameraPreset.Choices.map(_.label) shouldBe Vector("Freie Kamera", "Standard", "Von oben (nur Fu\u00dfspuren)", "Seitenansicht", "\u00dcber Leader-Schulter", "\u00dcber Follower-Schulter")
+    CameraPreset.pose(CameraPreset.Free, L, F) shouldBe None
+    CameraPreset.Choices.foreach(p => CameraPreset.parse(p.toString) shouldBe Some(p))
+    CameraPreset.parse("nope") shouldBe None
+  }
+
+  test("top view: straight down onto the couple's centre; it counts as the top view, the others do not") {
+    val c   = (L.anchor + F.anchor) * 0.5
+    val top = pose(CameraPreset.Top)
+    near(flat(top.target), c)
+    top.target.y shouldBe 0.0
+    top.position.y shouldBe CameraPreset.TopHeight
+    near(flat(top.position), c, 0.01)
+    CameraPreset.looksStraightDown(top.position, top.target) shouldBe true
+    for p <- Seq(CameraPreset.Front, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower) do
+      CameraPreset.looksStraightDown(pose(p).position, pose(p).target) shouldBe false
+    CameraPreset.looksStraightDown(Vec3(0, 3, 0.1), Vec3(0, 0, 0)) shouldBe true  // 1.9 degrees
+    CameraPreset.looksStraightDown(Vec3(0, 3, 0.5), Vec3(0, 0, 0)) shouldBe false // 9.5 degrees
+    CameraPreset.looksStraightDown(Vec3(0, 0, 0), Vec3(0, 3, 0)) shouldBe false   // looking up
+  }
+
+  test("top view hides both mannequins; leaving it restores the visible-dancers filter unchanged") {
+    for v <- DancerVisibility.values; d <- Dancer.values do
+      CameraPreset.showsMannequin(v, d, topDown = true) shouldBe false
+      CameraPreset.showsMannequin(v, d, topDown = false) shouldBe v.shows(d)
+  }
+
+  test("side view: from the side of the couple's axis (towards +z), level with the couple, looking at its centre") {
+    val (c, u, n) = CameraPreset.frame(L, F)
+    val s = pose(CameraPreset.Side)
+    near(flat(s.target), c)
+    val off = flat(s.position) - c
+    off.length shouldBe CameraPreset.SideDistance +- 1e-9
+    math.abs(off.x * u.x + off.z * u.z) shouldBe 0.0 +- 1e-9 // perpendicular to the leader-follower axis
+    s.position.z should be > c.z
+    s.position.y shouldBe CameraPreset.SideHeight
+    n.length shouldBe 1.0 +- 1e-9
+  }
+
+  test("over the Leader's shoulder: behind him, looking at the follower; over the Follower's: behind her, at the leader") {
+    val (_, u, _) = CameraPreset.frame(L, F)
+    val bl = pose(CameraPreset.BehindLeader)
+    near(flat(bl.target), F.anchor)
+    val rl = flat(bl.position) - L.anchor
+    (rl.x * u.x + rl.z * u.z) shouldBe -CameraPreset.ShoulderBack +- 1e-9 // behind the leader, away from the follower
+    bl.position.y should be > 1.5
+    val bf = pose(CameraPreset.BehindFollower)
+    near(flat(bf.target), L.anchor)
+    val rf = flat(bf.position) - F.anchor
+    (rf.x * u.x + rf.z * u.z) shouldBe CameraPreset.ShoulderBack +- 1e-9
+    // the camera is closer to its own dancer than to the partner
+    (flat(bl.position) - L.anchor).length should be < (flat(bl.position) - F.anchor).length
+    (flat(bf.position) - F.anchor).length should be < (flat(bf.position) - L.anchor).length
+  }
+
+  test("the presets frame the couple wherever it is: a moved couple moves every preset by the same offset") {
+    val d  = Vec2(1.2, -0.7)
+    val L2 = L.copy(anchor = L.anchor + d); val F2 = F.copy(anchor = F.anchor + d)
+    for p <- CameraPreset.Choices.filterNot(_ == CameraPreset.Free) do
+      val a = CameraPreset.pose(p, L, F).get; val b = CameraPreset.pose(p, L2, F2).get
+      near(flat(b.position) - flat(a.position), d)
+      near(flat(b.target) - flat(a.target), d)
+      b.position.y shouldBe a.position.y
+  }
+
+  test("a couple on one spot (no axis): the leader's facing is the axis") {
+    val (_, u, _) = CameraPreset.frame(L, L)
+    near(u, Vec2(0, 1).rotated(L.yaw))
+  }

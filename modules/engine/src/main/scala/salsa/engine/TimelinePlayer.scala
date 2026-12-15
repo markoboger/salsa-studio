@@ -40,10 +40,85 @@ final class TimelinePlayer(
       * start spot on this bar and one loopShift further on every following bar. 0 for a fresh dance; the bar of a figure
       * switch (Main.applyAtBar), so a travel starts where the switch happens.
       */
-    val origin: Double = 0.0
+    val origin: Double = 0.0,
+    /** The edit-mode footprint edits (FootprintEdits): those of this figure, timing and footprintVariant move and turn the
+      * feet the dance steps onto (see withFootprintEdits). Empty: the figure as written.
+      */
+    val footprintEdits: FootprintEdits = FootprintEdits.Empty,
+    /** The figure variant of the footprint keys ("" for none, "LadyRightTurn" for the Damenrechtsdrehung). */
+    val footprintVariant: String = ""
 ):
   /** The same player counting the travel from another bar (see origin). */
-  def withOrigin(o: Double): TimelinePlayer = TimelinePlayer(timeline, solver, leadIn, heels, o)
+  def withOrigin(o: Double): TimelinePlayer = TimelinePlayer(timeline, solver, leadIn, heels, o, footprintEdits, footprintVariant)
+
+  /** The same player dancing the footprint edits: a moved or turned footprint is where the foot really lands. The edit of
+    * the step on beat j (FootprintKey) holds for that foot from beat j until its next step; between the beats the edited
+    * feet interpolate like every step (and fade in over the lead-in and out over the ending), so the leg IK, the hips and
+    * the weight transfer follow the edited spots. Applied per dancer on the solved foot targets (after the follower's
+    * footwork is derived), so it holds for both dancers, travelling figures and the Damenrechtsdrehung.
+    * The contact (Step, Tap, Tipp) stays a display annotation: the weight transfer does not change with it.
+    */
+  def withFootprintEdits(edits: FootprintEdits, variant: String): TimelinePlayer =
+    TimelinePlayer(timeline, solver, leadIn, heels, origin, edits, variant)
+
+  /** Per dancer and foot, the footprint edit in force on each beat of the cycle (the edit of that foot's latest step);
+    * empty when this figure has no edits.
+    */
+  private val footTrack: Map[(Dancer, Foot), Vector[FootprintEdit]] =
+    val mine = footprintEdits.byKey.filter((k, _) => k.figure == timeline.figureName && k.timing == timeline.timing && k.variant == footprintVariant)
+    if mine.isEmpty then Map.empty
+    else
+      val n = timeline.beats
+      (for d <- Dancer.values.toVector; f <- Foot.values.toVector yield
+        (d, f) -> Vector.tabulate(n) { i =>
+          (0 until n).iterator.map(back => Math.floorMod(i - back, n))
+            .find(j => timeline.frame(j).dancer(d).step.exists(_.foot == f))
+            .flatMap(j => mine.get(FootprintKey(timeline.figureName, timeline.timing, d, j, footprintVariant)))
+            .getOrElse(FootprintEdit())
+        }).toMap
+
+  /** Does this player dance any footprint edits? */
+  def hasFootEdits: Boolean = footTrack.nonEmpty
+
+  /** The footprint edit (offset of the footprint centre, dancer-local, and turn) in force for a foot at a beat, interpolated
+    * between the beats; faded in over the lead-in and out over the ending.
+    */
+  def footEditAt(beat: Double, dancer: Dancer, foot: Foot, endAt: Option[Double] = None): FootprintEdit =
+    footTrack.get((dancer, foot)).fold(FootprintEdit()) { track =>
+      def at(i: Int) = track(Math.floorMod(i, track.size))
+      def mix(a: FootprintEdit, b: FootprintEdit, t: Double) =
+        FootprintEdit(a.offset.lerp(b.offset, t), Interpolation.lerp(a.yaw, b.yaw, t))
+      def dance(b: Double) =
+        val k = math.floor(b).toInt
+        mix(at(k), at(k + 1), Interpolation.smoothstep(b - k))
+      leadIn match
+        case Some(_) if endAt.exists(beat >= _) =>
+          mix(dance(endAt.get), FootprintEdit(), Interpolation.smoothstep(math.min(1.0, (beat - endAt.get) / EndBeats)))
+        case Some(_) if beat >= -LeadInBeats && beat < 0.0 =>
+          mix(FootprintEdit(), at(0), Interpolation.smoothstep(beat + LeadInBeats))
+        case Some(_) if beat < -LeadInBeats => FootprintEdit()
+        case _ => dance(beat)
+    }
+
+  /** The feet with the footprint edits: each ankle shifted so that the footprint centre (Footprints.CentreAhead ahead of the
+    * ankle along the foot) moves by the edit's offset and the foot turns by its yaw about that centre; pivot is the foot's
+    * own turn (yaw relative to the body) before the edit.
+    */
+  private def withFootEdits(feet: FootPose, beat: Double, dancer: Dancer, endAt: Option[Double], pivotL: Double = 0.0, pivotR: Double = 0.0): FootPose =
+    if footTrack.isEmpty then feet
+    else
+      def shift(f: Foot, pivot: Double): Vec3 =
+        val e = footEditAt(beat, dancer, f, endAt)
+        val c = Vec2(0, Footprints.CentreAhead)
+        val d = e.offset + c.rotated(pivot) - c.rotated(pivot + e.yaw)
+        Vec3(d.x, 0.0, d.z)
+      feet.copy(left = feet.left + shift(Foot.Left, pivotL), right = feet.right + shift(Foot.Right, pivotR))
+
+  /** A solved pose with the feet turned by the footprint edits. */
+  private def withFootYaws(p: DancerPose, beat: Double, dancer: Dancer, endAt: Option[Double]): DancerPose =
+    if footTrack.isEmpty then p
+    else p.copy(leftFootYaw = p.leftFootYaw + footEditAt(beat, dancer, Foot.Left, endAt).yaw,
+      rightFootYaw = p.rightFootYaw + footEditAt(beat, dancer, Foot.Right, endAt).yaw)
 
   /** How far a dancer's feet have moved (dancer-local) after one loop of the timeline. Zero for every figure that closes;
     * only a figure written in relative steps (Move.Cells and rocks, e.g. Koordination Adelante / Atras) can travel: then it
@@ -226,14 +301,16 @@ final class TimelinePlayer(
     // the Damenrechtsdrehung (Figur dropdown): in Open in the basic step the follower turns, led by the joined hand (LadyRightTurn)
     val turnBeat = beat - timeline.timing.offset
     val turning  = !ending && !inLeadIn && LadyRightTurn.applies(variant, timeline.figureName, frame.position, handHold)
-    val leader   = solver.solve(feetAt(beat, Dancer.Leader, endAt).copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Leader)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Leader, baseHeels, endAt))
+    val leader   = solver.solve(withFootEdits(feetAt(beat, Dancer.Leader, endAt), beat, Dancer.Leader, endAt).copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Leader)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Leader, baseHeels, endAt)).pipe(withFootYaws(_, beat, Dancer.Leader, endAt))
     // the Damenrechtsdrehung's footwork (LadyRightTurn.footwork) replaces her feet on counts 3 to 8; then she turns about her centre
     val fFeet0 = feetAt(beat, Dancer.Follower, endAt)
     val fwork =
       if turning then Some(LadyRightTurn.footwork(fFeet0, turnBeat, b => footPoseAt(b + timeline.timing.offset, Dancer.Follower), feetAt(beat, Dancer.Leader, endAt).placement.anchor)) else None
     val fFeet1 = fwork.map(_.feet).getOrElse(fFeet0)
-    val fFeet = if turning then LadyRightTurn.turnFeet(fFeet1, turnBeat, feetAt(beat, Dancer.Leader, endAt).placement.anchor) else fFeet1
-    val follower = solver.solve(fFeet.copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Follower)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Follower, baseHeels, endAt)).pipe(p => fwork.fold(p)(f => LadyRightTurn.keepReach(LadyRightTurn.overLeft(LadyRightTurn.pivot(p, f), fFeet, turnBeat), fFeet)))
+    val fFeet2 = if turning then LadyRightTurn.turnFeet(fFeet1, turnBeat, feetAt(beat, Dancer.Leader, endAt).placement.anchor) else fFeet1
+    // the footprint edits on her derived feet (after the footwork and the turn), turned about the footprint centre
+    val fFeet = withFootEdits(fFeet2, beat, Dancer.Follower, endAt, fwork.fold(0.0)(_.leftYaw), fwork.fold(0.0)(_.rightYaw))
+    val follower = solver.solve(fFeet.copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Follower)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Follower, baseHeels, endAt)).pipe(p => fwork.fold(p)(f => LadyRightTurn.keepReach(LadyRightTurn.overLeft(LadyRightTurn.pivot(p, f), fFeet, turnBeat), fFeet))).pipe(withFootYaws(_, beat, Dancer.Follower, endAt))
     // in Open the chosen hand hold (Handhaltung dropdown) drives the arms; every other position keeps its holds
     val arms     = (if turning then Some(LadyRightTurn.arms(handHold.get, leader, follower, turnBeat)) else HandHoldPose.armsIn(frame.position, handHold, leader, follower)).getOrElse(HoldSolver.solve(frame.holds, frame.position.followerRule, leader, follower, frame.position.highArms, frame.position.relaxedJoinedHold, frame.position.cuddleEmbrace, frame.position.sweetheartEmbrace, frame.position.sieteFollowerHold, PairGeometry.of(frame.position)))
     val by       = CoupleShift.offset(frame.position)

@@ -1,7 +1,9 @@
 package salsa.dsl
 
-/** Target state of one dancer at one beat. Feet are dancer-local (x = left, z = forward). */
-final case class DancerFrame(placement: Placement, left: Vec2, right: Vec2, weight: Foot, step: Option[Step]):
+/** Target state of one dancer at one beat. Feet are dancer-local (x = left, z = forward). contact: which part of the
+  * stepping foot touches the floor on this beat (Figure.withContact; Whole unless annotated; only meaningful with a step).
+  */
+final case class DancerFrame(placement: Placement, left: Vec2, right: Vec2, weight: Foot, step: Option[Step], contact: FootContact = FootContact.Whole):
   def foot(f: Foot): Vec2       = if f == Foot.Left then left else right
   def worldFoot(f: Foot): Vec2 = placement.toWorld(foot(f))
 
@@ -96,9 +98,11 @@ object Timeline:
           (lStep.fold(l)(l.apply), fStep.fold(f)(f.apply), Some((seg, lStep, fStep)))
       }
       .collect { case (l, f, Some((seg, ls, fs))) => (seg, l, ls, f, fs) }
+      .zipWithIndex
+      .map { case ((seg, l, ls, f, fs), i) => (seg, l, ls, f, fs, figure.contactAt(Dancer.Leader, i), figure.contactAt(Dancer.Follower, i)) }
     val off     = timing.offset % raw.size
     val shifted = if off == 0 then raw else raw.takeRight(off) ++ raw.dropRight(off)
-    val frames = shifted.zipWithIndex.map { case ((seg, l, ls, f, fs), i) =>
+    val frames = shifted.zipWithIndex.map { case ((seg, l, ls, f, fs, lc, fc), i) =>
       Frame(
         beat = i,
         count = i % 8 + 1,
@@ -108,12 +112,12 @@ object Timeline:
           seg.position.placement(Dancer.Leader),
           l.left + seg.position.footOffset(Dancer.Leader),
           l.right + seg.position.footOffset(Dancer.Leader),
-          l.weight, ls),
+          l.weight, ls, if ls.isDefined then lc else FootContact.Whole),
         follower = DancerFrame(
           seg.position.placement(Dancer.Follower),
           f.left + seg.position.footOffset(Dancer.Follower),
           f.right + seg.position.footOffset(Dancer.Follower),
-          f.weight, fs)
+          f.weight, fs, if fs.isDefined then fc else FootContact.Whole)
       )
     }
     Timeline(figure.name, timing, frames)
