@@ -11,10 +11,13 @@ package salsa.engine
   *    (tilted); tilt 0 (the default) keeps everything upright, so poses look the same apart from the geometry.
   *  - Neck: a small cylinder from inside the upper torso up into the head.
   *
-  * The shoulder joints stay at ArmProportions.ShoulderHeight (0.55 m above the pelvis) and the head where it was: lowering
-  * the shoulders would move every solved hand hold (34 measured hold tests pin those heights), so the upper torso ends
-  * just above the shoulder joints with a flatter top (UpperCapHeight) instead of 8 cm above them, and the neck shows
-  * between it and the head. The collision capsule (TorsoShape) is unchanged and envelopes both parts. Pure.
+  * The arm chain's shoulder joints stay at ArmProportions.ShoulderHeight (0.55 m above the pelvis) and the head where it
+  * was, so every solved arm and hand hold is exactly as before. Only the visible torso is lower (Marko, 2026-12-15): its
+  * top lies TorsoDrop (4.5 cm) below the first two-part version (just above the shoulder joints), so the shoulder line
+  * sits clearly lower and the neck between torso and head is longer. Two flat shoulder caps (ellipsoids, ShoulderCap)
+  * bridge from the torso top out to the arm roots, where the upper arm's rounded end forms the deltoid, so the arms stay
+  * attached. The collision capsule (TorsoShape) is unchanged (see TorsoModelSpec: it envelopes the visible upper torso;
+  * the back contacts are derived from it). Pure.
   */
 object TorsoModel:
   /** The head sphere (mannequin: SphereGeometry(0.11)) and its centre above the pelvis (spine 0.08 + head 0.62), unchanged. */
@@ -35,7 +38,10 @@ object TorsoModel:
     */
   val UpperSink: Double      = 0.6
   val UpperBottom: Double    = BellyCenterY + UpperSink * BellyRadius
-  val UpperTop: Double       = ShoulderHeight + 0.03
+  /** The top of the first two-part upper torso (62c394d), 3 cm above the shoulder joints, and how much lower it is now. */
+  val FormerUpperTop: Double = ShoulderHeight + 0.03
+  val TorsoDrop: Double      = 0.045
+  val UpperTop: Double       = FormerUpperTop - TorsoDrop
   /** The vertical semi-axis of the upper torso's rounded ends: flatter than the old torso (TorsoShape.CapRadius), so the
     * shoulder line is broad where the arms hang.
     */
@@ -63,6 +69,55 @@ object TorsoModel:
   val NeckTop: Double    = HeadY - HeadRadius + 0.03
   val NeckCenterY: Double = (NeckBottom + NeckTop) / 2
   val NeckLength: Double  = NeckTop - NeckBottom
+
+  /** An ellipsoid (centre, semi-axes) with a first-order signed distance (exact on the surface; negative inside). */
+  final case class Ellipsoid(center: Vec3, radii: Vec3):
+    def signedDistance(p: Vec3): Double =
+      val d = p - center
+      val u = d.x / radii.x; val v = d.y / radii.y; val w = d.z / radii.z
+      val f = math.sqrt(u * u + v * v + w * w)
+      if f < 1e-9 then -math.min(radii.x, math.min(radii.y, radii.z))
+      else
+        val g = math.sqrt((u / radii.x) * (u / radii.x) + (v / radii.y) * (v / radii.y) + (w / radii.z) * (w / radii.z)) / f
+        (f - 1) / g
+    def top: Double = center.y + radii.y
+
+  /** The shoulder caps: flat ellipsoids from the torso top out to the arm roots (centre CapX to the side, CapY high;
+    * semi-axes CapRadiusX across, CapRadiusY up, CapDepthShare of the torso's half depth front to back).
+    */
+  val CapX: Double          = 0.14
+  val CapY: Double          = 0.49
+  val CapRadiusX: Double    = 0.075
+  val CapRadiusY: Double    = 0.035
+  val CapDepthShare: Double = 0.62
+  def shoulderCap(shape: TorsoShape, lateralSign: Double): Ellipsoid =
+    Ellipsoid(Vec3(lateralSign * CapX, CapY, 0), Vec3(CapRadiusX, CapRadiusY, shape.halfDepth * CapDepthShare))
+
+  /** The visible shoulder line: the top of the shoulder caps. */
+  val ShoulderLineY: Double = CapY + CapRadiusY
+
+  /** The deltoid: a small sphere in the body colour around the arm root (the arm chain's shoulder joint lies inside it,
+    * DeltoidDrop below and DeltoidInset inside of its centre), so the upper arm stays attached in every direction.
+    */
+  val DeltoidRadius: Double = 0.042
+  val DeltoidDrop: Double   = 0.02
+  val DeltoidInset: Double  = 0.01
+  def deltoidCenter(lateralSign: Double): Vec3 =
+    Vec3(lateralSign * (ArmProportions.ShoulderHalfWidth - DeltoidInset), ShoulderHeight - DeltoidDrop, 0)
+  def deltoidSignedDistance(lateralSign: Double, p: Vec3): Double = (p - deltoidCenter(lateralSign)).length - DeltoidRadius
+
+  /** Signed distance (pelvis-relative, upright) to the visible upper torso capsule with its top at top. */
+  def upperSignedDistance(shape: TorsoShape, p: Vec3, top: Double = UpperTop): Double =
+    val lo = UpperBottom + UpperCapHeight; val hi = top - UpperCapHeight
+    val e  = if p.y < lo then p.y - lo else if p.y > hi then p.y - hi else 0.0
+    Ellipsoid(Vec3(0, p.y - e, 0), Vec3(shape.halfWidth, UpperCapHeight, shape.halfDepth)).signedDistance(p)
+
+  def bellySignedDistance(p: Vec3): Double = (p - Vec3(0, BellyCenterY, 0)).length - BellyRadius
+
+  /** Signed distance to the whole visible torso (belly, upper torso, shoulder caps), upright, pelvis-relative. */
+  def visibleSignedDistance(shape: TorsoShape, p: Vec3): Double =
+    Seq(bellySignedDistance(p), upperSignedDistance(shape, p), shoulderCap(shape, 1).signedDistance(p), shoulderCap(shape, -1).signedDistance(p),
+      deltoidSignedDistance(1, p), deltoidSignedDistance(-1, p)).min
 
   /** The pivot of the upper torso joint: the belly centre. */
   val Pivot: Vec3 = Vec3(0, BellyCenterY, 0)

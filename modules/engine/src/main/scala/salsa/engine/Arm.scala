@@ -98,6 +98,19 @@ object ArmSolver:
   def solve(shoulder: Vec3, handTarget: Vec3, side: Hand): ArmPose =
     solve(shoulder, handTarget, side, defaultPole(side))
 
+  /** The same arm hung from a moved shoulder (the drawn torso, BodyMotion): the hand stays exactly where it is, the elbow
+    * bends on the side it bent before (pole: the old elbow's offset from the shoulder-hand line). Unreachable: the arm
+    * points at the hand as far as it reaches (status), the hand point is kept.
+    */
+  def adapt(p: ArmPose, shoulder: Vec3): ArmPose =
+    if (shoulder - p.shoulder).length < 1e-12 then p
+    else
+      val pole0 = p.elbow - (p.shoulder + p.hand) * 0.5
+      val pole  = if pole0.length < 1e-9 then p.elbow - p.shoulder else pole0
+      val r     = TwoBoneIK.solve(shoulder, p.hand, UpperArm, ElbowToHand, pole)
+      val wrist = r.mid + (r.end - r.mid).normalized * Forearm
+      p.copy(shoulder = shoulder, elbow = r.mid, wrist = wrist, status = r.status)
+
   /** Closed embrace: the upper arm is turned inward by this angle about the vertical axis through the shoulder. */
   val ClosedInwardSwingDeg: Double = 3.0
 

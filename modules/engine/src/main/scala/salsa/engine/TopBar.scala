@@ -37,13 +37,18 @@ object TopBar:
 
   /** The small captions above the controls (English); items without one get none. */
   def caption(item: Item): Option[String] = item match
-    case Item.Timing    => Some("On One / On Two")
+    case Item.Timing    => Some("Style")
     case Item.Position  => Some("Position")
     case Item.HandHold  => Some("Handholds")
     case Item.Figure    => Some("Steps")
     case Item.Variation => Some("Figure")
     case Item.Travel    => Some("Variant")
     case _              => None
+
+  /** The option labels of the "Style" dropdown (the values stay On1 / On2). */
+  def timingLabel(t: salsa.dsl.Timing): String = t match
+    case salsa.dsl.Timing.On1 => "On One"
+    case salsa.dsl.Timing.On2 => "On Two"
 
   /** Controls that were removed from the top bar (testing only). */
   val RemovedControls: Vector[String] = Vector("Hand planes", "Leader heels", "Follower heels")

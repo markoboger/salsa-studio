@@ -62,7 +62,7 @@ class FootprintsSpec extends AnyFunSuite with Matchers:
     val ps = prints(basic, 2.0)
     val l  = planned(ps, Dancer.Leader).sortBy(_.beats.min)
     l.map(_.counts) shouldBe Vector(Vector(5), Vector(6, 3), Vector(7, 2), Vector(1)) // 6·3 and 7·2: one foot, one spot
-    l.filterNot(_.stance).map(_.strength).sliding(2).foreach(w => w(1) should be <= w(0))
+    l.filterNot(p => p.stance || p.previous).map(_.strength).sliding(2).foreach(w => w(1) should be <= w(0))
     // the just danced 3 L lies on the spot of the upcoming 6 L: one planned mark, as strong as the stronger of the two
     // (and it is the stance mark now: the leader's weight is on the left foot that just stepped on 3)
     withCount(ps, Dancer.Leader, 6).stance shouldBe true
@@ -82,7 +82,7 @@ class FootprintsSpec extends AnyFunSuite with Matchers:
     for d <- Dancer.values do
       val done = of(ps, d).filter(_.status == FootprintStatus.Completed)
       done.size should (be > 0 and be <= Footprints.DancedShown)
-      done.filterNot(_.stance).foreach(_.strength should be <= Footprints.dancedStrength(0) + 1e-9)
+      done.filterNot(p => p.stance || p.previous).foreach(_.strength should be <= Footprints.dancedStrength(0) + 1e-9)
     val c1 = withCount(prints(p, -1.0), Dancer.Leader, 1).center
     val c2 = planned(prints(p, 7.0), Dancer.Leader).find(_.counts.contains(1)).get.center
     (c2 - c1).length should be > 0.05

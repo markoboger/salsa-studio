@@ -50,7 +50,7 @@ class FootprintHighlightSpec extends AnyFunSuite with Matchers:
       s.foot shouldBe tl.frame(Footprints.landedBeat(beat)).dancer(d).weight
       n.status shouldBe FootprintStatus.Planned
       n.beats should contain (Footprints.nextStepBeat(tl, beat, d).get)
-      ps.filterNot(_.stance).foreach(_.strength should be < Footprints.StanceStrength / 2)
+      ps.filterNot(_.stance).foreach(_.strength should be <= Footprints.StanceStrength / 2 + 0.05) // the second-to-last print (PreviousStrength 0.5) included
   }
 
   test("before the first beat nothing bears weight yet; the next mark is count 1") {
@@ -64,4 +64,29 @@ class FootprintHighlightSpec extends AnyFunSuite with Matchers:
     val ps = of(prints(-1.0), Dancer.Leader)
     ps.find(_.counts == Vector(2, 7)).get.numbers shouldBe "2\u00b77"
     ps.find(_.counts == Vector(1)).get.numbers shouldBe "1"
+  }
+
+  test("the strength order for both dancers: current (stance) > second-to-last (the other foot's latest print) > every older one; the next step's ring separately") {
+    for b <- (0 until 32).map(_ * 0.5); d <- Dancer.values do
+      val ps = of(prints(b), d)
+      withClue(d.toString + " beat " + b + ": ") {
+        val stance = ps.filter(_.stance); val prev = ps.filter(_.previous); val next = ps.filter(_.next)
+        stance.size shouldBe 1
+        prev.size shouldBe 1
+        next.size shouldBe 1
+        prev.head.foot shouldBe stance.head.foot.other // both feet are visible
+        prev.head.stance shouldBe false
+        stance.head.strength shouldBe Footprints.StanceStrength
+        prev.head.strength shouldBe Footprints.PreviousStrength
+        stance.head.strength should be > prev.head.strength
+        (stance.head.strength - prev.head.strength) should be >= 0.3 // clearly weaker than the current foot
+        ps.filterNot(p => p.stance || p.previous).foreach(o => o.strength should be < prev.head.strength)
+        // the next step keeps its ring (a style of its own, FootprintGlow) whatever its fill
+        FootprintGlow.nextRing(next.head, FootprintGlow.Default) shouldBe true
+        Footprints.previousBeat(tl, b, d) shouldBe defined
+      }
+    // the follower's second-to-last print is her other foot, mirrored to the leader's
+    val l = of(prints(4.0), Dancer.Leader).find(_.previous).get
+    val f = of(prints(4.0), Dancer.Follower).find(_.previous).get
+    f.foot shouldBe l.foot.other
   }

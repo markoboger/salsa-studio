@@ -123,6 +123,13 @@ object HipMotion:
   def upperBodyExtra(hipShiftZ: Double, heightAbovePelvis: Double): Double =
     bellyGrade(heightAbovePelvis) * BellyExtraForwardShare * hipOffsetFromShift(hipShiftZ)
 
+  /** As upperBodyExtra, from the hips' full forward/back offset (DancerPose.hipOffset.z). Pure. */
+  def upperBodyExtraFor(hipOffsetZ: Double, heightAbovePelvis: Double): Double =
+    bellyGrade(heightAbovePelvis) * BellyExtraForwardShare * hipOffsetZ
+
+  /** As headExtra, from the hips' full forward/back offset. Pure. */
+  def headExtraFor(hipOffsetZ: Double): Double = HeadExtraForwardShare * hipOffsetZ
+
   /** The extra forward/back offset of the head on top of the torso reference (the shoulders). Pure. */
   def headExtra(hipShiftZ: Double): Double = HeadExtraForwardShare * hipOffsetFromShift(hipShiftZ)
 
@@ -145,7 +152,7 @@ object HipMotion:
     Vec3(
       LateralShift * (1 - 2 * w),
       0.0 - DipPerStride * stride,
-      clamp(ForwardGain * (supportZ - StanceCentreZ), ForwardMax)
+      clamp(ForwardGain * (supportZ - StanceCentreZ - feet.restCentreZ), ForwardMax)
     )
 
   /** Rotation of the hips about the vertical (radians): positive turns the dancer's forward towards the left, so the

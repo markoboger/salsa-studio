@@ -26,7 +26,8 @@ final case class FootprintKey(figure: String, timing: Timing, dancer: Dancer, cy
   * rotation.y: 0 = +z, pi/2 = +x), the dancer's facing plus a pivot of the foot. dancerYaw: the dancer's facing on that
   * beat (edits are stored dancer-local and turned with it). strength: how strongly it is drawn (0..1, Footprints).
   * stance: the foot standing here bears the weight now (drawn filled and dark). next: the next upcoming step of the
-  * dancer (drawn as a glowing neon outline, a target).
+  * dancer (drawn as a glowing neon outline, a target). previous: the most recent print of the other foot (the
+  * second-to-last step), a bit stronger than the older ones but still light (PreviousStrength), so both feet show.
   */
 final case class Footprint(
     dancer: Dancer,
@@ -42,7 +43,8 @@ final case class Footprint(
     dancerYaw: Double = 0.0,
     strength: Double = 1.0,
     stance: Boolean = false,
-    next: Boolean = false
+    next: Boolean = false,
+    previous: Boolean = false
 ):
   /** The step numbers written inside the footprint, e.g. "1" or "2·7". */
   def numbers: String = counts.mkString("·")
@@ -124,6 +126,21 @@ object Footprints:
       val wf = timeline.frame(k).dancer(dancer).weight
       (k until (k - Window) by -1).find(j => timeline.frame(j).dancer(dancer).step.exists(_.foot == wf))
 
+  /** Strength of the most recent print of the other foot (the second-to-last step): light shaded like the others, but
+    * stronger than every older or planned print and clearly weaker than the stance print.
+    */
+  val PreviousStrength: Double = 0.5
+
+  /** The beat (unwrapped) of the most recent step of the dancer's other foot (not bearing the weight), at or before the
+    * landed beat; None before the first dance beat or when it has not stepped in the last 8 counts.
+    */
+  def previousBeat(timeline: Timeline, beat: Double, dancer: Dancer): Option[Int] =
+    val k = landedBeat(beat)
+    if k < 0 then None
+    else
+      val other = timeline.frame(k).dancer(dancer).weight.other
+      (k until (k - Window) by -1).find(j => timeline.frame(j).dancer(dancer).step.exists(_.foot == other))
+
   /** The beat (unwrapped) of the dancer's next upcoming step after the landed beat (Pause counts skipped). */
   def nextStepBeat(timeline: Timeline, beat: Double, dancer: Dancer): Option[Int] =
     plannedBeats(beat).find(j => timeline.frame(j).dancer(dancer).step.isDefined)
@@ -186,10 +203,18 @@ object Footprints:
         if idx >= 0 then all.updated(idx, all(idx).copy(stance = true, strength = StanceStrength))
         else all :+ s.copy(stance = true, strength = StanceStrength)
       }
+      // the second-to-last step (the other foot's latest print): a bit stronger, still light
+      val withPrevious = previousBeat(timeline, beat, dancer).flatMap(j => print(j, dancer, FootprintStatus.Completed)).fold(withStance) { s =>
+        val idx = withStance.indexWhere(fp => fp.keys.contains(s.keys.head) && sameSpot(fp, s))
+        if idx >= 0 then
+          val fp = withStance(idx)
+          if fp.stance then withStance else withStance.updated(idx, fp.copy(previous = true, strength = math.max(fp.strength, PreviousStrength)))
+        else withStance :+ s.copy(previous = true, strength = PreviousStrength)
+      }
       // the next upcoming step: a neon outline
-      nextStepBeat(timeline, beat, dancer).fold(withStance) { j =>
-        val idx = withStance.indexWhere(fp => fp.status == FootprintStatus.Planned && fp.beats.contains(j))
-        if idx >= 0 then withStance.updated(idx, withStance(idx).copy(next = true)) else withStance
+      nextStepBeat(timeline, beat, dancer).fold(withPrevious) { j =>
+        val idx = withPrevious.indexWhere(fp => fp.status == FootprintStatus.Planned && fp.beats.contains(j))
+        if idx >= 0 then withPrevious.updated(idx, withPrevious(idx).copy(next = true)) else withPrevious
       }
     }
 

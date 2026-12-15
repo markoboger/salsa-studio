@@ -24,6 +24,11 @@ final case class TorsoShape(halfWidth: Double, halfDepth: Double):
     */
   def signedDistance(pose: DancerPose, world: Vec3): Double =
     val l = Vec3.toLocal(pose.placement, world) - pose.pelvis
+    // the visible belly sphere (TorsoModel) bulges up to about 1.7 cm out of the capsule at the front and back: count it too
+    math.min(capsuleDistance(l), TorsoModel.bellySignedDistance(l))
+
+  /** Signed distance from a pelvis-relative, dancer-local point to the capsule alone. */
+  def capsuleDistance(l: Vec3): Double =
     val e = if l.y < AxisBottom then l.y - AxisBottom else if l.y > AxisTop then l.y - AxisTop else 0.0
     val u = l.x / halfWidth
     val w = l.z / halfDepth

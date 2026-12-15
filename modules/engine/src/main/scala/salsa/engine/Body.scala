@@ -13,7 +13,12 @@ final case class FootPose(
     /** Sideways shift of the torso (dancer-local x), e.g. the closed torso offset; the feet stay where they are. */
     torsoShift: Double = 0.0,
     /** Dancing: hold the torso still and move only the hips (see HipMotion); false: the whole body follows the feet. */
-    stillTorso: Boolean = false
+    stillTorso: Boolean = false,
+    /** Dancer-local z of the centre of the figure's rest stance (the midpoint of both feet in the rest frame): the hips'
+      * forward/back motion is measured from it, so a figure whose rest stance has one foot back (the basic step: L half a
+      * cell back) moves forward on 1 and back on 5 by the same amount (HipMotion.shift).
+      */
+    restCentreZ: Double = 0.0
 )
 
 final case class LegPose(hip: Vec3, knee: Vec3, ankle: Vec3)
@@ -55,7 +60,15 @@ final case class DancerPose(
     hipRoll: Double = 0.0,
     /** Yaw of a foot relative to the body (radians, + towards the dancer's left): a pivot on the ball of the foot (Damenrechtsdrehung). */
     leftFootYaw: Double = 0.0,
-    rightFootYaw: Double = 0.0
+    rightFootYaw: Double = 0.0,
+    /** Rendering only: how far the drawn torso (belly, upper torso, head) is from the hold reference pelvis (dancer-local).
+      * The hips' forward/back motion is symmetric about the rest stance centre (FootPose.restCentreZ) and the drawn torso
+      * follows it, while pelvis (what the arms, hand holds and contacts hang from) keeps the former reference, so no hand
+      * moves; the renderer re-solves the arms from the drawn shoulders (BodyMotion). Zero in a plain pose.
+      */
+    torsoOffset: Vec3 = Vec3.Zero,
+    /** The hips' full offset from the standing pelvis (HipMotion.shift; rendering: the belly and head follow). */
+    hipOffset: Vec3 = Vec3.Zero
 ):
   /** The hips (pelvis proper): where the legs hang from. */
   def hips: Vec3 = pelvis + hipShift - Vec3(torsoSwayX, 0.0, 0.0)
@@ -123,13 +136,15 @@ final class SimpleBodySolver extends BodySolver:
     plainPelvis(home)
 
   def solve(feet: FootPose): DancerPose =
-    val (pelvis, shift, yaw) =
+    val (pelvis, shift, yaw, torsoOffset, hipOffset) =
       if feet.stillTorso then
         val standing = standingPelvis(feet)
-        val full     = HipMotion.shift(feet) // hips relative to the standing pelvis
-        val follow   = HipMotion.torsoFollow(full) // the torso travels forward/back with them
-        (standing + follow, full - follow, HipMotion.yaw(feet))
-      else (plainPelvis(feet), Vec3.Zero, 0.0)
+        val full     = HipMotion.shift(feet) // hips relative to the standing pelvis, symmetric about the rest stance centre
+        // the hold reference keeps the former centre (the standing feet), so the arms, hands and contacts do not move
+        val ref      = HipMotion.shift(feet.copy(restCentreZ = 0.0))
+        val follow   = HipMotion.torsoFollow(ref)
+        (standing + follow, full - follow, HipMotion.yaw(feet), HipMotion.torsoFollow(full) - follow, full)
+      else (plainPelvis(feet), Vec3.Zero, 0.0, Vec3.Zero, Vec3.Zero)
     val hips = pelvis + shift
     def hip(sign: Double) = hips + HipMotion.rotated(Vec3(sign * HipHalfWidth, -HipDrop, 0), yaw)
     val forward = Vec3(0, 0, 1)
@@ -140,5 +155,7 @@ final class SimpleBodySolver extends BodySolver:
       LegSolver.solve(hip(-1), feet.right + Vec3(0, AnkleHeight, 0), Thigh, Shin, forward),
       feet.weightOnRight,
       hipShift = shift,
-      hipYaw = yaw
+      hipYaw = yaw,
+      torsoOffset = torsoOffset,
+      hipOffset = hipOffset
     )

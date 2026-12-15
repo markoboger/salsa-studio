@@ -2,7 +2,7 @@ package salsa.web
 
 import org.scalajs.dom
 import salsa.dsl.{Dancer, Foot, FootContact, Vec2}
-import salsa.engine.{Footprint, FootprintColors, FootprintEdits, FootprintKey, FootprintLayer, FootprintShape, FootprintStatus, Footprints, KeyValueFootprintEditStore, ShoeOutline}
+import salsa.engine.{Footprint, FootprintColors, FootprintEdits, FootprintGlow, FootprintKey, FootprintLayer, FootprintShape, FootprintStatus, Footprints, KeyValueFootprintEditStore, ShoeOutline}
 import salsa.web.three.{BufferGeometry, Group, Material, Mesh, OrbitControls, PerspectiveCamera, PlaneGeometry, Vector3}
 import scala.collection.mutable
 import scala.scalajs.js
@@ -201,7 +201,7 @@ final class FootprintView(parent: Group):
       toneMapped = false, blending = if additive then 2 else 1 /* Additive / Normal */,
       polygonOffset = true, polygonOffsetFactor = FootprintLayer.PolygonOffsetFactor, polygonOffsetUnits = FootprintLayer.PolygonOffsetUnits)))
 
-  private def mark(fp: Footprint, active: Boolean, editMode: Boolean, handle: Boolean = false): Group =
+  private def mark(fp: Footprint, active: Boolean, editMode: Boolean, handle: Boolean = false, glowOn: FootprintGlow = FootprintGlow.Default): Group =
     val g = Group()
     g.position.set(fp.center.x, Height, fp.center.z)
     g.rotation.y = fp.yaw
@@ -222,12 +222,15 @@ final class FootprintView(parent: Group):
       case FootContact.Toe => // Tipp: only the front tip of the sole, the rest a ghost
         Seq(Part.Sole, Part.Heel).foreach(part(_, ghost))
         part(Part.Toe, opacity, Lift)
-    if fp.next then // the next step: a crisp neon ring around sole and heel, with a soft glow outside it
-      val n = FootprintColors.neon(fp.dancer, fp.foot)
+    val n = FootprintColors.neon(fp.dancer, fp.foot)
+    if FootprintGlow.nextRing(fp, glowOn) then // "Next Step": a crisp neon ring around sole and heel, with a soft glow outside it
       for p <- Seq(Part.Sole, Part.Heel) do
-        g.add(flat(ring(p, fp.dancer, fp.foot, 0.004, 0.02), glow(n, 0.35), 2 * Lift, OrderLabel - 1))
+        g.add(flat(ring(p, fp.dancer, fp.foot, 0.004, 0.02), glow(n, FootprintGlow.NextHaloOpacity), 2 * Lift, OrderLabel - 1))
         g.add(flat(ring(p, fp.dancer, fp.foot, 0.0045, 0.012), glow(n, 0.25, additive = true), 2 * Lift, OrderLabel - 1))
-        g.add(flat(ring(p, fp.dancer, fp.foot, -0.001, 0.0045), glow(n, 1.0), 3 * Lift, OrderLabel - 1))
+        g.add(flat(ring(p, fp.dancer, fp.foot, -0.001, 0.0045), glow(n, FootprintGlow.NextRingOpacity), 3 * Lift, OrderLabel - 1))
+    for a <- FootprintGlow.stepEdge(fp, glowOn) do // "Steps": a subtle neon edge on the other numbered prints
+      for p <- Seq(Part.Sole, Part.Heel) do
+        g.add(flat(ring(p, fp.dancer, fp.foot, -0.0005, FootprintGlow.StepEdgeWidth - 0.0005), glow(n, a), 2 * Lift, OrderLabel - 1))
     if active then
       val s    = FootprintShape.of(fp.dancer)
       val halo = flat(haloGeometry, material(0xffffff, 0.9, overlay = true), 2 * Lift, OrderHalo)
@@ -248,9 +251,9 @@ final class FootprintView(parent: Group):
     g
 
   /** Shows the footprints of both dancers, also of a hidden dancer (rebuilt only when they or the edit state change). */
-  def show(prints: Vector[Footprint], editMode: Boolean, active: Option[Seq[FootprintKey]], handles: Set[FootprintKey] = Set.empty): Unit =
+  def show(prints: Vector[Footprint], editMode: Boolean, active: Option[Seq[FootprintKey]], handles: Set[FootprintKey] = Set.empty, glowOn: FootprintGlow = FootprintGlow.Default): Unit =
     val visible = prints
-    val key     = (visible, editMode, active, handles)
+    val key     = (visible, editMode, active, handles, glowOn)
     root.visible = true
     if key != shownKey then
       shownKey = key
@@ -259,7 +262,7 @@ final class FootprintView(parent: Group):
       labelGroups.clear()
       visible.foreach { fp =>
         val isActive = active.exists(_.exists(fp.keys.contains))
-        root.add(mark(fp, isActive, editMode, editMode && fp.keys.exists(handles.contains)))
+        root.add(mark(fp, isActive, editMode, editMode && fp.keys.exists(handles.contains), glowOn))
         val l = numbers(fp); labelGroups += l; root.add(l)
       }
       publish(visible, editMode)
@@ -286,7 +289,7 @@ final class FootprintView(parent: Group):
         dancer = fp.dancer.toString, foot = fp.foot.toString, label = fp.label, counts = js.Array(fp.counts*),
         contact = Footprints.contactLabel(fp.contact), status = fp.status.label, x = fp.center.x, z = fp.center.z,
         yaw = fp.yaw, edited = fp.edited, strength = math.round(fp.strength * 1000) / 1000.0,
-        stance = fp.stance, next = fp.next, numbers = fp.numbers)
+        stance = fp.stance, next = fp.next, previous = fp.previous, numbers = fp.numbers)
     }
     dom.window.asInstanceOf[js.Dynamic].salsaFootprints =
       js.Dynamic.literal(editMode = editMode, count = prints.size, items = js.Array(items*))

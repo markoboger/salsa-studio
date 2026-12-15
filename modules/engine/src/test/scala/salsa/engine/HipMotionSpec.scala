@@ -51,7 +51,8 @@ class HipMotionSpec extends AnyFunSuite with Matchers:
       val firstP = upperBody(first)
       for b <- beats do
         val pose = dancerPose(pl.poseAt(b), d)
-        val dz   = pose.pelvis.z - first.pelvis.z // the torso's forward/back travel: the hips' forward/back offset
+        val dz   = (pose.pelvis + pose.torsoOffset).z - first.pelvis.z // the drawn torso's forward/back travel: the hips' forward/back offset
+        val refDz = pose.pelvis.z - first.pelvis.z // the hold reference (arms, contacts) travels rigidly by its own share
         val fwd  = fullHip(p, d, pose).z
         withClue(p.toString + " " + timing + " " + d + " beat " + b + ": ") {
           dz shouldBe HipMotion.TorsoForwardShare * fwd +- 1e-9 // exactly the torso reference's share of the hips' forward/back offset (0.4)
@@ -60,7 +61,7 @@ class HipMotionSpec extends AnyFunSuite with Matchers:
             withClue("point " + i + ": ") {
               (y.x - x.x) shouldBe 0.0 +- 0.001 // still sideways
               (y.y - x.y) shouldBe 0.0 +- 0.001 // still in height
-              (y.z - x.z) shouldBe dz +- 0.001  // forward/back with the hips, rigidly (no rotation)
+              (y.z - x.z) shouldBe refDz +- 0.001  // forward/back, rigidly (no rotation)
             }
         }
   }
@@ -128,9 +129,13 @@ class HipMotionSpec extends AnyFunSuite with Matchers:
           val sign = if frame.weight == Foot.Left then 1.0 else -1.0
           shift.x shouldBe sign * HipMotion.LateralShift +- 1e-9
           // forward/back: towards the weight foot's side of the stance centre, half its distance, capped
-          val want = math.max(-HipMotion.ForwardMax, math.min(HipMotion.ForwardMax, HipMotion.ForwardGain * support.z))
+          // (measured from the rest stance centre since 2026-12-15, so 1 and 5 are symmetric; the hold reference keeps the former centre)
+          val c    = pl.restCentreZ(d)
+          val want = math.max(-HipMotion.ForwardMax, math.min(HipMotion.ForwardMax, HipMotion.ForwardGain * (support.z - c)))
+          val wantRef = math.max(-HipMotion.ForwardMax, math.min(HipMotion.ForwardMax, HipMotion.ForwardGain * support.z))
           shift.z shouldBe want +- 1e-9
-          if math.abs(support.z) > 1e-9 then math.signum(shift.z) shouldBe math.signum(support.z)
+          pose.hipOffset.z shouldBe want +- 1e-9
+          if math.abs(support.z - c) > 1e-9 then math.signum(shift.z) shouldBe math.signum(support.z - c)
           // amplitude bounds
           math.abs(shift.x) should be <= HipMotion.LateralShift + 1e-9
           math.abs(shift.z) should be <= HipMotion.ForwardMax + 1e-9
@@ -140,11 +145,12 @@ class HipMotionSpec extends AnyFunSuite with Matchers:
           math.abs(pose.hipYaw) should be <= math.toRadians(10.0)
           // the torso travels forward/back with the hips (exactly the forward/back offset) and stays put sideways and in height;
           // what is left between hips and torso is the sideways shift (and the dip)
-          (pose.pelvis.z - st.z) shouldBe HipMotion.TorsoForwardShare * want +- 1e-9
+          ((pose.pelvis + pose.torsoOffset).z - st.z) shouldBe HipMotion.TorsoForwardShare * want +- 1e-9 // the drawn torso
+          (pose.pelvis.z - st.z) shouldBe HipMotion.TorsoForwardShare * wantRef +- 1e-9 // the hold reference: unchanged
           pose.pelvis.x shouldBe st.x +- 1e-12
           pose.pelvis.y shouldBe st.y +- 1e-12
           pose.hipShift.x shouldBe shift.x +- 1e-12
-          pose.hipShift.z shouldBe (1 - HipMotion.TorsoForwardShare) * want +- 1e-12
+          pose.hipShift.z shouldBe (want - HipMotion.TorsoForwardShare * wantRef) +- 1e-12
           // the legs hang from the moving hips and still reach their feet
           val ankleL = pose.leftLeg.ankle; val ankleR = pose.rightLeg.ankle
           ankleL.x shouldBe frame.left.x +- 1e-6; ankleL.z shouldBe frame.left.z +- 1e-6
@@ -167,15 +173,15 @@ class HipMotionSpec extends AnyFunSuite with Matchers:
     for p <- List(Position.Sweetheart, Position.SieteFollower); d <- Dancer.values do checkCounts(p, d)
   }
 
-  test("the leader's hip offset per count (On1): x +3.5/-3.5 cm by the weight foot, z +6 / 0 / -6 / -6 / -6 / -6 / 0 / 0 cm (cap 6 cm)") {
+  test("the leader's hip offset per count (On1): x +3.5/-3.5 cm by the weight foot, z +6 / +3 / -3 / -3 / -6 / -3 / +3 / +3 cm (about the rest stance centre, cap 6 cm)") {
     val pl = player(Position.Open)
     val st = standingPelvis(Position.Open, Dancer.Leader)
     val z  = (0 until 8).map(k => pl.poseAt(k.toDouble).leader.hips.z - st.z).toList
-    val tz = (0 until 8).map(k => pl.poseAt(k.toDouble).leader.pelvis.z - st.z).toList // the torso goes the same way
+    val tz = (0 until 8).map { k => val l = pl.poseAt(k.toDouble).leader; (l.pelvis + l.torsoOffset).z - st.z }.toList // the drawn torso goes the same way
     val x  = (0 until 8).map(k => pl.poseAt(k.toDouble).leader.hipShift.x).toList
     tz.zip(z).foreach((a, b) => a shouldBe HipMotion.TorsoForwardShare * b +- 1e-9)
     x shouldBe List(0.035, -0.035, 0.035, 0.035, -0.035, 0.035, -0.035, -0.035)
-    for (a, e) <- z.zip(List(0.06, 0.0, -0.06, -0.06, -0.06, -0.06, 0.0, 0.0)) do a shouldBe e +- 1e-9
+    for (a, e) <- z.zip(List(0.06, 0.03, -0.03, -0.03, -0.06, -0.03, 0.03, 0.03)) do a shouldBe e +- 1e-9
   }
 
   test("the maximum hip offset over the whole dance (sampled every 0.05 beat, all positions, both dancers) stays within the caps") {
@@ -259,7 +265,7 @@ class HipMotionSpec extends AnyFunSuite with Matchers:
       }
     val l = dancerPose(player(Position.Open).poseAt(7.0), Dancer.Leader)
     l.hipShift.x shouldBe -HipMotion.LateralShift +- 1e-9
-    l.hipShift.z shouldBe 0.0 +- 1e-9
+    l.hipOffset.z shouldBe 0.03 +- 1e-9 // count 8: weight on R at home, 6 cm ahead of the rest stance centre
   }
 
   test("the ending goes back to the standing pose: the hips return to the pelvis (no offset, no rotation) with the closing step") {
@@ -353,10 +359,10 @@ class HipMotionSpec extends AnyFunSuite with Matchers:
         val full = pose.hips.z - st.z // the hips' forward/back offset
         withClue(p.toString + " " + d + " beat " + b + ": ") {
           math.abs(full) should be <= HipMotion.ForwardMax + 1e-9
-          val ref      = pose.pelvis.z - st.z
-          val belly    = ref + HipMotion.upperBodyExtra(pose.hipShift.z, 0.20)
-          val shoulder = ref + HipMotion.upperBodyExtra(pose.hipShift.z, ArmProportions.ShoulderHeight)
-          val head     = ref + HipMotion.headExtra(pose.hipShift.z)
+          val ref      = (pose.pelvis + pose.torsoOffset).z - st.z // the drawn torso
+          val belly    = ref + HipMotion.upperBodyExtraFor(pose.hipOffset.z, 0.20)
+          val shoulder = ref + HipMotion.upperBodyExtraFor(pose.hipOffset.z, ArmProportions.ShoulderHeight)
+          val head     = ref + HipMotion.headExtraFor(pose.hipOffset.z)
           belly shouldBe 1.75 * full +- 1e-9
           shoulder shouldBe 4.0 / 3.0 * full +- 1e-9
           head shouldBe 1.4 * full +- 1e-9
@@ -366,7 +372,8 @@ class HipMotionSpec extends AnyFunSuite with Matchers:
             math.abs(shoulder) should be > math.abs(full)
           maxBelly = math.max(maxBelly, math.abs(belly)); maxHead = math.max(maxHead, math.abs(head)); maxShoulder = math.max(maxShoulder, math.abs(shoulder))
           // the shoulder joint, the arm anchors and the reference agree: no mismatch for the arms and holds
-          BodyAnchors.shoulderLocal(pose, Hand.Left).z - st.z shouldBe shoulder +- 1e-9
+          // (the drawn shoulder line: the arms are re-solved from it to the same hands, BodyMotion)
+          (BodyAnchors.shoulderLocal(pose, Hand.Left) + pose.torsoOffset).z - st.z shouldBe shoulder +- 1e-9
           // forward/back only: sideways and height of the reference unchanged, the hips carry the sideways shift and the rotation
           pose.pelvis.x shouldBe st.x +- 1e-12
           pose.pelvis.y shouldBe st.y +- 1e-12

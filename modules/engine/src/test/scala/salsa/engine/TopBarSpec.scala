@@ -59,15 +59,20 @@ class TopBarSpec extends AnyFunSuite:
     assert(TopBar.Item.Edit.label == "Edit")
   }
 
+  test("the Style dropdown lists On One and On Two (values On1 / On2 unchanged)") {
+    assert(salsa.dsl.Timing.values.toVector.map(TopBar.timingLabel) == Vector("On One", "On Two"))
+    assert(salsa.dsl.Timing.values.toVector.map(_.toString) == Vector("On1", "On2"))
+  }
+
   test("small English captions above the dropdowns, exactly as given; other items have none") {
-    assert(TopBar.caption(TopBar.Item.Timing) == Some("On One / On Two"))
+    assert(TopBar.caption(TopBar.Item.Timing) == Some("Style"))
     assert(TopBar.caption(TopBar.Item.Position) == Some("Position"))
     assert(TopBar.caption(TopBar.Item.HandHold) == Some("Handholds"))
     assert(TopBar.caption(TopBar.Item.Figure) == Some("Steps"))
     assert(TopBar.caption(TopBar.Item.Variation) == Some("Figure"))
     assert(TopBar.caption(TopBar.Item.Travel) == Some("Variant"))
     Seq(TopBar.Item.Title, TopBar.Item.Play, TopBar.Item.Visibility, TopBar.Item.Camera, TopBar.Item.Edit).foreach(i => assert(TopBar.caption(i) == None))
-    assert(TopBar.Items.flatMap(TopBar.caption) == Vector("On One / On Two", "Position", "Handholds", "Figure", "Steps", "Variant"))
+    assert(TopBar.Items.flatMap(TopBar.caption) == Vector("Style", "Position", "Handholds", "Figure", "Steps", "Variant"))
   }
 
   test("the camera view is a row of five radio buttons labelled Standard, Top, Side, Leader, Follower") {

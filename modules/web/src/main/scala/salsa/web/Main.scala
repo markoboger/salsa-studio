@@ -248,6 +248,24 @@ final class App:
     footprintStore.clear(f)
     savedFootprintEdits = savedFootprintEdits.resetFigure(f)
     setFootprintEdits(footprintEdits.resetFigure(f))
+  /** The glow switches next to Edit / Speichern (FootprintGlow), both on by default, kept in localStorage. */
+  private var footprintGlow: FootprintGlow =
+    try Option(org.scalajs.dom.window.localStorage.getItem(FootprintGlow.StorageKey)).fold(FootprintGlow.Default)(FootprintGlow.parse)
+    catch case _: Throwable => FootprintGlow.Default
+  private val nextStepGlowButton = el[html.Button]("button", "edit-toggle glow-toggle", "Next Step")
+  private val stepsGlowButton    = el[html.Button]("button", "edit-toggle glow-toggle", "Steps")
+
+  private def updateGlowButtons(): Unit =
+    for (b, on) <- Seq(nextStepGlowButton -> footprintGlow.nextStep, stepsGlowButton -> footprintGlow.steps) do
+      b.className = if on then "edit-toggle glow-toggle active" else "edit-toggle glow-toggle"
+      b.setAttribute("aria-pressed", on.toString)
+
+  private def setFootprintGlow(g: FootprintGlow): Unit =
+    footprintGlow = g
+    try org.scalajs.dom.window.localStorage.setItem(FootprintGlow.StorageKey, g.encode)
+    catch case _: Throwable => ()
+    updateGlowButtons()
+
   /** Help and legend under the top bar while the edit mode is on. */
   private val editHint   = el[html.Div]("div", "edit-hint")
 
@@ -278,8 +296,15 @@ final class App:
     editReset.onclick = _ => resetFootprintEdits()
     saveButton.setAttribute("type", "button")
     saveButton.onclick = _ => saveFootprintEdits()
-    editGroup.append(editButton, saveButton)
+    nextStepGlowButton.setAttribute("type", "button")
+    nextStepGlowButton.title = "Neon-Ring um den n\u00e4chsten Schritt ein/aus"
+    nextStepGlowButton.onclick = _ => setFootprintGlow(footprintGlow.copy(nextStep = !footprintGlow.nextStep))
+    stepsGlowButton.setAttribute("type", "button")
+    stepsGlowButton.title = "Dezenter Neon-Rand an den nummerierten Fu\u00dfspuren ein/aus"
+    stepsGlowButton.onclick = _ => setFootprintGlow(footprintGlow.copy(steps = !footprintGlow.steps))
+    editGroup.append(editButton, saveButton, nextStepGlowButton, stepsGlowButton)
     updateSaveButton()
+    updateGlowButtons()
     val help = el[html.Div]("div", "edit-help",
       "Fu\u00dfspur ziehen: verschieben \u00b7 Griff (Punkt vor der Spitze) ziehen: drehen \u00b7 auch Shift+Ziehen, rechte Maustaste, Mausrad \u00b7 Doppelklick: Step / Tap / Tipp")
     val legend = el[html.Div]("div", "edit-legend",
@@ -412,7 +437,7 @@ final class App:
     bpmSlider.value = bpm.toInt.toString
     bpmSlider.oninput = _ => setBpm(bpmSlider.value.toDouble)
     Timing.values.foreach { t =>
-      val o = el[html.Option]("option", text = t.toString); o.value = t.toString; timingSel.appendChild(o)
+      val o = el[html.Option]("option", text = TopBar.timingLabel(t)); o.value = t.toString; timingSel.appendChild(o)
     }
     timingSel.value = timing.toString
     timingSel.onchange = _ => changeSelection { timing = Timing.valueOf(timingSel.value); player = compile() }
@@ -818,7 +843,7 @@ final class App:
           leader.update(pose.leader)
           follower.update(pose.follower)
           footWaves.show(player, pose, currentBeat, endAt)
-          footprintView.show(footprintsAt(currentBeat), editMode, footprintEditor.flatMap(_.active), footprintEditor.filter(_ => editMode).map(_.handles).getOrElse(Set.empty)) // both dancers, also a hidden one
+          footprintView.show(footprintsAt(currentBeat), editMode, footprintEditor.flatMap(_.active), footprintEditor.filter(_ => editMode).map(_.handles).getOrElse(Set.empty), footprintGlow) // both dancers, also a hidden one
           followTravel(player.travelAt(currentBeat, endAt)) // Adelante / Atras: camera and floor follow the couple
           countView.textContent = pose.count.toString
           countView.className = if pose.count == 1 || pose.count == 5 then "count accent" else "count"

@@ -175,7 +175,7 @@ class CucarachaBodySpec extends AnyFunSuite with Matchers:
       val p  = TimelinePlayer(Timeline.compileOrThrow(fg))
       val b  = i / 4.0
       val po = pose(p, b, d)
-      val plain = solver.solve(p.footPoseAt(b, d).copy(stillTorso = true))
+      val plain = solver.solve(p.footPoseAt(b, d).copy(stillTorso = true, restCentreZ = p.restCentreZ(d)))
       (po.hips - plain.hips).length shouldBe 0.0 +- 1e-12
       po.pelvis shouldBe plain.pelvis
       po.hipYaw shouldBe plain.hipYaw

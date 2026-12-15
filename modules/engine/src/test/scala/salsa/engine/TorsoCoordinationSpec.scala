@@ -26,14 +26,14 @@ class TorsoCoordinationSpec extends AnyFunSuite with Matchers:
       val p    = if d == Dancer.Leader then pose.leader else pose.follower
       val f    = full(p, fig.standing(d))
       withClue(d.toString + " count " + (k + 1) + ": ") {
-        HipMotion.hipOffsetFromShift(p.hipShift.z) shouldBe f +- 1e-9
+        p.hipOffset.z shouldBe f +- 1e-9 // the renderer feeds hipOffset.z into upperBodyExtraFor / headExtraFor
         if math.abs(f) > 0.05 then
           seen += 1
-          HipMotion.upperBodyExtra(p.hipShift.z, 0.20) shouldBe (HipMotion.BellyForwardShare - HipMotion.TorsoForwardShare) * f +- 1e-9
-          math.abs(HipMotion.upperBodyExtra(p.hipShift.z, 0.20)) should be > 0.02
-          HipMotion.headExtra(p.hipShift.z) shouldBe (HipMotion.HeadForwardShare - HipMotion.TorsoForwardShare) * f +- 1e-9
-        // the torso reference is the standing pelvis plus the shoulder share: forward/back only
-        p.pelvis.z - fig.standing(d).z shouldBe HipMotion.TorsoForwardShare * f +- 1e-9
+          HipMotion.upperBodyExtraFor(p.hipOffset.z, 0.20) shouldBe (HipMotion.BellyForwardShare - HipMotion.TorsoForwardShare) * f +- 1e-9
+          math.abs(HipMotion.upperBodyExtraFor(p.hipOffset.z, 0.20)) should be > 0.02
+          HipMotion.headExtraFor(p.hipOffset.z) shouldBe (HipMotion.HeadForwardShare - HipMotion.TorsoForwardShare) * f +- 1e-9
+        // the drawn torso is the standing pelvis plus the shoulder share: forward/back only
+        (p.pelvis + p.torsoOffset).z - fig.standing(d).z shouldBe HipMotion.TorsoForwardShare * f +- 1e-9
       }
     seen should be > 0
     // without the still torso the same feet give no hip offset, so nothing would follow
@@ -49,8 +49,8 @@ class TorsoCoordinationSpec extends AnyFunSuite with Matchers:
       val st   = f.standing(d)
       withClue(f.name + " " + d + " beat " + b + ": ") {
         p.pelvis.x shouldBe st.x +- 1e-12 // torso reference never sways sideways
-        val hips = HipMotion.shift(f.player.footPoseAt(b, d))
-        HipMotion.hipOffsetFromShift(p.hipShift.z) shouldBe hips.z +- 1e-9
+        val hips = HipMotion.shift(f.player.footPoseAt(b, d).copy(restCentreZ = f.player.restCentreZ(d)))
+        p.hipOffset.z shouldBe hips.z +- 1e-9
         p.hips.x - st.x shouldBe hips.x +- 1e-9
       }
   }

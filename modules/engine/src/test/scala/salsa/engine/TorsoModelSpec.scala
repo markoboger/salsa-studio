@@ -28,7 +28,6 @@ class TorsoModelSpec extends AnyFunSuite with Matchers:
     UpperBottom should be < BellyCenterY + BellyRadius  // ... inside the sphere: no gap
     (UpperTop - UpperBottom) should be < 0.7 * (OldTorsoTop - OldTorsoBottom)
     UpperLength should be > 0.0
-    UpperTop should be > ShoulderHeight
     UpperCenterY shouldBe ((UpperBottom + UpperTop) / 2) +- 1e-12
   }
 
@@ -41,15 +40,65 @@ class TorsoModelSpec extends AnyFunSuite with Matchers:
     NeckRadius should be < HeadRadius / 2
   }
 
-  test("the shoulder joints stay where they were (all hand holds unchanged) and are covered by the upper torso's broad top") {
+  test("the visible torso top and the shoulder line sit 4-5 cm lower; the arm anchors are unchanged") {
+    TorsoDrop shouldBe 0.045
+    FormerUpperTop - UpperTop shouldBe TorsoDrop +- 1e-12
+    UpperTop should be < ShoulderHeight                  // the torso top is now below the arm chain's shoulder joints
+    (FormerUpperTop - ShoulderLineY) should (be >= 0.04 and be <= 0.06) // the shoulder caps' top: 5.5 cm lower than before
+    ShoulderLineY should be > UpperTop - 0.02
+    // the arm chain and every contact anchor are exactly as before (the holds do not move)
     ShoulderHeight shouldBe ArmProportions.ShoulderHeight
-    ShoulderHeight shouldBe 0.55
-    UpperTop should be > ShoulderHeight
-    UpperTop should be < OldTorsoTop - 0.04 // the shoulder line is lower than the old torso's top ...
-    for s <- Seq(TorsoShape.Leader, TorsoShape.Follower) do // ... and still broad where the arms hang (the upper arm capsule touches it)
-      s.halfWidth * upperWidthFactor(ShoulderHeight) should be >= s.halfWidth * oldWidthFactor(ShoulderHeight)
+    ArmProportions.ShoulderHeight shouldBe 0.55
+    ArmProportions.ShoulderHalfWidth shouldBe 0.20
+    BodyAnchors.shoulderOffset(Hand.Left) shouldBe Vec3(0.20, 0.55, 0)
+    BodyAnchors.shoulderOffset(Hand.Right) shouldBe Vec3(-0.20, 0.55, 0)
+    BodyAnchors.contactOffset(salsa.dsl.BodyPart.Shoulder(Hand.Left)) shouldBe Vec3(0.18, 0.58, 0)
+    BodyAnchors.contactOffset(salsa.dsl.BodyPart.ShoulderBlade(Hand.Left)).y shouldBe 0.53
+    BodyAnchors.contactOffset(salsa.dsl.BodyPart.Back).y shouldBe 0.45
+    BodyAnchors.contactOffset(salsa.dsl.BodyPart.BehindHead) shouldBe Vec3(0, 0.72, -0.11)
+  }
+
+  test("the arms stay attached: the deltoid holds the arm root, the shoulder caps bridge to the lower torso top") {
+    for sign <- Seq(1.0, -1.0); s <- Seq(TorsoShape.Leader, TorsoShape.Follower) do
+      val joint = Vec3(sign * ArmProportions.ShoulderHalfWidth, ArmProportions.ShoulderHeight, 0)
+      deltoidSignedDistance(sign, joint) should be < -0.015                  // the joint lies well inside the deltoid
+      // the deltoid overlaps the shoulder cap, the cap overlaps the upper torso: one connected surface
+      shoulderCap(s, sign).signedDistance(deltoidCenter(sign)) should be < DeltoidRadius
+      upperSignedDistance(s, shoulderCap(s, sign).center) should be < 0.0
+      visibleSignedDistance(s, joint) should be < 0.0
+    // a hand on the shoulder (follower on the leader's shoulder) rests about on the deltoid / cap, at most 1.5 cm above it
+    visibleSignedDistance(TorsoShape.Leader, BodyAnchors.contactOffset(salsa.dsl.BodyPart.Shoulder(Hand.Right), TorsoShape.Leader)) should be < 0.015
+    // the back contact still lies on the visible back
+    for s <- Seq(TorsoShape.Leader, TorsoShape.Follower) do
+      math.abs(visibleSignedDistance(s, BodyAnchors.contactOffset(salsa.dsl.BodyPart.Back, s))) should be < 0.002
+  }
+
+  test("the collision shape envelopes the visible belly and upper torso (the belly is part of it)") {
+    for s <- Seq(TorsoShape.Leader, TorsoShape.Follower) do
+      val pose = DancerPose(salsa.dsl.Placement(salsa.dsl.Vec2(0, 0), 0.0), Vec3(0, 1, 0),
+        LegPose(Vec3.Zero, Vec3.Zero, Vec3.Zero), LegPose(Vec3.Zero, Vec3.Zero, Vec3.Zero), 0.5)
+      def coll(l: Vec3) = s.signedDistance(pose, Vec3.toWorld(pose.placement, pose.pelvis + l))
+      val belly = for th <- 0 until 36; ph <- 0 to 18 yield
+        val t = th * math.Pi / 18; val f = ph * math.Pi / 18
+        Vec3(BellyRadius * math.sin(f) * math.cos(t), BellyCenterY + BellyRadius * math.cos(f), BellyRadius * math.sin(f) * math.sin(t))
+      belly.map(coll).foldLeft(-1.0)(math.max) should be <= 1e-9
+      val upper = for th <- 0 until 36; k <- 0 to 20 yield
+        val y = UpperBottom + (UpperTop - UpperBottom) * k / 20.0; val f = upperWidthFactor(y); val t = th * math.Pi / 18
+        Vec3(s.halfWidth * f * math.cos(t), y, s.halfDepth * f * math.sin(t))
+      upper.map(coll).foldLeft(-1.0)(math.max) should be <= 0.0005 // within 0.5 mm (the first-order distance estimate)
+      coll(Vec3(0, BellyCenterY, BellyRadius)) shouldBe 0.0 +- 1e-9 // the front of the belly is the surface now
+  }
+
+  test("the neck is longer and clearly visible between the lower torso top and the head") {
+    val visible = (HeadY - HeadRadius) - UpperTop
+    visible should be >= 0.05
+    visible shouldBe ((HeadY - HeadRadius) - FormerUpperTop + TorsoDrop) +- 1e-12
+    NeckLength should be >= (TorsoDrop + 0.06)
+  }
+
+  test("the upper torso's shape: rounded ends, scale") {
     upperWidthFactor(UpperCenterY) shouldBe 1.0
-    upperWidthFactor(UpperTop) shouldBe 0.0 +- 1e-9
+    upperWidthFactor(UpperTop) shouldBe 0.0 +- 1e-6
     (UpperLength + 2 * TorsoShape.CapRadius) * UpperScaleY shouldBe (UpperTop - UpperBottom) +- 1e-12
     HeadY shouldBe 0.70 // the head stays where it was
   }

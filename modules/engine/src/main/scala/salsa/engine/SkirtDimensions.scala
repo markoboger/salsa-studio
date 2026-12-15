@@ -38,3 +38,25 @@ object SkirtDimensions:
   def ovalVertex(x: Double, y: Double, z: Double): (Double, Double, Double) =
     val t = heightFraction(y)
     (x, y, z * halfDepthAt(t) / halfWidthAt(t))
+
+  // ---------- the shorter skirt (Marko, 2026-12-15): only the hem is raised ----------
+
+  /** The share of the former length (SkirtHeight) the skirt keeps: the hem ends 22 % higher, just above the knee. The top
+    * ring and the waistband stay exactly where they were; the skirt is the same cone cut off higher (same flare).
+    */
+  val SkirtLengthShare: Double = 0.78
+  /** The skirt's length now (m), from the unchanged top ring down to the raised hem. */
+  val SkirtLength: Double = SkirtHeight * SkirtLengthShare
+  /** Height fraction (of the former cone) where the hem lies now. */
+  val HemFraction: Double = 1.0 - SkirtLengthShare
+  /** The hem radius: the former cone's radius at the new hem (the flare is unchanged). */
+  val SkirtHemRadius: Double = halfWidthAt(HemFraction)
+  /** The skirt mesh's centre moves up by this much (relative to the former centre), so the top ring stays in place. */
+  val SkirtCentreRaise: Double = (SkirtHeight - SkirtLength) / 2
+
+  /** ovalVertex for a vertex of the shorter cone CylinderGeometry(SkirtTopRadius, SkirtHemRadius, SkirtLength) (y about
+    * its own centre): the same oval as the former skirt at the same height.
+    */
+  def shortOvalVertex(x: Double, y: Double, z: Double): (Double, Double, Double) =
+    val (ox, _, oz) = ovalVertex(x, y + SkirtCentreRaise, z)
+    (ox, y, oz)

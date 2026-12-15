@@ -257,6 +257,25 @@ final class TimelinePlayer(
     if atStart || ending then None
     else timeline.frame(math.ceil(beat).toInt).dancer(dancer).step.filter(_.move.isForward).map(_.foot.other)
 
+  /** Dancer-local z of the centre of the figure's rest stance (midpoint of both feet in the rest frame): the hips move
+    * forward and back symmetrically about it (FootPose.restCentreZ, HipMotion.shift).
+    */
+  def restCentreZ(dancer: Dancer): Double = restCentres(dancer)
+  /** How far the dance is under way (0 .. 1): 0 in the static start pose, rising through the lead-in, 1 while dancing,
+    * falling back to 0 with the closing step; the rest stance centre applies in that share, so the standing pose is
+    * unchanged (the hips centred under it).
+    */
+  def dancing(beat: Double, endAt: Option[Double] = None): Double = leadIn match
+    case None => 1.0
+    case Some(_) if endAt.exists(beat >= _) => 1.0 - Interpolation.smoothstep(math.min(1.0, (beat - endAt.get) / EndBeats))
+    case Some(_) if beat <= -LeadInBeats    => 0.0
+    case Some(_) if beat < 0.0              => Interpolation.smoothstep(beat + LeadInBeats)
+    case _                                  => 1.0
+  private lazy val restCentres: Map[Dancer, Double] = Dancer.values.map { d =>
+    val fr = timeline.frame(timeline.restFrame).dancer(d)
+    d -> (fr.foot(Foot.Left).z + fr.foot(Foot.Right).z) / 2
+  }.toMap
+
   /** The heel plan of the figure: which heel is up when (see HeelPlan). */
   val heelPlan: HeelPlan = HeelPlan(timeline)
 
@@ -301,7 +320,7 @@ final class TimelinePlayer(
     // the Damenrechtsdrehung (Figur dropdown): in Open in the basic step the follower turns, led by the joined hand (LadyRightTurn)
     val turnBeat = beat - timeline.timing.offset
     val turning  = !ending && !inLeadIn && LadyRightTurn.applies(variant, timeline.figureName, frame.position, handHold)
-    val leader   = solver.solve(withFootEdits(feetAt(beat, Dancer.Leader, endAt), beat, Dancer.Leader, endAt).copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Leader)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Leader, baseHeels, endAt)).pipe(withFootYaws(_, beat, Dancer.Leader, endAt))
+    val leader   = solver.solve(withFootEdits(feetAt(beat, Dancer.Leader, endAt), beat, Dancer.Leader, endAt).copy(stillTorso = true, restCentreZ = restCentreZ(Dancer.Leader) * dancing(beat, endAt))).pipe(CucarachaTorso.follow(timeline, Dancer.Leader)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Leader, baseHeels, endAt)).pipe(withFootYaws(_, beat, Dancer.Leader, endAt))
     // the Damenrechtsdrehung's footwork (LadyRightTurn.footwork) replaces her feet on counts 3 to 8; then she turns about her centre
     val fFeet0 = feetAt(beat, Dancer.Follower, endAt)
     val fwork =
@@ -310,7 +329,7 @@ final class TimelinePlayer(
     val fFeet2 = if turning then LadyRightTurn.turnFeet(fFeet1, turnBeat, feetAt(beat, Dancer.Leader, endAt).placement.anchor) else fFeet1
     // the footprint edits on her derived feet (after the footwork and the turn), turned about the footprint centre
     val fFeet = withFootEdits(fFeet2, beat, Dancer.Follower, endAt, fwork.fold(0.0)(_.leftYaw), fwork.fold(0.0)(_.rightYaw))
-    val follower = solver.solve(fFeet.copy(stillTorso = true)).pipe(CucarachaTorso.follow(timeline, Dancer.Follower)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Follower, baseHeels, endAt)).pipe(p => fwork.fold(p)(f => LadyRightTurn.keepReach(LadyRightTurn.overLeft(LadyRightTurn.pivot(p, f), fFeet, turnBeat), fFeet))).pipe(withFootYaws(_, beat, Dancer.Follower, endAt))
+    val follower = solver.solve(fFeet.copy(stillTorso = true, restCentreZ = restCentreZ(Dancer.Follower) * dancing(beat, endAt))).pipe(CucarachaTorso.follow(timeline, Dancer.Follower)).pipe(HipTilt.follow(timeline)).pipe(withHeels(_, beat, Dancer.Follower, baseHeels, endAt)).pipe(p => fwork.fold(p)(f => LadyRightTurn.keepReach(LadyRightTurn.overLeft(LadyRightTurn.pivot(p, f), fFeet, turnBeat), fFeet))).pipe(withFootYaws(_, beat, Dancer.Follower, endAt))
     // in Open the chosen hand hold (Handhaltung dropdown) drives the arms; every other position keeps its holds
     val arms     = (if turning then Some(LadyRightTurn.arms(handHold.get, leader, follower, turnBeat)) else HandHoldPose.armsIn(frame.position, handHold, leader, follower)).getOrElse(HoldSolver.solve(frame.holds, frame.position.followerRule, leader, follower, frame.position.highArms, frame.position.relaxedJoinedHold, frame.position.cuddleEmbrace, frame.position.sweetheartEmbrace, frame.position.sieteFollowerHold, PairGeometry.of(frame.position)))
     val by       = CoupleShift.offset(frame.position)

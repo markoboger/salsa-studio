@@ -1,7 +1,8 @@
 package salsa.web
 
 import salsa.dsl.Foot
-import salsa.engine.{ArmPose, ArmProportions, DancerPose, FloorGrid, HipMotion, FootModel, HeelState, LegPose, LegSolver, Proportions, TorsoModel, TorsoShape, Vec3}
+import salsa.dsl.Hand
+import salsa.engine.{ArmPose, ArmProportions, BodyMotion, DancerPose, FloorGrid, HipMotion, FootModel, HeelState, LegPose, LegSolver, Proportions, TorsoModel, TorsoShape, Vec3}
 import salsa.web.three.*
 import scala.scalajs.js
 import scala.scalajs.js.annotation.JSImport
@@ -69,6 +70,15 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
     CylinderGeometry(TorsoModel.NeckRadius, TorsoModel.NeckRadius, TorsoModel.NeckLength, 14, 1, false, 0, 2 * math.Pi),
     skin, y = TorsoModel.relative(TorsoModel.NeckCenterY))
   spine.add(neckMesh)
+  // the shoulders (TorsoModel): flat caps from the lower torso top out to the arm roots, and a deltoid around each arm root
+  // (the arm chain's shoulder joint lies inside it), so the arms stay attached while the torso top sits lower
+  for sign <- Seq(1.0, -1.0) do
+    val cap = TorsoModel.shoulderCap(torsoShape, sign)
+    val capMesh = mesh(SphereGeometry(1.0, 20, 12), body, x = cap.center.x, y = TorsoModel.relative(cap.center.y), z = cap.center.z)
+    capMesh.scale.set(cap.radii.x, cap.radii.y, cap.radii.z)
+    spine.add(capMesh)
+    val d = TorsoModel.deltoidCenter(sign)
+    spine.add(mesh(SphereGeometry(TorsoModel.DeltoidRadius, 16, 12), body, x = d.x, y = TorsoModel.relative(d.y), z = d.z))
   spine.add(head)
   head.position.set(0, TorsoModel.relative(TorsoModel.HeadY), 0)
   head.add(mesh(SphereGeometry(TorsoModel.HeadRadius, 20, 14), skin))
@@ -78,14 +88,15 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
   if skirt then
       import salsa.engine.SkirtDimensions.*
       // oval top ring (SkirtTopHalfWidth x SkirtTopHalfDepth) blending into the circular hem; child of the hips, so it moves and turns with them
-      val skirtGeometry = CylinderGeometry(SkirtTopRadius, SkirtBottomRadius, SkirtHeight, SkirtSegments, 1, false, 0, 2 * math.Pi)
+      // the shorter skirt (SkirtLengthShare): the same cone cut off higher; its top ring stays where it was
+      val skirtGeometry = CylinderGeometry(SkirtTopRadius, SkirtHemRadius, SkirtLength, SkirtSegments, 1, false, 0, 2 * math.Pi)
       val skirtPositions = skirtGeometry.getAttribute("position")
       for i <- 0 until skirtPositions.count do
-        val (x, y, z) = ovalVertex(skirtPositions.getX(i), skirtPositions.getY(i), skirtPositions.getZ(i))
+        val (x, y, z) = shortOvalVertex(skirtPositions.getX(i), skirtPositions.getY(i), skirtPositions.getZ(i))
         skirtPositions.setXYZ(i, x, y, z)
       skirtPositions.needsUpdate = true
       skirtGeometry.computeVertexNormals()
-      hips.add(mesh(skirtGeometry, body, y = -0.14))
+      hips.add(mesh(skirtGeometry, body, y = -0.14 + SkirtCentreRaise))
 
   private val armJoints = scala.collection.mutable.Map.empty[String, (Object3D, Object3D)]
 
@@ -204,28 +215,36 @@ final class Mannequin(color: Int, skirt: Boolean, torsoShape: TorsoShape = Torso
   def update(pose: DancerPose): Unit =
     root.position.set(pose.placement.anchor.x, 0, pose.placement.anchor.z)
     root.rotation.y = pose.placement.yaw
-    // the torso (chest, shoulders, head, arms) hangs from the pelvis reference: it only travels forward/back (the shoulder line
-    // with HipMotion.TorsoForwardShare of the hips' offset), never sways or turns
-    torsoRoot.position.set(pose.pelvis.x, pose.pelvis.y, pose.pelvis.z)
+    // the drawn torso (belly, upper torso, head, arms) hangs from the pelvis reference moved by torsoOffset: it travels
+    // forward/back with the hips (symmetric about the rest stance, DancerPose.torsoOffset)
+    val t0 = pose.pelvis + pose.torsoOffset
+    torsoRoot.position.set(t0.x, t0.y, t0.z)
+    val hz = pose.hipOffset.z
     // the belly follows the hips' forward/back offset in full: every vertex of the torso capsule moves forward/back by
-    // HipMotion.upperBodyExtra (full in the belly, blending to nothing at the shoulder line); pure function of the pose
+    // HipMotion.upperBodyExtraFor (full in the belly, blending to nothing at the shoulder line); pure function of the pose
     for i <- torsoRest.indices do
       val (x, y, z) = torsoRest(i)
-      val extra     = HipMotion.upperBodyExtra(pose.hipShift.z, Mannequin.TorsoSpineHeight + y * TorsoModel.UpperScaleY)
+      val extra     = HipMotion.upperBodyExtraFor(hz, Mannequin.TorsoSpineHeight + y * TorsoModel.UpperScaleY)
       torsoPositions.setXYZ(i, x, y, z + extra / torsoZScale)
     torsoPositions.needsUpdate = true
     torsoGeometry.computeVertexNormals() // the bent belly/chest shades as bent, so the follow is visible
     // the head travels with the upper torso: the shoulders' travel plus a little (HipMotion.HeadExtraForwardShare), forward/back only
-    head.position.set(0, TorsoModel.relative(TorsoModel.HeadY), HipMotion.headExtra(pose.hipShift.z))
-    // the belly follows the hips like the lower torso did; the neck between the shoulder line and the head
-    bellyMesh.position.z = HipMotion.upperBodyExtra(pose.hipShift.z, TorsoModel.BellyCenterY)
-    neckMesh.position.z = (HipMotion.upperBodyExtra(pose.hipShift.z, TorsoModel.NeckCenterY) + HipMotion.headExtra(pose.hipShift.z)) / 2
+    head.position.set(0, TorsoModel.relative(TorsoModel.HeadY), HipMotion.headExtraFor(hz))
+    // the belly is coupled tightly to the hips' sideways swing and rotation (BodyMotion), and follows their forward/back offset
+    val belly = BodyMotion.bellyOffset(pose)
+    bellyMesh.position.set(belly.x, TorsoModel.BellyCenterY, HipMotion.upperBodyExtraFor(hz, TorsoModel.BellyCenterY))
+    bellyMesh.rotation.y = BodyMotion.bellyYaw(pose)
+    neckMesh.position.z = (HipMotion.upperBodyExtraFor(hz, TorsoModel.NeckCenterY) + HipMotion.headExtraFor(hz)) / 2
+    // the upper torso sways and turns along by a small damped share of the hips (BodyMotion), and can tilt (upperTilt)
+    spine.position.set(BodyMotion.upperSway(pose).x, TorsoModel.BellyCenterY, 0)
     spine.rotation.x = upperTilt
+    spine.rotation.y = BodyMotion.upperYaw(pose)
     val h = pose.hips
     hips.position.set(h.x, h.y, h.z)
     hips.rotation.y = pose.hipYaw
     hips.rotation.z = pose.hipRoll // Koordination: the weighted hip up, the other side down (HipTilt); the torso stays level
     left.update(pose.leftLeg, pose.heelAngle(Foot.Left), pose.leftFootYaw)
     right.update(pose.rightLeg, pose.heelAngle(Foot.Right), pose.rightFootYaw)
-    leftArm.update(pose.leftArm)
-    rightArm.update(pose.rightArm)
+    // the arms hang from the drawn shoulders and reach the same hands (BodyMotion.arm: re-solved, hands unchanged)
+    leftArm.update(BodyMotion.arm(pose, Hand.Left))
+    rightArm.update(BodyMotion.arm(pose, Hand.Right))
