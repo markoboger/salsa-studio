@@ -24,3 +24,7 @@ test-results/
 screenshots/
 *.pem
 *.key
+
+# motion capture spike: build output and captured test assets (web/public/mocap)
+web/dist-mocap/
+web/public/mocap/

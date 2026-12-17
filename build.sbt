@@ -14,7 +14,7 @@ lazy val common = Seq(
 
 lazy val root = project
   .in(file("."))
-  .aggregate(dsl, figures, engine, web)
+  .aggregate(dsl, figures, engine, web, mocapSpike)
   .settings(name := "salsa-studio", publish / skip := true)
 
 /** AST, DSL syntax, validation and the Timeline compiler. Pure Scala, no browser APIs. */
@@ -50,5 +50,21 @@ lazy val web = project
       _.withModuleKind(ModuleKind.ESModule)
         .withModuleSplitStyle(ModuleSplitStyle.SmallModulesFor(List("salsa")))
     },
+    libraryDependencies += "org.scala-js" %%% "scalajs-dom" % "2.8.1"
+  )
+
+/** Spike (motion capture): a separate viewer page (web/mocap.html) that plays captured dancers from a GLB, steered by
+  * CapturedFigure bindings of the DSL figures. Kept apart from web so the studio itself is unchanged.
+  */
+lazy val mocapSpike = project
+  .in(file("modules/mocap-spike"))
+  .enablePlugins(ScalaJSPlugin)
+  .dependsOn(figures, engine)
+  .settings(
+    common,
+    name := "salsa-mocap-spike",
+    scalaJSUseMainModuleInitializer := true,
+    Compile / mainClass := Some("salsa.mocap.MocapSpikeMain"),
+    scalaJSLinkerConfig ~= { _.withModuleKind(ModuleKind.ESModule) },
     libraryDependencies += "org.scala-js" %%% "scalajs-dom" % "2.8.1"
   )
