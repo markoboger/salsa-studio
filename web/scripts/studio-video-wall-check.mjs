@@ -192,10 +192,29 @@ await click(".transport button.play"); await sleep(300);
 check(!(await studio()).playing && !(await wall()).audioPlaying, "Pause: video and music stop");
 await settled("paused after play");
 
-// range 5-8, bar 2, once, phase
-await setControl("#capture-range", "5-8");
-await setControl("#capture-bar-select", "2");
-s = await studio(); check(s.capture.from === 5 && s.capture.to === 8 && s.capture.bar === 2, "range 5-8 on bar 2");
+// full-clip default (1-32) + 8-count presets (1-8..25-32) + custom From-To across clip
+{
+  const opts = await json("[...document.querySelectorAll('#capture-range option')].map(o => o.value)");
+  check(opts.join(",") === "1-32,1-8,9-16,17-24,25-32,custom" && !opts.includes("1-4") && !opts.includes("5-8"),
+    "range selector options: " + opts.join(", "));
+  s = await studio();
+  check(s.capture.range === "1-32" && s.capture.from === 1 && s.capture.to === 32 && s.capture.playedFrom === 1 && s.capture.playedTo === 32,
+    "default range is full clip: " + s.capture.range + " (" + s.capture.from + "-" + s.capture.to + ")");
+  await setControl("#capture-from", "1");
+  await setControl("#capture-to", "24");
+  s = await studio();
+  check(s.capture.range === "custom" && s.capture.from === 1 && s.capture.to === 24 && s.capture.playedFrom === 1 && s.capture.playedTo === 24,
+    "custom From=1 To=24 applies (" + s.capture.from + "-" + s.capture.to + ", range=" + s.capture.range + ")");
+  await setControl("#capture-range", "9-16");
+  s = await studio();
+  check(s.capture.range === "9-16" && s.capture.bar === 2 && s.capture.from === 9 && s.capture.to === 16,
+    "selecting 9-16 sets From=9 To=16 on bar 2 (" + s.capture.range + ")");
+}
+
+// from-to sub-range 13-16 (counts 5-8 of bar 2), once, phase
+await setControl("#capture-from", "13");
+await setControl("#capture-to", "16");
+s = await studio(); check(s.capture.from === 13 && s.capture.to === 16 && s.capture.bar === 2 && s.capture.range === "custom", "from-to 13-16 (5-8 on bar 2, range=custom)");
 await seek(0.25); s = await settled("range 5-8 bar 2, paused at the range start");
 const startFrame = s.capture.videoWall.targetFrame;
 await click("#capture-bpm-entry"); await sleep(200);

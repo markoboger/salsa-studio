@@ -10,12 +10,15 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
     source = CaptureSource.Gvhmr)
   private val base = BasicStep.figure(Position.Closed).capturedFrom(clip, firstCountAt = 1.161, secondsPerCount = 0.3111)
 
-  test("the default settings are the procedural mannequins with all counts looped") {
+  test("the default settings are the procedural mannequins with full clip looped") {
     val d = CaptureSettings.Default
     d.model shouldBe BodyModel.Mannequin
     d.active shouldBe false
-    d.allCounts shouldBe true
-    (d.once, d.mirrored, d.phase, d.bar) shouldBe ((false, false, 0.0, 1))
+    d.isFullClip(4) shouldBe true
+    (d.once, d.mirrored, d.phase, d.fromChoice, d.toChoice) shouldBe ((false, false, 0.0, None, None))
+    d.effectiveRange(4) shouldBe ((1, 32))
+    d.effectiveRange(2) shouldBe ((1, 16))
+    d.effectiveBar(4) shouldBe 1
   }
 
   test("every capture source has exactly one body model and the ids round trip") {
@@ -66,37 +69,118 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
     CaptureSettings.bpmAfterModelChange(180, BodyModel.Mannequin, BodyModel.Mannequin) shouldBe 180.0
   }
 
-  test("values are normalized: counts 1..8 with from <= to, bar >= 1, phase wrapped into [0, 8)") {
-    CaptureSettings().withRange(0, 12) shouldBe CaptureSettings(from = 1, to = 8)
-    CaptureSettings().withRange(6, 3) shouldBe CaptureSettings(from = 6, to = 6)
-    CaptureSettings().onBar(0).bar shouldBe 1
+  test("values are normalized: from >= 1 with from <= to, bar >= 1, phase wrapped into [0, 8), and clamped per clip") {
+    CaptureSettings().withRange(0, 24) shouldBe CaptureSettings(fromChoice = Some(1), toChoice = Some(24))
+    CaptureSettings().withRange(6, 3) shouldBe CaptureSettings(fromChoice = Some(6), toChoice = Some(6))
+    CaptureSettings().withRange(0, 99).effectiveRange(4) shouldBe ((1, 32))
+    CaptureSettings().withRange(0, 99).effectiveRange(2) shouldBe ((1, 16))
+    CaptureSettings().withRange(1, 24).effectiveRange(2) shouldBe ((1, 16))
+    CaptureSettings().onBar(0).effectiveRange(4) shouldBe ((1, 8))
+    CaptureSettings().onBar(0).effectiveBar(4) shouldBe 1
     CaptureSettings().withPhase(9.5).phase shouldBe 1.5
     CaptureSettings().withPhase(-0.5).phase shouldBe 7.5
     CaptureSettings().withPhase(Double.NaN).phase shouldBe 0.0
   }
 
-  test("range presets and their labels") {
-    CaptureSettings.rangeLabel(CaptureSettings()) shouldBe "1-8"
-    CaptureSettings.rangeLabel(CaptureSettings().withRange(5, 8)) shouldBe "5-8"
-    CaptureSettings.rangeLabel(CaptureSettings().withRange(1, 4)) shouldBe "1-4"
-    CaptureSettings.rangeLabel(CaptureSettings().withRange(2, 6)) shouldBe "custom"
+  test("range presets include full clip as default plus all 8-count blocks, and custom from-to spans the whole clip") {
+    CaptureSettings.rangePresets(4).map(_._1) shouldBe List("1-32", "1-8", "9-16", "17-24", "25-32")
+    CaptureSettings.rangePresets(3).map(_._1) shouldBe List("1-24", "1-8", "9-16", "17-24")
+    CaptureSettings.rangePresets(2).map(_._1) shouldBe List("1-16", "1-8", "9-16")
+    CaptureSettings.rangePresets(1).map(_._1) shouldBe List("1-8")
+    CaptureSettings.parseRangePreset("1-4", 4) shouldBe None
+    CaptureSettings.parseRangePreset("5-8", 4) shouldBe None
+    CaptureSettings.parseRangePreset("1-32", 4) shouldBe Some((1, 32))
+    CaptureSettings.parseRangePreset("1-8", 4) shouldBe Some((1, 8))
+    CaptureSettings.parseRangePreset("9-16", 4) shouldBe Some((9, 16))
+    CaptureSettings.parseRangePreset("17-24", 4) shouldBe Some((17, 24))
+    CaptureSettings.parseRangePreset("25-32", 4) shouldBe Some((25, 32))
+    CaptureSettings.parseRangePreset("25-32", 3) shouldBe None
+    // default selection: full clip (1..totalCounts)
+    CaptureSettings.rangeLabel(CaptureSettings(), 4) shouldBe "1-32"
+    CaptureSettings.rangeLabel(CaptureSettings(), 3) shouldBe "1-24"
+    CaptureSettings.rangeLabel(CaptureSettings(), 2) shouldBe "1-16"
+    CaptureSettings.rangeLabel(CaptureSettings(), 1) shouldBe "1-8"
+    CaptureSettings().effectiveRange(4) shouldBe ((1, 32))
+    CaptureSettings().effectiveRange(2) shouldBe ((1, 16))
+    CaptureSettings().isFullClip(4) shouldBe true
+    // explicit 8-count blocks set absolute clip counts
+    CaptureSettings().withEightCountRange(1).effectiveRange(4) shouldBe ((1, 8))
+    CaptureSettings().withEightCountRange(2).effectiveRange(4) shouldBe ((9, 16))
+    CaptureSettings().withEightCountRange(3).effectiveRange(4) shouldBe ((17, 24))
+    CaptureSettings().withEightCountRange(4).effectiveRange(4) shouldBe ((25, 32))
+    CaptureSettings.rangeLabel(CaptureSettings().withEightCountRange(1), 4) shouldBe "1-8"
+    CaptureSettings.rangeLabel(CaptureSettings().withEightCountRange(2), 4) shouldBe "9-16"
+    CaptureSettings.rangeLabel(CaptureSettings().withEightCountRange(3), 4) shouldBe "17-24"
+    CaptureSettings.rangeLabel(CaptureSettings().withEightCountRange(4), 4) shouldBe "25-32"
+    // typing a range matching a preset resolves to that preset label
+    CaptureSettings.rangeLabel(CaptureSettings().withRange(1, 32), 4) shouldBe "1-32"
+    CaptureSettings.rangeLabel(CaptureSettings().withRange(9, 16), 4) shouldBe "9-16"
+    // custom multi-bar and single-bar sub-ranges
+    CaptureSettings.rangeLabel(CaptureSettings().withRange(1, 24), 4) shouldBe "custom"
+    CaptureSettings.rangeLabel(CaptureSettings().withRange(5, 20), 4) shouldBe "custom"
+    CaptureSettings.rangeLabel(CaptureSettings().withRange(9, 24), 4) shouldBe "custom"
+    CaptureSettings.rangeLabel(CaptureSettings().withRange(5, 8), 4) shouldBe "custom"
+    CaptureSettings.rangeLabel(CaptureSettings().withRange(1, 4), 4) shouldBe "custom"
+    CaptureSettings.rangeLabel(CaptureSettings().withRange(2, 6), 4) shouldBe "custom"
+    // selecting an 8-count block from a custom range sets that block's absolute clip counts
+    val b2 = CaptureSettings(BodyModel.Gvhmr).withRange(1, 24).withEightCountRange(2)
+    b2.effectiveRange(4) shouldBe ((9, 16))
+    b2.effectiveBar(4) shouldBe 2
+    b2.applyTo(base).clipTimeAt(0.0) shouldBe base.onBar(2).clipTimeAt(0.0) +- 1e-9
   }
 
-  test("applyTo maps onCounts(5, 8), onBar(2), once, mirrored and phase onto the captured figure") {
+  test("applyTo plays full clip by default and supports arbitrary multi-bar and single-bar from-to ranges") {
+    val full = CaptureSettings(BodyModel.Gvhmr).applyTo(base)
+    full.playedCounts shouldBe salsa.dsl.CountRange(1, 32)
+    full.countAt(0.0) shouldBe 1
+    full.countAt(7.0) shouldBe 8
+    full.countAt(8.0) shouldBe 1
+    full.countAt(24.0) shouldBe 1
+    full.countAt(31.0) shouldBe 8
+    CaptureSettings.barAt(base, full.clipTimeAt(0.0)) shouldBe 1
+    CaptureSettings.barAt(base, full.clipTimeAt(8.0)) shouldBe 2
+    CaptureSettings.barAt(base, full.clipTimeAt(16.0)) shouldBe 3
+    CaptureSettings.barAt(base, full.clipTimeAt(24.0)) shouldBe 4
+
+    // custom multi-bar range 1-24
+    val r124 = CaptureSettings(BodyModel.Gvhmr).withRange(1, 24).applyTo(base)
+    r124.playedCounts shouldBe salsa.dsl.CountRange(1, 24)
+    r124.clipTimeAt(0.0) shouldBe base.binding.firstCountAt +- 1e-9
+    r124.clipTimeAt(23.0) shouldBe (base.binding.firstCountAt + 23 * base.binding.secondsPerCount) +- 1e-9
+    r124.clipTimeAt(24.0) shouldBe base.binding.firstCountAt +- 1e-9
+    CaptureSettings.barAt(base, r124.clipTimeAt(23.0)) shouldBe 3
+
+    // custom multi-bar range 5-20
+    val r520 = CaptureSettings(BodyModel.Gvhmr).withRange(5, 20).applyTo(base)
+    r520.playedCounts shouldBe salsa.dsl.CountRange(5, 20)
+    r520.countAt(0.0) shouldBe 5
+    r520.countAt(4.0) shouldBe 1
+    r520.countAt(15.0) shouldBe 4
+    r520.countAt(16.0) shouldBe 5
+    val pb = CapturePlayback.start(r520, time = 0.0, bpm = Some(138.0))
+    val ticks = CaptureBeatSchedule.ticksBetween(pb, 0.0, 16.0)
+    CaptureBeatSchedule.lockErrors(pb, ticks) shouldBe 0
+
+    // single-bar sub-range shifted onto bar 2 with once, mirrored, phase
     val s = CaptureSettings(BodyModel.Gvhmr).withRange(5, 8).onBar(2).withOnce(true).withMirrored(true).withPhase(0.5)
     val c = s.applyTo(base)
-    c shouldBe base.onBar(2).onCounts(5, 8).once.mirrored.phaseShifted(0.5)
+    c.playedCounts shouldBe salsa.dsl.CountRange(13, 16)
     c.countAt(0.0) shouldBe 5
     c.countAt(3.0) shouldBe 8
     c.isFinishedAt(3.5) shouldBe true
     c.clipTimeAt(0.0) shouldBe (1.161 + (8 + 4.5) * 0.3111) +- 1e-9
   }
 
-  test("applyTo ignores the base's own controls, keeps its calibration and clamps the bar to the clip") {
+  test("applyTo defaults to full clip, ignores the base's own controls, keeps calibration and clamps bar") {
     val dirty = base.onCounts(2, 3).once.mirrored.phaseShifted(1.0)
-    CaptureSettings(BodyModel.Gvhmr).applyTo(dirty) shouldBe base
-    CaptureSettings(BodyModel.Gvhmr).onBar(9).applyTo(base) shouldBe base.onBar(base.binding.barsInClip)
+    CaptureSettings(BodyModel.Gvhmr).applyTo(dirty) shouldBe base.onCounts(1, 32)
+    CaptureSettings(BodyModel.Gvhmr).onBar(1).applyTo(dirty) shouldBe base.onCounts(1, 8)
+    CaptureSettings(BodyModel.Gvhmr).onBar(9).applyTo(base) shouldBe base.onCounts(25, 32)
     CaptureSettings(BodyModel.Gvhmr).applyTo(base).binding.sourceBpm shouldBe 192.86 +- 0.01
+    // Crossbody Lead (4-bar clip) also defaults to full clip 1-32
+    val cbClip = MotionClip("cb", "mocap/cb.glb", durationSeconds = 11.4, fps = 29.97, source = CaptureSource.SmplxClothed)
+    val cbBase = BasicStep.figure(Position.Closed).capturedFrom(cbClip, firstCountAt = 1.0, secondsPerCount = 0.31)
+    CaptureSettings(BodyModel.SmplxClothedCapture, take = CaptureTake.CrossbodyLead).applyTo(cbBase).playedCounts shouldBe salsa.dsl.CountRange(1, 32)
   }
 
   test("barAt counts the bars of the uncontrolled capture") {
@@ -107,10 +191,17 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
 
   test("encodeParts writes only non-default keys and decodeParts restores them") {
     CaptureSettings.encodeParts(CaptureSettings.Default) shouldBe Nil
-    val s = CaptureSettings(BodyModel.Smplh, 5, 8, 2, once = true, mirrored = true, phase = 0.5)
+    val s = CaptureSettings(BodyModel.Smplh).withRange(1, 24).withOnce(true).withMirrored(true).withPhase(0.5)
     val kv = CaptureSettings.encodeParts(s).map(_.split("=", 2)).map(a => a(0) -> a(1)).toMap
     CaptureSettings.decodeParts(kv) shouldBe s
-    CaptureSettings.decodeParts(Map("cm" -> "bogus", "cf" -> "x", "ct" -> "99", "cp" -> "NaN")) shouldBe CaptureSettings.Default
+    // multi-bar custom range round-trip
+    val s2 = CaptureSettings(BodyModel.SmplxClothedCapture).withRange(5, 20)
+    val kv2 = CaptureSettings.encodeParts(s2).map(_.split("=", 2)).map(a => a(0) -> a(1)).toMap
+    CaptureSettings.decodeParts(kv2) shouldBe s2
+    // legacy cb key still decodes cleanly
+    CaptureSettings.decodeParts(Map("cm" -> "gvhmr", "cf" -> "5", "ct" -> "8", "cb" -> "2")) shouldBe CaptureSettings(BodyModel.Gvhmr).withRange(13, 16)
+    CaptureSettings.decodeParts(Map("cm" -> "gvhmr", "cb" -> "3")) shouldBe CaptureSettings(BodyModel.Gvhmr).withEightCountRange(3)
+    CaptureSettings.decodeParts(Map("cm" -> "bogus", "cf" -> "x", "ct" -> "y", "cp" -> "NaN")) shouldBe CaptureSettings.Default
   }
 
 class TransportCaptureSpec extends AnyFunSuite with Matchers:
@@ -162,7 +253,7 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
 
   test("capture settings survive a reload") {
     val s = PlaybackState.Default.copy(bpm = 138.0,
-      capture = CaptureSettings(BodyModel.Gvhmr, 5, 8, 2, once = true, mirrored = false, phase = 0.25))
+      capture = CaptureSettings(BodyModel.Gvhmr).withRange(5, 20).withOnce(true).withPhase(0.25))
     PlaybackState.decode(PlaybackState.encode(s)) shouldBe Some(s)
   }
 

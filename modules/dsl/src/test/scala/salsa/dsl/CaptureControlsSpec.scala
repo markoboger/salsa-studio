@@ -48,13 +48,36 @@ class CaptureControlsSpec extends AnyFunSuite with Matchers:
     front.countAt(5.0) shouldBe 2
   }
 
-  test("count ranges must lie inside the figure") {
-    an[IllegalArgumentException] should be thrownBy captured.onCounts(5, 9)
+  test("count ranges must lie inside the clip's total counts") {
+    captured.totalCounts shouldBe 16
+    an[IllegalArgumentException] should be thrownBy captured.onCounts(5, 17)
     an[IllegalArgumentException] should be thrownBy captured.onCounts(0, 4)
     an[IllegalArgumentException] should be thrownBy captured.onCounts(6, 5)
     CountRange(5, 8).length shouldBe 4
     CountRange(5, 8).contains(6) shouldBe true
     CountRange(5, 8).contains(4) shouldBe false
+  }
+
+  test("multi-bar count ranges play smoothly across bars while reporting 1..8 salsa counts") {
+    val full = captured.onCounts(1, 16)
+    full.playedCounts shouldBe CountRange(1, 16)
+    full.clipTimeAt(0.0) shouldBe 1.0 +- 1e-9
+    full.clipTimeAt(8.0) shouldBe 5.0 +- 1e-9
+    full.clipTimeAt(15.0) shouldBe 8.5 +- 1e-9
+    full.clipTimeAt(16.0) shouldBe 1.0 +- 1e-9
+    full.countAt(0.0) shouldBe 1
+    full.countAt(7.0) shouldBe 8
+    full.countAt(8.0) shouldBe 1
+    full.countAt(15.0) shouldBe 8
+    val span = captured.onCounts(5, 12)
+    span.playedCounts shouldBe CountRange(5, 12)
+    span.clipTimeAt(0.0) shouldBe 3.0 +- 1e-9
+    span.clipTimeAt(4.0) shouldBe 5.0 +- 1e-9
+    span.countAt(0.0) shouldBe 5
+    span.countAt(3.0) shouldBe 8
+    span.countAt(4.0) shouldBe 1
+    span.countAt(7.0) shouldBe 4
+    span.countAt(8.0) shouldBe 5
   }
 
   test("once plays the counts a single time and holds the last pose") {

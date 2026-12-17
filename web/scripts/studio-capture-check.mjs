@@ -97,20 +97,46 @@ for (const m of present) {
   const rig = await ev("JSON.stringify(window.salsaStudioCapture.rig())").then(JSON.parse);
   check(Object.keys(rig).length === 2 && Object.values(rig).every((r) => r.animatedBones >= m.minBound),
     label + ": " + Object.entries(rig).map(([d, r]) => d + " " + r.animatedBones + "/" + r.bones + " bones bound").join(", "));
-  // all counts, looped: positions 0..7 show counts 1..8, every count a new pose
+  // range selector: full-clip default + 8-count blocks (no 1-4 / 5-8)
+  const rangeOpts = await ev("JSON.stringify([...document.querySelectorAll('#capture-range option')].map(o => o.value))").then(JSON.parse);
+  const wantOpts = m.id === "standin" ? "1-16,1-8,9-16,custom" : "1-32,1-8,9-16,17-24,25-32,custom";
+  check(rangeOpts.join(",") === wantOpts && !rangeOpts.includes("1-4") && !rangeOpts.includes("5-8"),
+    label + ": range options " + rangeOpts.join(","));
+  if (m.id === present[0].id) {
+    check(c.range === "1-32" && c.from === 1 && c.to === 32 && c.playedFrom === 1 && c.playedTo === 32 && c.clipBar === 1,
+      label + ": default range is full clip (" + c.range + ", from=" + c.from + ", to=" + c.to + ", clipBar=" + c.clipBar + ")");
+    await seek(24.25);
+    const c4 = await cap();
+    check(c4.clipBar === 4 && c4.count === 1, label + ": full clip reaches bar 4 count 1 at position 24 (clipBar=" + c4.clipBar + ", count=" + c4.count + ")");
+    await setControl("capture-from", "1");
+    await setControl("capture-to", "24");
+    await seek(23.25);
+    const cCustom = await cap();
+    await seek(24.25);
+    const cWrap = await cap();
+    check(cCustom.range === "custom" && cCustom.from === 1 && cCustom.to === 24 && cCustom.playedFrom === 1 && cCustom.playedTo === 24 && cCustom.clipBar === 3 && cCustom.count === 8 && cWrap.clipBar === 1 && cWrap.count === 1,
+      label + ": custom From=1 To=24 loops over 1..24 (bar@23=" + cCustom.clipBar + ", wrap@24=bar " + cWrap.clipBar + " count " + cWrap.count + ")");
+    await setControl("capture-range", "17-24");
+    await seek(0.25);
+    const c3 = await cap();
+    check(c3.range === "17-24" && c3.bar === 3 && c3.from === 17 && c3.to === 24 && c3.clipBar === 3,
+      label + ": selecting 17-24 sets From=17 To=24 on bar 3 (" + c3.range + ")");
+  }
+  // all counts of bar 1, looped: positions 0..7 show counts 1..8, every count a new pose
   await setControl("capture-range", "1-8");
   const poses = [], counts = [];
   for (let p = 0; p < 8; p++) { poses.push(await seek(p)); counts.push((await cap()).count); }
   check(counts.join() === "1,2,3,4,5,6,7,8", label + ": counts 1-8 at positions 0-7 -> " + counts.join(","));
   check(poses.every((p, i) => i === 0 || !same(p, poses[i - 1])), label + ": animates on every count");
-  // onCounts(5, 8), onBar(2), once, phase 0.5
-  await setControl("capture-range", "5-8");
+  // from-to sub-range 5-8 shifted onto bar 2 (13-16), once, phase 0.5
+  await setControl("capture-from", "5");
+  await setControl("capture-to", "8");
   await setControl("capture-bar-select", "2");
   await setControl("capture-once", true);
   await setControl("capture-phase", "0.5");
   const p0 = await seek(0);
   let k = await cap();
-  check(k.from === 5 && k.to === 8 && k.bar === 2 && k.once && k.phase === 0.5 && k.count === 5, label + ": controls 5-8 bar 2 once phase 0.5 -> count " + k.count);
+  check(k.from === 13 && k.to === 16 && k.bar === 2 && k.range === "custom" && k.once && k.phase === 0.5 && k.count === 5, label + ": controls 13-16 (5-8 bar 2) once phase 0.5 -> count " + k.count);
   const p1 = await seek(1.5);
   k = await cap();
   check(k.count === 7 && k.clipBar === 2 && !k.finished, label + ": position 1.5 -> count " + k.count + " in clip bar " + k.clipBar);
@@ -141,7 +167,8 @@ for (const m of present) {
 if (present.length) {
   await setControl("capture-model", present[0].id);
   await waitModel(present[0].id);
-  await setControl("capture-range", "5-8");
+  await setControl("capture-from", "5");
+  await setControl("capture-to", "8");
   const words0 = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).length;
   await clickSel(".transport button.play");
   await sleep(3000);

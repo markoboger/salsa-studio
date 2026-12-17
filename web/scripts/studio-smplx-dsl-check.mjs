@@ -245,6 +245,16 @@ if (clothedOnDisk) {
   const rig = await json("window.salsaStudioCapture.rig()");
   check(["Leader", "Follower"].every((d) => rig[d] && rig[d].animatedBones >= 22), "clothed capture dancers animated: " + Object.entries(rig).map(([d, r]) => d + " " + r.animatedBones + "/" + r.bones + " bones").join(", "));
   check(/^Video 190$/.test(await ev("document.getElementById('capture-bpm-video').textContent")), "tempo button shows the take's tempo: " + (await ev("document.getElementById('capture-bpm-video').textContent")));
+  const cbRanges = await json("[...document.querySelectorAll('#capture-range option')].map(o => o.value)");
+  check(cbRanges.join(",") === "1-32,1-8,9-16,17-24,25-32,custom" && c.range === "1-32" && c.from === 1 && c.to === 32 && c.playedFrom === 1 && c.playedTo === 32 && c.clipBar === 1,
+    "Crossbody Lead full-clip default (" + cbRanges.join(",") + "): " + c.range + " (from=" + c.from + ", to=" + c.to + ", clipBar=" + c.clipBar + ")");
+  await setControl("#capture-from", "1");
+  await setControl("#capture-to", "24");
+  await ev("salsaStudioCapture.seek(23)"); await frame(2);
+  const cbCustom = await json("salsaStudioCapture.status()");
+  check(cbCustom.range === "custom" && cbCustom.from === 1 && cbCustom.to === 24 && cbCustom.playedFrom === 1 && cbCustom.playedTo === 24 && cbCustom.clipBar === 3 && cbCustom.count === 8,
+    "Crossbody Lead custom From=1 To=24 applies (range=" + cbCustom.range + ", played=" + cbCustom.playedFrom + "-" + cbCustom.playedTo + ", clipBar@23=" + cbCustom.clipBar + ")");
+  await setControl("#capture-range", "1-32");
   // frames on the count grid, up to bar 4 (beyond the Basic Step's 340 frames)
   const poses = [];
   for (const [bar, p] of [[1, 0], [1, 4.5], [4, 0], [4, 7.5]]) {

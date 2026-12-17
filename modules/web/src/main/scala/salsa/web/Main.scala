@@ -856,6 +856,26 @@ final class App:
     f"Video ${CapturedFigures.basicStepGvhmrCapture.binding.sourceBpm}%.0f")
   private val captureInfo  = el[html.Span]("span", "capture-info")
   private val captureOnly  = scala.collection.mutable.ArrayBuffer.empty[html.Element]
+  private var shownRangeBars: Int = 0
+
+  private def activeBaseCapture: CapturedFigure =
+    capture.model.source.map(src => CapturedFigures.forTake(src, capture.take.id)).getOrElse(CapturedFigures.basicStepGvhmrCapture)
+
+  private def activeClipBars: Int = math.max(1, activeBaseCapture.binding.barsInClip)
+
+  private def syncBarAndRangeOptions(bars: Int): Unit =
+    val total = CaptureSettings.totalCounts(bars)
+    if bars != shownRangeBars then
+      shownRangeBars = bars
+      fromIn.min = "1"; fromIn.max = total.toString
+      toIn.min = "1"; toIn.max = total.toString
+      rangeSel.innerHTML = ""
+      (CaptureSettings.rangePresets(bars).map(_._1) :+ "custom").foreach { r =>
+        val o = el[html.Option]("option", text = if r == "custom" then "from-to" else r.replace("-", "\u2013")); o.value = r
+        rangeSel.appendChild(o)
+      }
+      barSel.innerHTML = ""
+      (1 to bars).foreach { b => val o = el[html.Option]("option", text = b.toString); o.value = b.toString; barSel.appendChild(o) }
 
   private def labelled(caption: String, e: html.Element): html.Element =
     val l = el[html.Label]("label", "capture-field")
@@ -870,16 +890,11 @@ final class App:
       val o = el[html.Option]("option", text = m.label); o.value = m.id; modelSel.appendChild(o)
     }
     modelSel.id = "capture-model"
-    (CaptureSettings.RangePresets.map(_._1) :+ "custom").foreach { r =>
-      val o = el[html.Option]("option", text = if r == "custom" then "from-to" else r.replace("-", "\u2013")); o.value = r
-      rangeSel.appendChild(o)
-    }
     rangeSel.id = "capture-range"
     for (i, id) <- List(fromIn -> "capture-from", toIn -> "capture-to") do
       i.id = id; i.setAttribute("type", "number"); i.min = "1"; i.max = "8"; i.step = "1"
-    val bars = math.max(1, CapturedFigures.basicStepGvhmrCapture.binding.barsInClip)
-    (1 to bars).foreach { b => val o = el[html.Option]("option", text = b.toString); o.value = b.toString; barSel.appendChild(o) }
     barSel.id = "capture-bar-select"
+    syncBarAndRangeOptions(activeClipBars)
     onceBox.id = "capture-once"; onceBox.setAttribute("type", "checkbox")
     mirrorBox.id = "capture-mirror"; mirrorBox.setAttribute("type", "checkbox")
     videoWallBox.id = "capture-video-wall"; videoWallBox.setAttribute("type", "checkbox")
@@ -901,9 +916,34 @@ final class App:
     captureInfo.id = "capture-info"
     modelSel.onchange = _ => BodyModel.parse(modelSel.value).foreach(m => setCapture(capture.withModel(m)))
     rangeSel.onchange = _ =>
-      CaptureSettings.RangePresets.find(_._1 == rangeSel.value).foreach((_, f, t) => setCapture(capture.withRange(f, t)))
-    fromIn.onchange = _ => fromIn.value.toIntOption.foreach(f => setCapture(capture.withRange(f, math.max(f, capture.to))))
-    toIn.onchange = _ => toIn.value.toIntOption.foreach(t => setCapture(capture.withRange(math.min(capture.from, t), t)))
+      val bars = activeClipBars
+      val total = CaptureSettings.totalCounts(bars)
+      CaptureSettings.parseRangePreset(rangeSel.value, bars).foreach { (f, t) =>
+        if f == 1 && t == total then setCapture(capture.withFullClip)
+        else setCapture(capture.withRange(f, t))
+      }
+    def applyFrom(): Unit =
+      val bars = activeClipBars
+      val total = CaptureSettings.totalCounts(bars)
+      fromIn.value.toIntOption.foreach { raw =>
+        val f = math.max(1, math.min(raw, total))
+        val t = math.max(f, capture.effectiveTo(bars))
+        setCapture(capture.withRange(f, t))
+        syncCaptureBar()
+      }
+    def applyTo(): Unit =
+      val bars = activeClipBars
+      val total = CaptureSettings.totalCounts(bars)
+      toIn.value.toIntOption.foreach { raw =>
+        val t = math.max(1, math.min(raw, total))
+        val f = math.min(capture.effectiveFrom(bars), t)
+        setCapture(capture.withRange(f, t))
+        syncCaptureBar()
+      }
+    fromIn.onchange = _ => applyFrom()
+    toIn.onchange = _ => applyTo()
+    fromIn.onkeydown = e => if e.key == "Enter" then applyFrom()
+    toIn.onkeydown = e => if e.key == "Enter" then applyTo()
     barSel.onchange = _ => barSel.value.toIntOption.foreach(b => setCapture(capture.onBar(b)))
     onceBox.onchange = _ => setCapture(capture.withOnce(onceBox.checked))
     mirrorBox.onchange = _ => setCapture(capture.withMirrored(mirrorBox.checked))
@@ -950,11 +990,14 @@ final class App:
 
   /** The capture bar shows the current settings; the capture-only controls are disabled with the mannequins. */
   private def syncCaptureBar(): Unit =
+    val bars = activeClipBars
+    syncBarAndRangeOptions(bars)
+    val (effFrom, effTo) = capture.effectiveRange(bars)
     modelSel.value = capture.model.id
-    rangeSel.value = CaptureSettings.rangeLabel(capture)
-    fromIn.value = capture.from.toString
-    toIn.value = capture.to.toString
-    barSel.value = capture.bar.toString
+    rangeSel.value = CaptureSettings.rangeLabel(capture, bars)
+    fromIn.value = effFrom.toString
+    toIn.value = effTo.toString
+    barSel.value = capture.effectiveBar(bars).toString
     onceBox.checked = capture.once
     mirrorBox.checked = capture.mirrored
     videoWallBox.checked = capture.videoWall
@@ -1004,7 +1047,7 @@ final class App:
     val count = c.countAt(beat)
     countView.textContent = count.toString
     countView.className = if count == 1 || count == 5 then "count accent" else "count"
-    val bar = CaptureSettings.barAt(CapturedFigures.forSource(c.clip.source), captureClipTime)
+    val bar = CaptureSettings.barAt(activeBaseCapture, captureClipTime)
     val takeLabel = if capture.take == CaptureTake.CrossbodyLead then " · " + CapturedFigures.CrossbodyLeadName else ""
     val text = s"${capture.model.label}${takeLabel} · ${captureStage.state} · bar ${bar} · count ${count}" +
       (if c.isFinishedAt(beat) then " · end" else "")
@@ -1113,11 +1156,16 @@ final class App:
     val st = captureStage.status
     st.model = capture.model.id
     st.take = capture.take.id
-    captured.foreach { c => st.clipFrames = c.clip.frames; st.clipDuration = c.clip.durationSeconds; st.firstCountAt = c.binding.firstCountAt; st.secondsPerCount = c.binding.secondsPerCount }
+    val base = activeBaseCapture
+    val bars = activeClipBars
+    captured.foreach { c => st.clipFrames = c.clip.frames; st.clipDuration = c.clip.durationSeconds; st.firstCountAt = base.binding.firstCountAt; st.secondsPerCount = c.binding.secondsPerCount }
+    val (effFrom, effTo) = capture.effectiveRange(bars)
     st.active = capture.active
-    st.from = capture.from
-    st.to = capture.to
-    st.bar = capture.bar
+    st.from = effFrom
+    st.to = effTo
+    st.totalCounts = CaptureSettings.totalCounts(bars)
+    st.bar = capture.effectiveBar(bars)
+    st.range = CaptureSettings.rangeLabel(capture, bars)
     st.once = capture.once
     st.mirroredSetting = capture.mirrored
     st.phase = capture.phase
@@ -1128,7 +1176,7 @@ final class App:
       st.position = b
       st.count = c.countAt(b)
       st.finished = c.isFinishedAt(b)
-      st.clipBar = CaptureSettings.barAt(CapturedFigures.forSource(c.clip.source), t)
+      st.clipBar = CaptureSettings.barAt(base, t)
       st.frame = c.clip.frameAt(t)
       st.sourceBpm = c.binding.sourceBpm
       st.playedFrom = c.playedCounts.first

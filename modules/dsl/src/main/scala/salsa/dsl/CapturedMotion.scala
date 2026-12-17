@@ -110,8 +110,11 @@ final case class CapturedFigure(figure: Figure, binding: CaptureBinding, control
     binding.counts == figure.counts,
     s"binding of ${binding.counts} counts does not match '${figure.name}' (${figure.counts} counts)"
   )
+  /** Total whole counts covered by the clip from count 1 on (barsInClip * figure.counts, at least figure.counts). */
+  def totalCounts: Int = math.max(figure.counts, binding.barsInClip * figure.counts)
+
   controls.countRange.foreach(r =>
-    require(r.last <= figure.counts, s"counts ${r.first}-${r.last} are outside '${figure.name}' (${figure.counts} counts)")
+    require(r.last <= totalCounts, s"counts ${r.first}-${r.last} are outside '${figure.name}' (${totalCounts} clip counts)")
   )
   def name: String     = s"${figure.name} (captured: ${binding.clip.name})"
   def counts: Int      = figure.counts
@@ -130,10 +133,11 @@ final case class CapturedFigure(figure: Figure, binding: CaptureBinding, control
   def clipTimeAt(position: Double): Double =
     binding.firstCountAt + (playedCounts.first - 1 + rangePositionAt(position)) * binding.secondsPerCount
 
-  /** The 1-based count of the figure being danced at a playback position. */
+  /** The 1-based count (1..figure.counts) of the figure being danced at a playback position. */
   def countAt(position: Double): Int =
-    val r = playedCounts
-    math.min(r.last, r.first + math.floor(rangePositionAt(position) + 1e-9).toInt)
+    val r   = playedCounts
+    val abs = math.min(r.last, r.first + math.floor(rangePositionAt(position) + 1e-9).toInt)
+    ((abs - 1) % counts) + 1
 
   /** Whether a playback that does not loop has reached the end of its range. */
   def isFinishedAt(position: Double): Boolean = !controls.loop && position + controls.phaseOffset >= playedCounts.length

@@ -1,0 +1,98 @@
+{
+  "name": "GVHMR salsa basic on AMASS SMPL-H Neutral",
+  "asset": "salsa_basic_gvhmr_smplh.glb",
+  "model": "/Volumes/ORICO/rgb-mocap-prototype/models/body_models/smplh/neutral/model.npz",
+  "vertices": 6890,
+  "triangles": 13776,
+  "joints": 52,
+  "frames": 340,
+  "fps": 29.97002997002997,
+  "durationSeconds": 11.3113,
+  "countOneSeconds": 1.161,
+  "secondsPerCount": 0.3111,
+  "coordinateSystem": "glTF: Y up, metres, video camera looks along -Z, floor at y = 0, couple centred at x = z = 0 (as salsa_basic_gvhmr_capture.glb)",
+  "floorShiftMetres": -0.0663,
+  "dancers": [
+    {
+      "role": "Leader",
+      "person": "person_0002",
+      "animation": "LeaderCapture",
+      "joints": 52,
+      "betas": [
+        1.1295,
+        2.188,
+        0.32,
+        -1.631,
+        0.2689,
+        -0.9394,
+        -1.8396,
+        0.2842,
+        0.7284,
+        0.1595,
+        -0.3043,
+        -1.6078,
+        -2.1434,
+        0.3085,
+        0.9499,
+        -0.4415
+      ],
+      "smplhBetaFitMaxErrorMetres": 0.0704,
+      "maxFkJointErrorMetres": 0.0815,
+      "maxSkinWeightDroppedByTop4": 0.0064,
+      "soleHeightMetres": {
+        "min": 0.033,
+        "median": 0.053,
+        "max": 0.069
+      },
+      "pelvisStart": [
+        -0.1525,
+        1.0987,
+        0.2695
+      ]
+    },
+    {
+      "role": "Follower",
+      "person": "person_0001",
+      "animation": "FollowerCapture",
+      "joints": 52,
+      "betas": [
+        0.3478,
+        1.7889,
+        -0.059,
+        -1.3071,
+        0.4473,
+        -1.3921,
+        -1.7788,
+        0.1696,
+        0.3059,
+        0.2698,
+        -0.4593,
+        -1.3238,
+        -2.0284,
+        0.4375,
+        0.844,
+        -0.326
+      ],
+      "smplhBetaFitMaxErrorMetres": 0.0717,
+      "maxFkJointErrorMetres": 0.0811,
+      "maxSkinWeightDroppedByTop4": 0.0064,
+      "soleHeightMetres": {
+        "min": 0.012,
+        "median": 0.032,
+        "max": 0.053
+      },
+      "pelvisStart": [
+        0.2075,
+        1.0256,
+        -0.0813
+      ]
+    }
+  ],
+  "partnerDistanceMetres": {
+    "start": 0.503,
+    "median": 0.372,
+    "min": 0.246,
+    "max": 0.607
+  },
+  "notes": "Linear blend skinning without pose correctives; top-4 weights; fingers in the SMPL-X mean hand pose (no finger tracking)."
+}

@@ -25,7 +25,8 @@ class SpikeSettingsControlsSpec extends AnyFunSuite with Matchers:
   test("from/to slice the counts; invalid ranges are ignored") {
     viewer("?from=5&to=8").captured shouldBe real.onCounts(5, 8)
     viewer("?to=4").captured shouldBe real.onCounts(1, 4)
-    viewer("?from=6&to=12").captured shouldBe real
+    viewer("?from=6&to=12").captured shouldBe real.onCounts(6, 12)
+    viewer("?from=6&to=99").captured shouldBe real
     viewer("?from=x").captured shouldBe real.onCounts(1, 8)
   }
 

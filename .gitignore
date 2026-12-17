@@ -27,4 +27,20 @@ screenshots/
 
 # motion capture spike: build output and captured test assets (web/public/mocap)
 web/dist-mocap/
-web/public/mocap/
+# ignore web/public/mocap/ by default, except the tracked real viewer/test assets below
+web/public/mocap/*
+!web/public/mocap/salsa_basic_capture.glb
+!web/public/mocap/salsa_basic_gvhmr_audio.m4a
+!web/public/mocap/salsa_basic_gvhmr_capture.glb
+!web/public/mocap/salsa_basic_gvhmr_capture.meta.json
+!web/public/mocap/salsa_basic_gvhmr_smplh.glb
+!web/public/mocap/salsa_basic_gvhmr_smplh.meta.json
+!web/public/mocap/salsa_basic_gvhmr_smplx.glb
+!web/public/mocap/salsa_basic_gvhmr_smplx.meta.json
+!web/public/mocap/salsa_basic_gvhmr_smplx_clothed.glb
+!web/public/mocap/salsa_basic_gvhmr_video.mp4
+!web/public/mocap/salsa_crossbody_lead_gvhmr_audio.m4a
+!web/public/mocap/salsa_crossbody_lead_gvhmr_smplx.glb
+!web/public/mocap/salsa_crossbody_lead_gvhmr_smplx.meta.json
+!web/public/mocap/salsa_crossbody_lead_gvhmr_smplx_clothed.glb
+!web/public/mocap/salsa_crossbody_lead_gvhmr_video.mp4
