@@ -60,3 +60,11 @@ button.beat.active { background: #f5c542; color: #1d2230; font-weight: 600; }
 .panel.topbar button.camera-radio::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #4a5370; }
 .panel.topbar button.camera-radio.on { background: #34405c; border-color: #f5c542; color: #fff; }
 .panel.topbar button.camera-radio.on::before { background: #f5c542; box-shadow: 0 0 4px #f5c542; }
+
+/* capture bar: body model (Mannequin or a motion-capture GLB) and the capture controls, above the transport bar */
+.capture-bar { position: fixed; left: 12px; right: 12px; bottom: 64px; background: rgba(20, 24, 36, 0.82); padding: 6px 12px; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: flex-end; font-size: 12px; }
+.capture-bar .capture-field { display: flex; flex-direction: column; gap: 2px; }
+.capture-bar .capture-field .caption { font-size: 10px; line-height: 12px; letter-spacing: 0.04em; color: #9aa4c4; white-space: nowrap; padding-left: 2px; }
+.capture-bar input[type="number"] { width: 3.6em; }
+.capture-bar :disabled { opacity: 0.45; cursor: not-allowed; }
+.capture-bar .capture-info { margin-left: auto; color: #9aa4c4; font-variant-numeric: tabular-nums; }

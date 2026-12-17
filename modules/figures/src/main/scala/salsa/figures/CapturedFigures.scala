@@ -4,9 +4,10 @@ import salsa.dsl.*
 
 /** Spike: figures danced by bodies captured from video (motion capture), bound to DSL figures.
   *
-  * The basic step clip comes from the Library of Dance "Salsa - Basic" video (Nick and Melissa Enge,
-  * https://www.libraryofdance.org/dances/salsa/bas/). The GLB is a local test asset and is not committed
-  * (web/public/mocap is ignored). Count 1 and the dancers' tempo were estimated from the foot motion and can be tuned here.
+  * Both clips come from the Library of Dance "Salsa - Basic" video (Nick and Melissa Enge,
+  * https://www.libraryofdance.org/dances/salsa/bas/): a MediaPipe stand-in and the real RGB MoCap GVHMR reconstruction.
+  * The GLBs are local test assets and are not committed (web/public/mocap is ignored). Count 1 and the dancers' tempo
+  * of the GVHMR clip were measured from the dancers' foot motion (see gvhmrFirstCountAt); the stand-in keeps its first guess.
   */
 object CapturedFigures:
 
@@ -16,10 +17,142 @@ object CapturedFigures:
     durationSeconds = 11.29
   )
 
+  /** Frame rate of the video (NTSC 29.97 fps); GVHMR keeps every video frame. */
+  val videoFps: Double = 30000.0 / 1001.0
+
+  /** Frames of the GVHMR take 000000000_000000340 (projects/basic in RGB MoCap). */
+  val gvhmrFrames: Int = 340
+
+  /** The real GVHMR capture of both dancers (tools/mocap/build_gvhmr_capture.py): leader = person_0002 (Nick),
+    * follower = person_0001 (Melissa), 52-bone rigs in the shared world of the video camera.
+    */
+  val basicStepGvhmrClip: MotionClip = MotionClip(
+    name = "GVHMR: Library of Dance Salsa - Basic",
+    asset = "mocap/salsa_basic_gvhmr_capture.glb",
+    durationSeconds = (gvhmrFrames - 1) / videoFps,
+    fps = videoFps,
+    source = CaptureSource.Gvhmr
+  )
+
   /** The DSL's BasicStep, shown with the captured dancers: count 1 at 1.2 s, about 138 bpm in the video. */
   val basicStepCapture: CapturedFigure =
     Figures.basicStep.capturedFrom(basicStepClip, firstCountAt = 1.2, secondsPerCount = 0.434)
 
-  val all: List[CapturedFigure] = List(basicStepCapture)
+  /** Beat calibration of the GVHMR capture, measured from the leader's foot landings (tools/mocap/calibrate_gvhmr_beat.py):
+    * the break steps (forward on 1, back on 5) of four bars give count 1 at 1.161 s and 0.3111 s per count (192.8 bpm;
+    * break-step residual 36 ms RMS, the pelvis cycle of both dancers agrees: 0.310 / 0.308 s per count). The stand-in's
+    * 1.2 s / 0.434 s (138 bpm) was a guess that is about 1.4 times too slow for this video.
+    */
+  val gvhmrFirstCountAt: Double    = 1.161
+  val gvhmrSecondsPerCount: Double = 0.3111
+
+  /** The DSL's BasicStep on the real GVHMR capture, with the measured beat. */
+  val basicStepGvhmrCapture: CapturedFigure =
+    Figures.basicStep.capturedFrom(basicStepGvhmrClip, firstCountAt = gvhmrFirstCountAt, secondsPerCount = gvhmrSecondsPerCount)
+
+  /** The GVHMR motion on the SMPL-X Neutral body model (skinned mesh, built by the RGB MoCap body-model export; the GLB
+    * is a local asset in web/public/mocap). Same video frames, so the GVHMR beat calibration applies unchanged.
+    */
+  val basicStepSmplxClip: MotionClip = basicStepGvhmrClip.copy(
+    name = "GVHMR on SMPL-X Neutral: Library of Dance Salsa - Basic",
+    asset = "mocap/salsa_basic_gvhmr_smplx.glb",
+    source = CaptureSource.Smplx
+  )
+
+  /** The GVHMR motion on the AMASS SMPL-H Neutral body model; same frames and beat calibration as the GVHMR rig. */
+  val basicStepSmplhClip: MotionClip = basicStepGvhmrClip.copy(
+    name = "GVHMR on AMASS SMPL-H Neutral: Library of Dance Salsa - Basic",
+    asset = "mocap/salsa_basic_gvhmr_smplh.glb",
+    source = CaptureSource.Smplh
+  )
+
+  /** The DSL's BasicStep on the SMPL-X Neutral body, with the measured GVHMR beat. */
+  val basicStepSmplxCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepSmplxClip)
+
+  /** The DSL's BasicStep on the AMASS SMPL-H Neutral body, with the measured GVHMR beat. */
+  val basicStepSmplhCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepSmplhClip)
+
+  /** The tempo the spike viewer starts at (Marko's practice baseline); the video's own tempo is the binding's sourceBpm. */
+  val viewerDefaultBpm: Double = 138.0
+
+  val all: List[CapturedFigure] = List(basicStepCapture, basicStepGvhmrCapture, basicStepSmplxCapture, basicStepSmplhCapture)
+
+  /** The order the spike viewer offers them in: it opens the real GVHMR capture. */
+  val viewerOrder: List[CapturedFigure] =
+    List(basicStepGvhmrCapture, basicStepCapture, basicStepSmplxCapture, basicStepSmplhCapture)
 
   def byName(name: String): Option[CapturedFigure] = all.find(c => c.name == name || c.figure.name == name)
+
+  def bySource(source: CaptureSource): List[CapturedFigure] = all.filter(_.clip.source == source)
+
+  /** The BasicStep capture of a source (every source has exactly one), as the model switchers offer them. */
+  def forSource(source: CaptureSource): CapturedFigure = source match
+    case CaptureSource.StandIn      => basicStepCapture
+    case CaptureSource.Gvhmr        => basicStepGvhmrCapture
+    case CaptureSource.Smplx        => basicStepSmplxCapture
+    case CaptureSource.Smplh        => basicStepSmplhCapture
+    case CaptureSource.SmplxClothed => basicStepSmplxClothedCapture
+
+  /** The GVHMR Basic Step on the clothed SMPL-X Neutral bodies (salsa_basic_gvhmr_smplx_clothed.glb carries the same
+    * LeaderCapture / FollowerCapture animations as the plain SMPL-X GLB), same frames and beat calibration.
+    */
+  val basicStepSmplxClothedClip: MotionClip = basicStepGvhmrClip.copy(
+    name = "GVHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Basic",
+    asset = "mocap/salsa_basic_gvhmr_smplx_clothed.glb",
+    source = CaptureSource.SmplxClothed
+  )
+  val basicStepSmplxClothedCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepSmplxClothedClip)
+
+  // ---------- Crossbody Lead (projects/crossbody_lead, source video 1HgVXEJC2Ps.mp4) ----------
+
+  /** The figure's name in the viewer (the Figure menu, activeFigure). */
+  val CrossbodyLeadName: String = "Crossbody Lead"
+
+  /** Frames of the GVHMR take 000000000_000000379 (projects/crossbody_lead), one per video frame at 29.97 fps. */
+  val crossbodyLeadFrames: Int = 379
+
+  /** Beat calibration of the Crossbody Lead take (tools/mocap/calibrate_audio_beat.py,
+    * salsa-gvhmr-work/salsa_crossbody_lead_gvhmr_beat.json). The Basic Step's foot-landing fit does not apply (the
+    * crossbody's footwork and the couple's half turn per bar break its "a landing every 2 counts" model: residual
+    * 236 ms), so the tempo and the beat grid come from the take's music: a spectral-flux onset comb over the source
+    * audio gives 190.35 bpm (0.3152 s per count) with beats at 0.128 + n x 0.3152 s. Count 1 is the beat on which the
+    * leader's left foot steps forward in his own facing: beats 3, 11, 19, 27 and 35 (one bar = 8 beats apart, the
+    * leader's facing flipping by about 180 degrees each bar), i.e. count 1 at 1.074 s (5 of the 6 forward left steps vote for it); 4 whole bars fit the clip.
+    */
+  val crossbodyLeadFirstCountAt: Double    = 1.074
+  val crossbodyLeadSecondsPerCount: Double = 0.3152
+
+  /** The Crossbody Lead GVHMR motion on the SMPL-X Neutral body. */
+  val crossbodyLeadSmplxClip: MotionClip = MotionClip(
+    name = "GVHMR on SMPL-X Neutral: Library of Dance Salsa - Crossbody Lead",
+    asset = "mocap/salsa_crossbody_lead_gvhmr_smplx.glb",
+    durationSeconds = (crossbodyLeadFrames - 1) / videoFps,
+    fps = videoFps,
+    source = CaptureSource.Smplx
+  )
+
+  /** The Crossbody Lead on the clothed SMPL-X Neutral bodies (hanging skirt, redesigned shoes). */
+  val crossbodyLeadSmplxClothedClip: MotionClip = crossbodyLeadSmplxClip.copy(
+    name = "GVHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Crossbody Lead",
+    asset = "mocap/salsa_crossbody_lead_gvhmr_smplx_clothed.glb",
+    source = CaptureSource.SmplxClothed
+  )
+
+  /** The Crossbody Lead captures. The DSL has no Crossbody Lead figure yet, so the 8-count BasicStep figure carries
+    * the count grid (CapturedFigure needs a figure of the binding's counts); the viewer names it CrossbodyLeadName.
+    */
+  val crossbodyLeadSmplxCapture: CapturedFigure =
+    Figures.basicStep.capturedFrom(crossbodyLeadSmplxClip, firstCountAt = crossbodyLeadFirstCountAt,
+      secondsPerCount = crossbodyLeadSecondsPerCount)
+  val crossbodyLeadSmplxClothedCapture: CapturedFigure = crossbodyLeadSmplxCapture.withClip(crossbodyLeadSmplxClothedClip)
+
+  /** The sources the Crossbody Lead take exists for. */
+  val crossbodyLeadSources: Set[CaptureSource] = Set(CaptureSource.Smplx, CaptureSource.SmplxClothed)
+
+  /** The capture of a take ("basic" or "crossbody-lead") on a source; a take the source lacks falls back to its
+    * Basic Step.
+    */
+  def forTake(source: CaptureSource, take: String): CapturedFigure = (source, take) match
+    case (CaptureSource.Smplx, "crossbody-lead")        => crossbodyLeadSmplxCapture
+    case (CaptureSource.SmplxClothed, "crossbody-lead") => crossbodyLeadSmplxClothedCapture
+    case _                                              => forSource(source)

@@ -1,7 +1,8 @@
 package salsa.web
 
 import org.scalajs.dom
-import salsa.engine.BeatClock
+import salsa.dsl.CapturedFigure
+import salsa.engine.{BeatClock, CaptureAudioCursor, CaptureBeatSchedule, CapturePlayback}
 import salsa.engine.music.*
 import scala.collection.mutable
 import scala.scalajs.js
@@ -75,6 +76,12 @@ final class SampleVoiceSource(base: String = "samples/") extends VoiceSource:
 final class CountVoicePlayer(audio: ClickPlayer, source: VoiceSource = SampleVoiceSource()):
   private var voice: CountVoice   = CountVoice.Default
   private var cursor: VoiceCursor = VoiceCursor()
+  /** Capture mode: the words follow the captured figure's count clock (range, bar, once, phase). */
+  private var captureCursor: CaptureAudioCursor = CaptureAudioCursor()
+  private var lastCapture: Option[CapturedFigure] = None
+  private var captureLock = 0
+  /** Capture words whose count differed from the count shown at their time (0: locked). */
+  def captureLockErrors: Int = captureLock
   /** Number of the current Play (restart increments it), so a new Play never inherits the previous run's schedule. */
   private var runId: Long = 0
   private var gainNode: Option[dom.GainNode] = None
@@ -94,17 +101,33 @@ final class CountVoicePlayer(audio: ClickPlayer, source: VoiceSource = SampleVoi
     if masterChanged then gainNode.foreach(g => softRamp(g.gain, audio.now, v.masterGain))
     listeners.foreach(_(v))
 
-  def pump(clock: Option[BeatClock]): Unit =
+  def pump(clock: Option[BeatClock], capture: Option[CapturedFigure] = None): Unit =
     if audio.started then
       val c   = audio.context
       val g   = gainNode.getOrElse(build(c))
       val now = c.currentTime
-      val wasRunning = cursor.running
+      if capture != lastCapture then
+        // another capture or the switch to or from capture mode: words still to come are dropped, both cursors start over
+        cancelPending(now)
+        cursor = VoiceCursor(None, runId)
+        captureCursor = CaptureAudioCursor()
+        lastCapture = capture
+      val wasRunning = if capture.isDefined then captureCursor.running else cursor.running
       // a tempo change (the clock was re-anchored): words that have not started yet are scheduled again on the new clock
-      if cursor.running && clock.exists(cl => lastClock.exists(_ != cl)) then retime(now)
+      if wasRunning && clock.exists(cl => lastClock.exists(_ != cl)) then retime(now)
       lastClock = clock
-      val (next, events) = cursor.pump(clock, now, voice, playRun = runId)
-      cursor = next
+      val events: Vector[VoiceEvent] = capture match
+        case None =>
+          val (next, ev) = cursor.pump(clock, now, voice, playRun = runId)
+          cursor = next
+          ev
+        case Some(captured) =>
+          val playback = clock.map(CapturePlayback(captured, _))
+          val (next, ticks) = captureCursor.pump(playback, now)
+          captureCursor = next
+          val words = CaptureBeatSchedule.voice(ticks, voice.language).filter(e => voice.speaks(e.count))
+          playback.foreach(p => captureLock += words.count(w => p.countAt(w.time + 1e-6) != w.count))
+          words
       if clock.isEmpty && wasRunning then
         val end = now + Fade.Seconds
         sources.foreach { (stop, _, _) => try stop(end) catch case _: Throwable => () }
@@ -114,16 +137,22 @@ final class CountVoicePlayer(audio: ClickPlayer, source: VoiceSource = SampleVoi
           sources += ((stop, end, Retime.Scheduled(e.beat.toDouble, started)))
         }
         scheduled += js.Dictionary("count" -> e.count, "language" -> e.language.code, "beat" -> e.beat.toDouble, "time" -> e.time,
-          "clickTime" -> clock.fold(Double.NaN)(_.timeOf(e.beat.toDouble)))
+          "clickTime" -> clock.fold(Double.NaN)(_.timeOf(e.beat.toDouble)), "capture" -> capture.isDefined)
         if scheduled.size > 200 then scheduled.remove(0)
       }
       if sources.nonEmpty then sources.filterInPlace(_._2 > now)
 
   private def retime(now: Double): Unit =
+    val cancelled = cancelPending(now)
+    if lastCapture.isDefined then
+      captureCursor = CaptureAudioCursor(Retime.resumeFrom(captureCursor.scheduledUntil, cancelled))
+    else cursor = cursor.resume(Retime.resumeFrom(cursor.scheduledUntil, cancelled))
+
+  private def cancelPending(now: Double): Vector[Retime.Scheduled] =
     val cancelled = sources.filter(_._3.start > now)
     cancelled.foreach { (stop, _, _) => try stop(0) catch case _: Throwable => () }
     sources.filterInPlace(_._3.start <= now)
-    cursor = cursor.resume(Retime.resumeFrom(cursor.scheduledUntil, cancelled.map(_._3)))
+    cancelled.map(_._3).toVector
 
   /** A new Play: forget the previous run completely. Words still scheduled from it are stopped (soft fade), the cursor
     * starts over, so the first word is the clock's start beat's count, on the same beat time as the click and the band.
@@ -136,6 +165,7 @@ final class CountVoicePlayer(audio: ClickPlayer, source: VoiceSource = SampleVoi
     sources.foreach { (stop, _, _) => try stop(end) catch case _: Throwable => () }
     sources.clear()
     cursor = VoiceCursor(None, runId)
+    captureCursor = CaptureAudioCursor()
 
   def masterGain: Option[Double] = SilentOutput.stageGain(gainNode.map(_.gain.value))
 

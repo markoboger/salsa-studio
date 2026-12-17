@@ -41,6 +41,10 @@ class Object3D() extends js.Object:
   var visible: Boolean        = js.native
   var receiveShadow: Boolean  = js.native
   def add(objects: Object3D*): this.type = js.native
+  def remove(objects: Object3D*): this.type = js.native
+  /** The first descendant (or this object) with that name, undefined when there is none. */
+  def getObjectByName(name: String): js.UndefOr[Object3D] = js.native
+  def traverse(callback: js.Function1[Object3D, Unit]): Unit = js.native
 
 @js.native
 @JSImport("three", "Group")
@@ -113,6 +117,17 @@ class Material() extends js.Object
 class MeshStandardMaterial(parameters: js.Object) extends Material
 
 @js.native
+@JSImport("three", "MeshBasicMaterial")
+class MeshBasicMaterial(parameters: js.Object) extends Material
+
+/** A texture whose image is an HTML video element (refreshed when the video presents a new frame). */
+@js.native
+@JSImport("three", "VideoTexture")
+class VideoTexture(video: dom.html.Video) extends js.Object:
+  var colorSpace: String = js.native
+  def dispose(): Unit    = js.native
+
+@js.native
 @JSImport("three", "Mesh")
 class Mesh(geometry: BufferGeometry, material: Material) extends Object3D
 
@@ -143,3 +158,38 @@ class OrbitControls(camera: PerspectiveCamera, element: dom.HTMLElement) extends
   val target: Vector3          = js.native
   var enableDamping: Boolean   = js.native
   def update(): Boolean        = js.native
+
+// ---- motion capture (GLB clips), as in the mocap spike's ThreeMocap ----
+
+/** An animation of a GLB (one per captured dancer). */
+@js.native
+trait AnimationClip extends js.Object:
+  val name: String = js.native
+  val duration: Double = js.native
+
+@js.native
+trait AnimationAction extends js.Object:
+  def play(): AnimationAction = js.native
+
+/** Plays clips on the objects below root; the studio sets its time directly from the unified count clock (setTime). */
+@js.native
+@JSImport("three", "AnimationMixer")
+class AnimationMixer(root: Object3D) extends js.Object:
+  def clipAction(clip: AnimationClip): AnimationAction = js.native
+  def setTime(seconds: Double): AnimationMixer = js.native
+
+/** A loaded glTF asset: its scene and its animations. */
+@js.native
+trait Gltf extends js.Object:
+  val scene: Object3D = js.native
+  val animations: js.Array[AnimationClip] = js.native
+
+@js.native
+@JSImport("three/examples/jsm/loaders/GLTFLoader.js", "GLTFLoader")
+class GLTFLoader() extends js.Object:
+  def loadAsync(url: String): js.Promise[Gltf] = js.native
+
+/** Axis-aligned box (bounding boxes of skinned bodies in headless checks). */
+@js.native
+@JSImport("three", "Box3")
+class Box3() extends js.Object

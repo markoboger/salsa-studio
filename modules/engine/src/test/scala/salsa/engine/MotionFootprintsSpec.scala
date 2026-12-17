@@ -1,0 +1,68 @@
+package salsa.engine
+
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatest.matchers.should.Matchers
+import salsa.dsl.*
+
+class MotionFootprintsSpec extends AnyFunSuite with Matchers:
+  private def fp(d: Dancer, f: Foot, k: Int, c: Vec2): Footprint =
+    Footprint(d, f, Vector(MotionFootprints.countOf(k)), Vector(k), c, 0.0, FootContact.Whole, FootprintStatus.Planned,
+      Vector(FootprintKey("BasicStep", Timing.On1, d, Math.floorMod(k, 8))))
+
+  test("relocate moves every footprint under the sole of its foot at its landing beat and keeps the rest"):
+    val prints = Vector(fp(Dancer.Leader, Foot.Left, 1, Vec2(0, 0)), fp(Dancer.Follower, Foot.Right, 2, Vec2(1, 1)))
+    val moved = MotionFootprints.relocate(prints, (d, f, k) =>
+      if d == Dancer.Leader then Some(SoleMark(Vec2(0.5, 0.25), 1.0)) else None)
+    moved(0).center shouldBe Vec2(0.5, 0.25)
+    moved(0).yaw shouldBe 1.0
+    moved(0).beats shouldBe Vector(1)
+    moved(1) shouldBe prints(1)
+
+  test("the video-driven Basic Step soles lie ahead of the ankles, on the floor, for both clothed and bare feet"):
+    for clothed <- Seq(true, false); k <- 0 until 32 do
+      val soles = MotionFootprints.videoBasicStepSoles(VideoBasicStep.default, k * 8.0 / 32, clothed)
+      soles.size shouldBe 4
+      val (l, f) = VideoBasicStep.default.frames(k * 8.0 / 32)
+      for (dancer, frame, sk) <- Seq((Dancer.Leader, l, SmplxNeutral.Leader), (Dancer.Follower, f, SmplxNeutral.Follower)) do
+        val j = SmplxRetarget.joints(sk, SmplxGrounding.grounded(sk, frame.pose))
+        for foot <- Seq(Foot.Left, Foot.Right) do
+          val side  = if foot == Foot.Left then "Left" else "Right"
+          val ankle = Vec3.toWorld(frame.placement, j(sk.index(side + "Foot")))
+          val m     = soles((dancer, foot))
+          val dist  = (m.center - Vec2(ankle.x, ankle.z)).length
+          dist should be > 0.01
+          dist should be < 0.16
+          math.abs(m.soleY) should be < 0.12
+
+  test("the video-driven soles follow the captured spacing, not the closed-position DSL spacing"):
+    val soles = MotionFootprints.videoBasicStepSoles(VideoBasicStep.default, 0.0, clothed = true)
+    val lm = (soles((Dancer.Leader, Foot.Left)).center + soles((Dancer.Leader, Foot.Right)).center) * 0.5
+    val fm = (soles((Dancer.Follower, Foot.Left)).center + soles((Dancer.Follower, Foot.Right)).center) * 0.5
+    (lm - fm).length should be > 0.3
+    (lm - fm).length should be < 0.7
+
+  test("captured footprints: both feet of both dancers, planned ahead and danced, stance on the landed count"):
+    def sole(d: Dancer, f: Foot, k: Int): SoleMark =
+      val x = (if d == Dancer.Leader then -0.3 else 0.3) + (if f == Foot.Left then 0.08 else -0.08)
+      SoleMark(Vec2(x, 0.05 * Math.floorMod(k, 8)), 0.0, if f == Foot.Right then 0.0 else 0.02)
+    val prints = MotionFootprints.captured("Crossbody Lead", 3.2, sole)
+    prints.map(_.dancer).distinct.size shouldBe 2
+    prints.map(_.foot).distinct.size shouldBe 2
+    prints.count(_.stance) shouldBe 2
+    prints.filter(_.stance).foreach(_.foot shouldBe Foot.Right)
+    prints.forall(p => p.keys.forall(_.figure == "Crossbody Lead")) shouldBe true
+    // a foot that stays on one spot is one mark with several counts
+    val still = MotionFootprints.captured("Crossbody Lead", 3.2, (d, f, _) => SoleMark(Vec2(if d == Dancer.Leader then -0.3 else 0.3, 0), 0))
+    still.size should be <= 6
+    still.exists(_.counts.size > 1) shouldBe true
+
+  test("captured footprints before the first dance beat are all planned"):
+    val prints = MotionFootprints.captured("Crossbody Lead", -0.5, (_, _, _) => SoleMark(Vec2(0, 0), 0))
+    prints.forall(_.status == FootprintStatus.Planned) shouldBe true
+    prints.exists(_.stance) shouldBe false
+
+  test("count labels cycle 1..8"):
+    MotionFootprints.countOf(0) shouldBe 1
+    MotionFootprints.countOf(7) shouldBe 8
+    MotionFootprints.countOf(8) shouldBe 1
+    MotionFootprints.countOf(-1) shouldBe 8

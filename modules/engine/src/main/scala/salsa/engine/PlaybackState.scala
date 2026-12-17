@@ -25,7 +25,9 @@ final case class PlaybackState(
     /** The direction chosen in the "Richtung" dropdown (Koordination: in place, Adelante, Atras). */
     travel: CoordinationTravel = TravelChoice.Default,
     /** The Figur option (FigureTree), e.g. the Damenrechtsdrehung. */
-    variant: FigureVariant = FigureTree.DefaultVariant
+    variant: FigureVariant = FigureTree.DefaultVariant,
+    /** The body model (mannequins or a capture GLB) and the capture controls; the default keeps the mannequins. */
+    capture: CaptureSettings = CaptureSettings.Default
 )
 
 object PlaybackState:
@@ -59,6 +61,7 @@ object PlaybackState:
       .++(Option.when(s.handHold != HandHoldChoice.Default)(s"hh=${HandHoldChoice.value(s.handHold)}"))
       .++(Option.when(s.travel != TravelChoice.Default)(s"tr=${TravelChoice.value(s.travel)}"))
       .++(Option.when(s.variant != FigureTree.DefaultVariant)(s"fv=${FigureTree.value(s.variant)}"))
+      .++(CaptureSettings.encodeParts(s.capture))
       .mkString(";")
 
   /** Lenient decoding: unknown or broken input yields None, out-of-range tempo is clamped. */
@@ -88,5 +91,6 @@ object PlaybackState:
             CoupleHeels(FootHeels(heel("hll"), heel("hlr")), FootHeels(heel("hfl"), heel("hfr"))) },
           kv.get("hh").flatMap(HandHoldChoice.parse).getOrElse(HandHoldChoice.Default),
           kv.get("tr").flatMap(TravelChoice.parse).getOrElse(TravelChoice.Default),
-          kv.get("fv").flatMap(FigureTree.parse).getOrElse(FigureTree.DefaultVariant) )
+          kv.get("fv").flatMap(FigureTree.parse).getOrElse(FigureTree.DefaultVariant),
+          CaptureSettings.decodeParts(kv) )
     else None

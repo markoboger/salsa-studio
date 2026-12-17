@@ -1,0 +1,226 @@
+// Headless check of the main Salsa Studio viewer (index.html) with the integrated capture models (no dependencies;
+// Node 22+). Muted Chromium (?silent=1, --mute-audio) opens the viewer, starts with the procedural mannequins, switches
+// the body model through the capture bar to every capture GLB (GVHMR, Stand-in, SMPL-X, SMPL-H; a model whose GLB is
+// missing in web/public/mocap is reported and skipped), drives onCounts(5, 8), onBar(2), once, phase and the tempo
+// through the controls, and checks that band and count voice follow the same count clock as the animation.
+// Usage: node scripts/studio-capture-check.mjs [viewerUrl] [screenshotDir]   (viewer: npx vite --port 5175 --host 127.0.0.1)
+import { existsSync, writeFileSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { launchMutedChrome } from "./headless.mjs";
+
+const viewer = process.argv[2] || "http://127.0.0.1:5175/";
+const shots = process.argv[3];
+const failures = [];
+const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) failures.push(what); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SPC = 0.3111, SOURCE_BPM = 60 / SPC;
+const MODELS = [
+  { id: "gvhmr", glb: "salsa_basic_gvhmr_capture.glb", minBound: 52 },
+  { id: "standin", glb: "salsa_basic_capture.glb", minBound: 10 },
+  { id: "smplx", glb: "salsa_basic_gvhmr_smplx.glb", minBound: 22 },
+  { id: "smplx-clothed-capture", glb: "salsa_basic_gvhmr_smplx_clothed.glb", minBound: 22 },
+  { id: "smplh", glb: "salsa_basic_gvhmr_smplh.glb", minBound: 22 },
+];
+const present = MODELS.filter((m) => existsSync(fileURLToPath(new URL("../public/mocap/" + m.glb, import.meta.url))));
+MODELS.filter((m) => !present.includes(m)).forEach((m) => console.log("skip " + m.id + ": web/public/mocap/" + m.glb + " is not there yet"));
+
+const chrome = await launchMutedChrome({ port: 9362, width: 1440, height: 900 });
+const errors = [];
+chrome.onEvent((e) => {
+  if (e.method === "Runtime.exceptionThrown") errors.push(e.params.exceptionDetails?.exception?.description || e.params.exceptionDetails?.text);
+  if (e.method === "Runtime.consoleAPICalled" && (e.params.type === "error" || e.params.type === "assert"))
+    errors.push(e.params.args.map((a) => a.value ?? a.description).join(" "));
+  if (e.method === "Log.entryAdded" && e.params.entry.level === "error") errors.push(e.params.entry.text + " " + (e.params.entry.url || ""));
+});
+await chrome.send("Log.enable");
+const ev = (expr) => chrome.evaluate(expr);
+const studio = () => ev("JSON.stringify(window.salsaStudio || null)").then(JSON.parse);
+const cap = () => ev("JSON.stringify(window.salsaStudioCapture.status())").then(JSON.parse);
+const seek = (p) => ev("window.salsaStudioCapture.seek(" + p + "); JSON.stringify(window.salsaStudioCapture.pose())").then(JSON.parse);
+const same = (a, b, eps = 1e-4) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < eps);
+async function setControl(id, value) {   // like a user: set the control and fire its events
+  await ev("(() => { const e = document.getElementById('" + id + "'); " +
+    (typeof value === "boolean" ? "e.checked = " + value + ";" : "e.value = '" + value + "';") +
+    " e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); })()");
+  await sleep(150);
+}
+const clickSel = async (sel) => { await ev("document.querySelector(" + JSON.stringify(sel) + ").click()"); await sleep(150); };
+const clickTempo = (bpm) => ev("[...document.querySelectorAll('.transport .tempo button')].find(b => b.textContent === '" + bpm + "').click()");
+async function screenshot(name) {
+  if (!shots) return;
+  mkdirSync(shots, { recursive: true });
+  const r = await chrome.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(shots + "/" + name, Buffer.from(r.result.data, "base64"));
+  console.log("     screenshot " + shots + "/" + name);
+}
+async function waitFrames() {
+  for (let i = 0; i < 150; i++) { await sleep(200); const s = await studio().catch(() => null); if (s && s.frames > 5) return s; }
+  return await studio();
+}
+async function waitModel(id) {
+  let c;
+  for (let i = 0; i < 150; i++) { await sleep(200); c = await cap(); if (c.model === id && (c.state === "ready" || c.state === "missing")) break; }
+  await sleep(300);
+  return await cap();
+}
+
+// 1. default: the procedural mannequins, capture controls disabled
+await chrome.open(viewer);
+let s = await waitFrames();
+await sleep(500);
+s = await studio();
+check(s && s.frames > 5, "viewer renders (" + s?.frames + " frames)");
+check(s.capture.model === "mannequin" && !s.capture.active && s.capture.visible === false, "default body model: Mannequin, no GLB shown");
+check(s.leaderShown && s.followerShown, "both mannequins shown");
+const options = await ev("JSON.stringify([...document.getElementById('capture-model').options].map(o => o.value))").then(JSON.parse);
+check(options.join() === "mannequin,smplx-dsl,smplx-clothed,gvhmr,standin,smplx,smplx-clothed-capture,smplh", "model switch offers " + options.join(", "));
+check(await ev("['capture-range','capture-from','capture-to','capture-bar-select','capture-once','capture-mirror','capture-phase'].every(id => document.getElementById(id).disabled)"),
+  "capture-only controls disabled with the mannequins");
+check(await ev("['capture-bpm-entry','capture-bpm-video','capture-video-wall','capture-video-audio','capture-figure'].every(id => !document.getElementById(id).disabled)"),
+  "tempo buttons (138 BPM, Video 193), Video wall, Video audio and Figure enabled with every model");
+const procBpm = s.capture.bpm;
+check(errors.length === 0, "Mannequin mode: 0 console errors" + (errors.length ? " -> " + errors.slice(0, 3).join(" | ") : ""));
+await screenshot("studio-mannequin.png");
+
+// 2. every capture model through the switch
+let first = true;
+for (const m of present) {
+  await setControl("capture-model", m.id);
+  const c = await waitModel(m.id);
+  const label = "model " + m.id;
+  check(c.state === "ready" && c.visible && !c.error, label + ": GLB loaded and shown [" + c.asset + "]" + (c.error ? " (" + c.error + ")" : ""));
+  if (first) check(c.bpm === 138, "entering capture from the mannequins (" + procBpm + " bpm) starts at 138 bpm -> " + c.bpm);
+  first = false;
+  const st = await studio();
+  check(!st.leaderShown && !st.followerShown, label + ": mannequins hidden");
+  check(c.animations.includes("LeaderCapture") && c.animations.includes("FollowerCapture") && c.dancers.length === 2, label + ": dancers " + c.dancers.join(","));
+  const rig = await ev("JSON.stringify(window.salsaStudioCapture.rig())").then(JSON.parse);
+  check(Object.keys(rig).length === 2 && Object.values(rig).every((r) => r.animatedBones >= m.minBound),
+    label + ": " + Object.entries(rig).map(([d, r]) => d + " " + r.animatedBones + "/" + r.bones + " bones bound").join(", "));
+  // all counts, looped: positions 0..7 show counts 1..8, every count a new pose
+  await setControl("capture-range", "1-8");
+  const poses = [], counts = [];
+  for (let p = 0; p < 8; p++) { poses.push(await seek(p)); counts.push((await cap()).count); }
+  check(counts.join() === "1,2,3,4,5,6,7,8", label + ": counts 1-8 at positions 0-7 -> " + counts.join(","));
+  check(poses.every((p, i) => i === 0 || !same(p, poses[i - 1])), label + ": animates on every count");
+  // onCounts(5, 8), onBar(2), once, phase 0.5
+  await setControl("capture-range", "5-8");
+  await setControl("capture-bar-select", "2");
+  await setControl("capture-once", true);
+  await setControl("capture-phase", "0.5");
+  const p0 = await seek(0);
+  let k = await cap();
+  check(k.from === 5 && k.to === 8 && k.bar === 2 && k.once && k.phase === 0.5 && k.count === 5, label + ": controls 5-8 bar 2 once phase 0.5 -> count " + k.count);
+  const p1 = await seek(1.5);
+  k = await cap();
+  check(k.count === 7 && k.clipBar === 2 && !k.finished, label + ": position 1.5 -> count " + k.count + " in clip bar " + k.clipBar);
+  check(!same(p0, p1), label + ": the range animates");
+  await seek(3.6);
+  k = await cap();
+  check(k.finished && k.count === 8, label + ": once ends on count 8 (finished " + k.finished + ")");
+  // mirrored
+  await setControl("capture-mirror", true);
+  check((await cap()).mirrored === true, label + ": mirrored");
+  await setControl("capture-mirror", false);
+  // tempo: Video button = the dancers' tempo; back to 138
+  await clickSel("#capture-bpm-video");
+  const kv = await cap();
+  check(Math.abs(kv.bpm - kv.sourceBpm) < 0.01 && (m.id === "standin" || Math.abs(kv.bpm - SOURCE_BPM) < 0.01),
+    label + ": Video button -> " + kv.bpm.toFixed(2) + " bpm (the clip's measured tempo)");
+  await clickSel("#capture-bpm-entry");
+  check((await cap()).bpm === 138, label + ": 138 button");
+  await setControl("capture-once", false);
+  await setControl("capture-phase", "0");
+  await setControl("capture-bar-select", "1");
+  await setControl("capture-range", "1-8");
+  check(errors.length === 0, label + ": 0 console errors" + (errors.length ? " -> " + errors.slice(0, 3).join(" | ") : ""));
+  await screenshot("studio-" + m.id + ".png");
+}
+
+// 3. band and count voice on the capture's count clock (silent output)
+if (present.length) {
+  await setControl("capture-model", present[0].id);
+  await waitModel(present[0].id);
+  await setControl("capture-range", "5-8");
+  const words0 = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).length;
+  await clickSel(".transport button.play");
+  await sleep(3000);
+  await clickTempo(140);                  // a tempo change while sound is scheduled
+  await sleep(3000);
+  let c = await cap();
+  // a tempo change stops the words not yet started and schedules them again on the new clock: the later entry replaces
+  const logged = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).filter((w) => w.capture);
+  const byBeat = new Map(); logged.forEach((w) => byBeat.set(w.beat, w));
+  const words = [...byBeat.values()].sort((a, b) => a.beat - b.beat);
+  console.log("     " + logged.length + " words logged, " + words.length + " beats, " + (logged.length - words.length) + " rescheduled by the tempo change");
+  check(c.scheduledHits > 20, "band scheduled " + c.scheduledHits + " capture hits");
+  check(c.bandLockErrors === 0 && c.voiceLockErrors === 0, "audio locked to the animated count (lock errors band " + c.bandLockErrors + ", voice " + c.voiceLockErrors + ")");
+  check(words.length >= 8 && words.every((w) => w.count >= 5 && w.count <= 8), "range 5-8 speaks only 5-8: " + words.slice(-9).map((w) => w.count).join(","));
+  // the count voice's default leaves the rest count 8 silent (CountVoice, as with the mannequins): a word every beat
+  // except on 8, and the count of every word advances exactly with its beat (mod the 4-count range)
+  check(words.every((w, i) => i === 0 || (w.beat - words[i - 1].beat >= 1 && w.beat - words[i - 1].beat <= 2)),
+    "no doubled beat and no gap beyond the silent 8 across the tempo change (beats " + words.map((w) => w.beat).join(",") + ")");
+  check(words.every((w, i) => i === 0 || ((w.count - words[i - 1].count + 8) % 4) === ((w.beat - words[i - 1].beat) % 4)),
+    "each word's count advances with its beat in the 5-8 cycle");
+  check(words.every((w, i) => i === 0 || w.beat - words[i - 1].beat === 1 || (words[i - 1].count === 7 && w.count === 5)),
+    "only count 8 (the rest) is skipped");
+  // once: the range plays one time and then nothing sounds
+  await setControl("capture-once", true);      // restarts the range at its first count
+  await sleep(4000);                           // 4 counts at 140 bpm = 1.7 s
+  c = await cap();
+  const hitsDone = c.scheduledHits;
+  const wordsDone = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).length;
+  await sleep(1500);
+  c = await cap();
+  const wordsLater = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).length;
+  check(c.finished && c.scheduledHits === hitsDone && wordsLater === wordsDone, "once: silent after the range (hits " + hitsDone + " -> " + c.scheduledHits + ", words " + wordsDone + " -> " + wordsLater + ")");
+  check(c.bandLockErrors === 0 && c.voiceLockErrors === 0, "still 0 lock errors");
+  await setControl("capture-once", false);
+  await clickSel(".transport button.play");    // pause
+  check((await studio()).playing === false, "paused");
+  // persistence across a reload (sessionStorage)
+  await sleep(800);
+  await chrome.open(viewer);
+  await waitFrames();
+  c = await waitModel(present[0].id);
+  check(c.model === present[0].id && c.from === 5 && c.to === 8 && c.state === "ready", "reload keeps model " + c.model + " and counts " + c.from + "-" + c.to);
+  await setControl("capture-range", "1-8");
+}
+
+// 3b. SMPL-X Neutral (Capture): band and count voice locked at 138 bpm and at the video tempo (Video 193)
+if (present.some((m) => m.id === "smplx")) {
+  await setControl("capture-model", "smplx");
+  let c = await waitModel("smplx");
+  await setControl("capture-range", "1-8");
+  await clickSel("#capture-bpm-entry");
+  const before = await cap();
+  await clickSel(".transport button.play");
+  await sleep(2500);
+  const at138 = await cap();
+  await clickSel("#capture-bpm-video");
+  await sleep(2500);
+  c = await cap();
+  const logged = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).filter((w) => w.capture);
+  const byBeat = new Map(); logged.forEach((w) => byBeat.set(w.beat, w));
+  const words = [...byBeat.values()].sort((a, b) => a.beat - b.beat).filter((w) => w.time > 0);
+  check(at138.bpm === 138 && at138.scheduledHits > before.scheduledHits, "SMPL-X capture at 138 bpm: " + (at138.scheduledHits - before.scheduledHits) + " hits scheduled");
+  check(Math.abs(c.bpm - SOURCE_BPM) < 0.01 && c.scheduledHits > at138.scheduledHits, "SMPL-X capture at Video " + c.bpm.toFixed(1) + " bpm: " + (c.scheduledHits - at138.scheduledHits) + " more hits");
+  check(c.bandLockErrors === before.bandLockErrors && c.voiceLockErrors === before.voiceLockErrors,
+    "SMPL-X capture: 0 new lock errors across 138 -> Video 193 (band " + c.bandLockErrors + ", voice " + c.voiceLockErrors + ")");
+  const recent = words.slice(-12);
+  check(recent.every((w, i) => i === 0 || (w.beat - recent[i - 1].beat >= 1 && w.beat - recent[i - 1].beat <= 2)),
+    "SMPL-X capture: no doubled or skipped count across the tempo change (beats " + recent.map((w) => w.beat).join(",") + ")");
+  await clickSel(".transport button.play");
+  check((await studio()).playing === false && (await cap()).state === "ready", "SMPL-X capture paused, GLB ready");
+}
+
+// 4. back to the mannequins
+await setControl("capture-model", "mannequin");
+await sleep(500);
+s = await studio();
+check(s.capture.model === "mannequin" && s.capture.visible === false && s.leaderShown && s.followerShown, "back to Mannequin: mannequins shown, GLB hidden");
+await sleep(300);
+check(errors.length === 0, "zero console errors in all runs" + (errors.length ? " -> " + errors.slice(0, 3).join(" | ") : ""));
+chrome.close();
+console.log(failures.length ? failures.length + " check(s) failed" : "all studio capture checks passed (" + present.map((m) => m.id).join(", ") + ")");
+process.exit(failures.length ? 1 : 0);

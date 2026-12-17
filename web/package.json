@@ -6,7 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:mocap": "node scripts/mocap-gvhmr-check.mjs",
+    "build:mocap": "vite build --config vite.mocap.config.js",
+    "test:studio-capture": "node scripts/studio-capture-check.mjs",
+    "test:smplx-dsl": "node scripts/studio-smplx-dsl-check.mjs",
+    "test:video-wall": "node scripts/studio-video-wall-check.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

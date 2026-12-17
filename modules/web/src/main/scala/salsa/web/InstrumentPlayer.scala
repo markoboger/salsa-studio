@@ -1,7 +1,8 @@
 package salsa.web
 
 import org.scalajs.dom
-import salsa.engine.BeatClock
+import salsa.dsl.CapturedFigure
+import salsa.engine.{BeatClock, CaptureAudioCursor, CaptureBeatSchedule, CapturePlayback}
 import salsa.engine.music.*
 import scala.collection.mutable
 import scala.scalajs.js
@@ -21,6 +22,15 @@ final class InstrumentPlayer(audio: ClickPlayer, sampleBase: String = "samples/"
   private var mutes: SoundMutes   = restored.mutes
   private val muteListeners = mutable.ArrayBuffer.empty[SoundMutes => Unit]
   private var cursor: MusicCursor = MusicCursor()
+  /** Capture mode (a capture model in the main viewer): the band follows the captured figure's count clock instead. */
+  private var captureCursor: CaptureAudioCursor = CaptureAudioCursor()
+  private var lastCapture: Option[CapturedFigure] = None
+  private var captureLock = 0
+  private var captureHits = 0
+  /** Capture hits whose count differed from the count shown at their time (0: audio and animation are locked). */
+  def captureLockErrors: Int = captureLock
+  /** Capture hits scheduled since the page loaded. */
+  def captureScheduledHits: Int = captureHits
   private var graph: Option[InstrumentPlayer.Graph] = None
   private val buffers = mutable.Map.empty[Sound, dom.AudioBuffer]
   /** Measured audible onset (seconds into the file) of every loaded sample, see salsa.engine.music.Onset. */
@@ -67,19 +77,40 @@ final class InstrumentPlayer(audio: ClickPlayer, sampleBase: String = "samples/"
   MetronomeBus.setGain(mutes.metronomeGain)
   countVoice.onChange(_ => persist())
 
-  /** Call every ~25 ms with the running clock (None while paused or stopped). */
-  def pump(clock: Option[BeatClock]): Unit =
-    countVoice.pump(clock)
+  /** Call every ~25 ms with the running clock (None while paused or stopped). With a captured figure (capture mode of
+    * the main viewer) the clock's beat is the capture's playback position, and band and count voice follow its count
+    * range, bar, once/looped and phase (CaptureBeatSchedule) instead of the plain 8-count.
+    */
+  def pump(clock: Option[BeatClock], capture: Option[CapturedFigure] = None): Unit =
+    countVoice.pump(clock, capture)
     if audio.started then
       val c = audio.context
       val g = graph.getOrElse(build(c))
       val now = c.currentTime
-      val wasRunning = cursor.running
+      if capture != lastCapture then
+        // another capture (model, range, bar, ...) or the switch to or from capture mode: what is still to come is
+        // dropped, both cursors start over at the current position (never a burst of old events)
+        cancelPending(now)
+        cursor = MusicCursor()
+        captureCursor = CaptureAudioCursor()
+        lastCapture = capture
+      val wasRunning = if capture.isDefined then captureCursor.running else cursor.running
       // a tempo change (the clock was re-anchored): sources that have not started yet are scheduled again on the new clock
-      if cursor.running && clock.exists(cl => lastClock.exists(_ != cl)) then retime(now)
+      if wasRunning && clock.exists(cl => lastClock.exists(_ != cl)) then retime(now)
       lastClock = clock
-      val (next, events) = cursor.pump(clock, now)
-      cursor = next
+      val events: Vector[MusicEvent] = capture match
+        case None =>
+          val (next, ev) = cursor.pump(clock, now)
+          cursor = next
+          ev
+        case Some(captured) =>
+          val playback = clock.map(CapturePlayback(captured, _))
+          val (next, ticks) = captureCursor.pump(playback, now)
+          captureCursor = next
+          playback.foreach(p => captureLock += CaptureBeatSchedule.lockErrors(p, ticks))
+          val hits = CaptureBeatSchedule.hits(ticks, CaptureBeatSchedule.bandHits)
+          captureHits += hits.size
+          hits.map(h => MusicEvent(h.time, h.tick.position, h.hit))
       clock match
         case None =>
           if wasRunning then silence(g, now)
@@ -89,10 +120,17 @@ final class InstrumentPlayer(audio: ClickPlayer, sampleBase: String = "samples/"
       if sources.nonEmpty then sources.filterInPlace(_._2 > now)
 
   private def retime(now: Double): Unit =
+    val cancelled = cancelPending(now)
+    if lastCapture.isDefined then
+      captureCursor = CaptureAudioCursor(Retime.resumeFrom(captureCursor.scheduledUntil, cancelled))
+    else cursor = cursor.resume(Retime.resumeFrom(cursor.scheduledUntil, cancelled))
+
+  /** Stops the sources that have not started yet; returns their beats and start times. */
+  private def cancelPending(now: Double): Vector[Retime.Scheduled] =
     val cancelled = sources.filter(_._3.start > now)
     cancelled.foreach { (stop, _, _) => try stop(0) catch case _: Throwable => () }
     sources.filterInPlace(_._3.start <= now)
-    cursor = cursor.resume(Retime.resumeFrom(cursor.scheduledUntil, cancelled.map(_._3)))
+    cancelled.map(_._3).toVector
 
   /** Current channel gains (for the strip's debug hook and headless checks); empty before the first Play. */
   def channelGains: Map[Instrument, Double] = graph.fold(Map.empty)(_.channels.view.mapValues(_.gain.value).toMap)

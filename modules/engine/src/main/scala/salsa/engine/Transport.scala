@@ -15,8 +15,12 @@ package salsa.engine
   * @param playing whether the beat clock runs
   * @param beat    the paused beat (while playing the running clock is the truth; see advance)
   * @param endAt   the beat the closing step begins at once Stop was requested (None: no Stop pending)
+  * @param capture the body model and capture controls (CaptureSettings); the default shows the procedural mannequins
+  *                and leaves every other behaviour unchanged. With a capture model the beat is the position of the
+  *                unified count clock of the captured figure (CapturePlayback), and there is no closing step.
   */
-final case class Transport(playing: Boolean = false, beat: Double = 0.0, endAt: Option[Double] = None):
+final case class Transport(playing: Boolean = false, beat: Double = 0.0, endAt: Option[Double] = None,
+    capture: CaptureSettings = CaptureSettings.Default):
 
   /** Play: resumes from the current beat. */
   def play: Transport = copy(playing = true)
@@ -29,13 +33,13 @@ final case class Transport(playing: Boolean = false, beat: Double = 0.0, endAt: 
 
   /** Arrow-key stepping (Transport.stepBeat): pauses at the stepped beat. */
   def stepFrom(currentBeat: Double, step: Transport.BeatStep): Transport =
-    Transport(playing = false, beat = Transport.stepBeat(currentBeat, step))
+    copy(playing = false, beat = Transport.stepBeat(currentBeat, step), endAt = None)
 
   /** A beat button (count 1 to 8): pauses exactly on that count's pose. */
-  def goToCount(count: Int): Transport = Transport(playing = false, beat = Transport.beatOfCount(count))
+  def goToCount(count: Int): Transport = copy(playing = false, beat = Transport.beatOfCount(count), endAt = None)
 
   /** The scrubber moved to a slider value: pauses at that beat. */
-  def scrubTo(sliderValue: Double): Transport = Transport(playing = false, beat = Transport.beatOfSlider(sliderValue))
+  def scrubTo(sliderValue: Double): Transport = copy(playing = false, beat = Transport.beatOfSlider(sliderValue), endAt = None)
 
   /** Stop: plays out the current 8-count, then the closing step. endBeatAfter is TimelinePlayer.endBeatAfter. A second
     * request while one is pending keeps the first.
@@ -48,6 +52,22 @@ final case class Transport(playing: Boolean = false, beat: Double = 0.0, endAt: 
 
   /** While playing the beat follows the clock; while paused it does not move. */
   def advance(clockBeat: Double): Transport = if playing then copy(beat = clockBeat) else this
+
+  /** New capture settings. Entering a capture model from the mannequins starts at the first count of the range
+    * (the mannequins' lead-in beat has no meaning there) and cancels a pending closing step; other changes keep the beat.
+    */
+  def withCapture(next: CaptureSettings): Transport =
+    val entering = !capture.active && next.active
+    val leaving  = capture.active && !next.active
+    copy(capture = next,
+      beat = if entering && beat < 0 then 0.0 else beat,
+      endAt = if entering || leaving then None else endAt)
+
+  /** The captured count shown at the current beat (the capture's own counting: range, phase, once). */
+  def captureCountAt(captured: salsa.dsl.CapturedFigure): Int = captured.countAt(beat)
+
+  /** A capture played once has reached the end of its range (it holds the range's last pose). */
+  def captureFinished(captured: salsa.dsl.CapturedFigure): Boolean = capture.active && captured.isFinishedAt(beat)
 
 object Transport:
   /** Counts (beat buttons) in the 8-count. */

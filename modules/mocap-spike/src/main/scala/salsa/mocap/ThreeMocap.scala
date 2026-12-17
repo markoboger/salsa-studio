@@ -10,7 +10,9 @@ import scala.scalajs.js.annotation.*
 @JSImport("three", "Object3D")
 class Object3D() extends js.Object:
   val position: Vector3 = js.native
+  val scale: Vector3 = js.native
   def add(objects: Object3D*): this.type = js.native
+  def getObjectByName(name: String): js.UndefOr[Object3D] = js.native
 
 @js.native
 @JSImport("three", "Vector3")

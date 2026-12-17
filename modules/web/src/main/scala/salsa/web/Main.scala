@@ -4,7 +4,7 @@ import org.scalajs.dom
 import org.scalajs.dom.{document, html}
 import salsa.dsl.*
 import salsa.engine.*
-import salsa.figures.Figures
+import salsa.figures.{CapturedFigures, Figures}
 import salsa.web.three.*
 import scala.scalajs.js
 
@@ -25,6 +25,16 @@ final class App:
   private var figure: Figure      = Figures.byName(saved.figure).getOrElse(Figures.all.head)
   /** Fresh start: the closed stance (lead-in beat -1), slider 0. */
   private var pausedBeat: Double  = if storedState.isDefined then saved.beat else -1.0
+  /** Body model and capture controls (Transport.capture, CaptureSettings): the mannequins by default. A capture model
+    * replaces them with its GLB, driven by the same beat clock as band and count voice: the clock's beat is the
+    * capture's count position (CapturePlayback), so picture and sound follow one count range, bar, once and phase.
+    */
+  private var transport: Transport = Transport(capture = saved.capture)
+  private def capture: CaptureSettings = transport.capture
+  private def capturedOf(s: CaptureSettings): Option[CapturedFigure] =
+    s.model.source.map(src => s.applyTo(CapturedFigures.forTake(src, s.take.id)))
+  /** The captured figure shown (None: the mannequins). */
+  private var captured: Option[CapturedFigure] = capturedOf(saved.capture)
   /** The position chosen in the dropdown (None: "Play figure"). It stays selected while the dance plays. */
   private var selectedPosition: Option[Position] = saved.position
   /** A static position shown instead of the figure (None: the figure plays). */
@@ -324,7 +334,8 @@ final class App:
         js.Dynamic.literal(label = fp.label, dancer = fp.dancer.toString, contact = Footprints.contactLabel(fp.contact),
           x = (v.x.asInstanceOf[Double] + 1) / 2 * dom.window.innerWidth, y = (1 - v.y.asInstanceOf[Double]) / 2 * dom.window.innerHeight,
           hx = screen(Footprints.handlePosition(fp))._1, hy = screen(Footprints.handlePosition(fp))._2,
-          handle = footprintEditor.exists(_.handles.exists(fp.keys.contains)), wx = fp.center.x, wz = fp.center.z, yaw = fp.yaw)
+          handle = footprintEditor.exists(_.handles.exists(fp.keys.contains)), wx = fp.center.x, wz = fp.center.z, yaw = fp.yaw,
+          foot = fp.foot.toString, beats = js.Array(fp.beats*), stance = fp.stance)
       }*)
     // for automated checks: where the mannequins' feet are now (footprint centre of each foot, world and screen)
     dom.window.asInstanceOf[js.Dynamic].salsaFeet = () =>
@@ -413,8 +424,8 @@ final class App:
       applyVisibility()
 
   private def applyVisibility(): Unit =
-    leader.root.visible = CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown)
-    follower.root.visible = CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown)
+    leader.root.visible = capture.model.showsMannequins && CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown)
+    follower.root.visible = capture.model.showsMannequins && CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown)
     visibilityButtons.foreach { (v, b) =>
       val active = v == visibility
       b.className = if active then "segment active" else "segment"
@@ -537,6 +548,8 @@ final class App:
     buildTransport()
     buildEditUi()
     app.append(panel, countView, transportBar, editHint)
+    buildCaptureBar()
+    app.appendChild(captureBar)
     app.appendChild(bandStrip.element)
     updateBpmLabel()
 
@@ -760,6 +773,15 @@ final class App:
     * without such a start the figure rewinds to beat 0. Pause (the Play button while playing) keeps the beat.
     */
   private def stop(): Unit =
+    if capture.active then stopCapture() else stopMannequins()
+
+  /** Stop with a capture model: pause and return to the first count of the range (there is no closing step). */
+  private def stopCapture(): Unit =
+    endAt = None
+    if clock.isDefined then togglePlay()
+    pausedBeat = 0.0
+
+  private def stopMannequins(): Unit =
     val beat = currentBeat
     // only a dance started from a static position ends with the closing step; the plain figure rewinds as before
     if clock.isDefined && dancePosition.isDefined && player.leadIn.isDefined && endAt.isEmpty && beat >= -player.LeadInBeats then
@@ -786,6 +808,7 @@ final class App:
       band.countVoice.restart() // Pause: pending words stop now; the next Play continues with the beat it resumes on
       flushPending()
     case None =>
+      if captured.exists(_.isFinishedAt(pausedBeat)) then pausedBeat = 0.0 // a range played once starts over
       val ctx = audio.context // created on this click = user gesture
       ctx.resume()
       val start = ctx.currentTime + 0.08
@@ -798,8 +821,326 @@ final class App:
     val cam = CameraState(
       Vec3(camera.position.x, camera.position.y, camera.position.z),
       Vec3(controls.target.x, controls.target.y, controls.target.z))
-    val state = PlaybackState(bpm, currentBeat, timing, figure.name, Some(cam), selectedPosition, visibility, planes, heels, handHold, travel, figureVariant)
+    val state = PlaybackState(bpm, currentBeat, timing, figure.name, Some(cam), selectedPosition, visibility, planes, heels, handHold, travel, figureVariant, capture)
     dom.window.sessionStorage.setItem(PlaybackState.StorageKey, PlaybackState.encode(state))
+
+  // ---------- capture models (Mannequin | GVHMR | Stand-in | SMPL-X | SMPL-H) ----------
+  private lazy val captureStage = CaptureStage(scene)
+  /** The DSL figures on the SMPL-X Neutral body (Body: SMPL-X Neutral (DSL)), in the mannequins' colours. */
+  private lazy val smplxNeutralStage = SmplxDslStage(scene, Some((0x3b7be0, 0xe2555f)))
+  /** The DSL figures on the clothed SMPL-X Neutral bodies (Body: SMPL-X Neutral (Clothed)), their own materials. */
+  private lazy val smplxClothedStage = SmplxDslStage(scene, None, SmplxDslStage.ClothedAsset)
+  /** The SMPL-X stage of the current body model (the neutral one unless Clothed is chosen). */
+  private def smplxDsl: SmplxDslStage =
+    if capture.model == BodyModel.SmplxClothed then smplxClothedStage else smplxNeutralStage
+  private def smplxDslActive: Boolean = capture.model.isSmplxDsl
+  /** The capture's source video on a wall behind the dancers (capture models, Video wall checked). */
+  private lazy val videoWall = VideoWallStage(scene)
+  private val videoWallBox = el[html.Input]("input", "capture-video-wall")
+  /** The video's own music (the take's audio) with the wall: on = audible, off = muted. */
+  private val videoAudioBox = el[html.Input]("input", "capture-video-audio")
+  /** The DSL figures, next to Body: picking one shows it (a capture model switches to SMPL-X Neutral (Clothed)). */
+  private val figureMenu = el[html.Select]("select", "capture-figure")
+  private val gvhmrBinding = CapturedFigures.basicStepGvhmrCapture.binding
+  private val captureBar   = el[html.Div]("div", "capture-bar")
+  private val modelSel     = el[html.Select]("select", "capture-model")
+  private val rangeSel     = el[html.Select]("select", "capture-range")
+  private val fromIn       = el[html.Input]("input", "capture-from")
+  private val toIn         = el[html.Input]("input", "capture-to")
+  private val barSel       = el[html.Select]("select", "capture-bar-select")
+  private val onceBox      = el[html.Input]("input", "capture-once")
+  private val mirrorBox    = el[html.Input]("input", "capture-mirror")
+  private val phaseIn      = el[html.Input]("input", "capture-phase")
+  private val entryBpmBtn  = el[html.Button]("button", "capture-bpm-entry", s"${CaptureSettings.EntryBpm.toInt} BPM")
+  private val videoBpmBtn  = el[html.Button]("button", "capture-bpm-video",
+    f"Video ${CapturedFigures.basicStepGvhmrCapture.binding.sourceBpm}%.0f")
+  private val captureInfo  = el[html.Span]("span", "capture-info")
+  private val captureOnly  = scala.collection.mutable.ArrayBuffer.empty[html.Element]
+
+  private def labelled(caption: String, e: html.Element): html.Element =
+    val l = el[html.Label]("label", "capture-field")
+    l.append(el[html.Span]("span", "caption", caption), e)
+    l
+
+  private def buildCaptureBar(): Unit =
+    captureBar.setAttribute("role", "group")
+    captureBar.setAttribute("aria-label", "Body model and capture controls")
+    captureBar.id = "capture-bar"
+    BodyModel.values.foreach { m =>
+      val o = el[html.Option]("option", text = m.label); o.value = m.id; modelSel.appendChild(o)
+    }
+    modelSel.id = "capture-model"
+    (CaptureSettings.RangePresets.map(_._1) :+ "custom").foreach { r =>
+      val o = el[html.Option]("option", text = if r == "custom" then "from-to" else r.replace("-", "\u2013")); o.value = r
+      rangeSel.appendChild(o)
+    }
+    rangeSel.id = "capture-range"
+    for (i, id) <- List(fromIn -> "capture-from", toIn -> "capture-to") do
+      i.id = id; i.setAttribute("type", "number"); i.min = "1"; i.max = "8"; i.step = "1"
+    val bars = math.max(1, CapturedFigures.basicStepGvhmrCapture.binding.barsInClip)
+    (1 to bars).foreach { b => val o = el[html.Option]("option", text = b.toString); o.value = b.toString; barSel.appendChild(o) }
+    barSel.id = "capture-bar-select"
+    onceBox.id = "capture-once"; onceBox.setAttribute("type", "checkbox")
+    mirrorBox.id = "capture-mirror"; mirrorBox.setAttribute("type", "checkbox")
+    videoWallBox.id = "capture-video-wall"; videoWallBox.setAttribute("type", "checkbox")
+    videoWallBox.title = "The source video on a wall behind the dancers (capture models: on the capture clock; DSL figures: on its count schedule)"
+    videoWallBox.onchange = _ => setCapture(capture.withVideoWall(videoWallBox.checked))
+    videoAudioBox.id = "capture-video-audio"; videoAudioBox.setAttribute("type", "checkbox")
+    videoAudioBox.title = "The music of the source video, in time with the wall (unchecked: muted)"
+    videoAudioBox.onchange = _ => setCapture(capture.withVideoAudio(videoAudioBox.checked))
+    figureMenu.id = "capture-figure"
+    figureMenu.title = "Show a DSL figure (from a capture model: on SMPL-X Neutral (Clothed))"
+    Figures.all.foreach { f => val o = el[html.Option]("option", text = f.name); o.value = f.name; figureMenu.appendChild(o) }
+    // the captured Crossbody Lead (no DSL figure yet): played as a capture take on the (clothed) SMPL-X dancers
+    val cb = el[html.Option]("option", text = CapturedFigures.CrossbodyLeadName); cb.value = CapturedFigures.CrossbodyLeadName
+    figureMenu.appendChild(cb)
+    figureMenu.onchange = _ => pickFigure(figureMenu.value)
+    phaseIn.id = "capture-phase"; phaseIn.setAttribute("type", "number"); phaseIn.min = "0"; phaseIn.max = "7.5"; phaseIn.step = "0.5"
+    entryBpmBtn.id = "capture-bpm-entry"; entryBpmBtn.setAttribute("type", "button"); entryBpmBtn.title = s"Practice tempo: ${CaptureSettings.EntryBpm.toInt} BPM"
+    videoBpmBtn.id = "capture-bpm-video"; videoBpmBtn.setAttribute("type", "button"); videoBpmBtn.title = f"The dancers' tempo in the video (native 1x): ${gvhmrBinding.sourceBpm}%.1f BPM"
+    captureInfo.id = "capture-info"
+    modelSel.onchange = _ => BodyModel.parse(modelSel.value).foreach(m => setCapture(capture.withModel(m)))
+    rangeSel.onchange = _ =>
+      CaptureSettings.RangePresets.find(_._1 == rangeSel.value).foreach((_, f, t) => setCapture(capture.withRange(f, t)))
+    fromIn.onchange = _ => fromIn.value.toIntOption.foreach(f => setCapture(capture.withRange(f, math.max(f, capture.to))))
+    toIn.onchange = _ => toIn.value.toIntOption.foreach(t => setCapture(capture.withRange(math.min(capture.from, t), t)))
+    barSel.onchange = _ => barSel.value.toIntOption.foreach(b => setCapture(capture.onBar(b)))
+    onceBox.onchange = _ => setCapture(capture.withOnce(onceBox.checked))
+    mirrorBox.onchange = _ => setCapture(capture.withMirrored(mirrorBox.checked))
+    phaseIn.onchange = _ => phaseIn.value.toDoubleOption.foreach(p => setCapture(capture.withPhase(p)))
+    entryBpmBtn.onclick = _ => setBpm(CaptureSettings.EntryBpm)
+    videoBpmBtn.onclick = _ => setBpm(captured.fold(gvhmrBinding.sourceBpm)(_.binding.sourceBpm))
+    captureOnly ++= Seq(rangeSel, fromIn, toIn, barSel, onceBox, mirrorBox, phaseIn) // wall, audio and tempo buttons: every model
+    captureBar.append(
+      labelled("Body", modelSel), labelled("Figure", figureMenu), labelled("Counts", rangeSel), labelled("from", fromIn), labelled("to", toIn),
+      labelled("Bar", barSel), labelled("once", onceBox), labelled("phase", phaseIn), labelled("mirrored", mirrorBox),
+      labelled("Video wall", videoWallBox), labelled("Video audio", videoAudioBox),
+      labelled("BPM", entryBpmBtn), videoBpmBtn, captureInfo)
+    syncCaptureBar()
+    dom.window.asInstanceOf[js.Dynamic].salsaStudioCapture = js.Dynamic.literal(
+      seek = (p: Double) => { if clock.isDefined then togglePlay(); pausedBeat = p },
+      pose = () => { captured.foreach(c => captureStage.update(c.clipTimeAt(currentBeat))); captureStage.pose() },
+      rig = () => captureStage.rig(),
+      words = () => js.Array(band.countVoice.scheduled.toSeq*),
+      status = () => captureStatus(),
+      videoWall = () => videoWall.status,
+      wallPixels = () => sampleWall(),
+      view = () => js.Dynamic.literal(
+        camera = js.Array(camera.position.x, camera.position.y, camera.position.z),
+        target = js.Array(controls.target.x, controls.target.y, controls.target.z),
+        dancers = captureStage.bounds())
+    )
+    dom.window.asInstanceOf[js.Dynamic].salsaStudioSmplx = js.Dynamic.literal(
+      rig = () => smplxDsl.rig(),
+      pose = () => smplxDsl.pose(),
+      bounds = () => smplxDsl.bounds(),
+      status = () => smplxDsl.status,
+      stages = () => js.Dynamic.literal(neutral = smplxNeutralStage.status, clothed = smplxClothedStage.status),
+      seek = (beat: Double) => { if clock.isDefined then togglePlay(); pausedBeat = beat }
+    )
+    // for automated checks: the sole marks of the rendered feet at a count position (video-driven Basic Step or
+    // Crossbody Lead capture), and where the markers' motion comes from
+    dom.window.asInstanceOf[js.Dynamic].salsaStudioFootMarkers = js.Dynamic.literal(
+      soles = (position: Double) =>
+        js.Array(motionSoles(position).toSeq.flatMap(_.toSeq.sortBy((k, _) => k.toString).map { (k, m) =>
+          js.Dynamic.literal(dancer = k._1.toString, foot = k._2.toString, wx = m.center.x, wz = m.center.z, yaw = m.yaw, soleY = m.soleY)
+        })*),
+      source = () => if videoDrivenActive then "video-basic-step" else if crossbodyMarkersActive then "crossbody-lead" else "dsl"
+    )
+
+  /** The capture bar shows the current settings; the capture-only controls are disabled with the mannequins. */
+  private def syncCaptureBar(): Unit =
+    modelSel.value = capture.model.id
+    rangeSel.value = CaptureSettings.rangeLabel(capture)
+    fromIn.value = capture.from.toString
+    toIn.value = capture.to.toString
+    barSel.value = capture.bar.toString
+    onceBox.checked = capture.once
+    mirrorBox.checked = capture.mirrored
+    videoWallBox.checked = capture.videoWall
+    videoAudioBox.checked = capture.videoAudio
+    if !capture.active then captureInfo.textContent = capture.model.label + (if capture.model.isSmplxDsl && figure.name == Figures.basicStep.name then " · video-driven BasicStep" else "")
+    syncFigureMenu()
+    phaseIn.value = if capture.phase == capture.phase.floor then capture.phase.toInt.toString else capture.phase.toString
+    captured.foreach(c => videoBpmBtn.textContent = f"Video ${c.binding.sourceBpm}%.0f")
+    captureOnly.foreach(_.asInstanceOf[js.Dynamic].disabled = !capture.active)
+    captureBar.className = if capture.active then "capture-bar active" else "capture-bar"
+
+  /** New capture settings. Entering a capture model from the mannequins starts at 138 bpm (CaptureSettings.EntryBpm)
+    * and at the range's first count; switching between the mannequins and a capture pauses. A new range, bar, once or
+    * phase while playing starts the range over at its first count (on the same running tempo), mirrored just flips.
+    */
+  private def setCapture(next0: CaptureSettings): Unit =
+    val next   = CaptureSettings.normalized(next0)
+    val before = capture
+    if next != before then
+      val switching = before.active != next.active
+      if before.model != next.model then
+        val nextBpm = CaptureSettings.bpmAfterModelChange(bpm, before.model, next.model)
+        if nextBpm != bpm then setBpm(nextBpm)
+      val restart = clock.isDefined && !switching && next.copy(mirrored = before.mirrored, model = before.model, videoWallChoice = before.videoWallChoice, videoAudio = before.videoAudio) != before
+      if clock.isDefined && (switching || restart) then togglePlay()
+      transport = transport.copy(beat = pausedBeat).withCapture(next)
+      pausedBeat = if restart || (switching && next.active) then 0.0 else transport.beat
+      endAt = None
+      captured = capturedOf(next)
+      applyVisibility()
+      syncCaptureBar()
+      if restart then togglePlay()
+
+  private var captureClipTime = 0.0
+
+  /** One frame with a capture model: the GLB at the clip time of the shared clock's position; mannequins hidden. */
+  private def renderCapture(c: CapturedFigure): (Int, String) =
+    val beat = currentBeat
+    if leader.root.visible || follower.root.visible then applyVisibility()
+    footWaves.hide()
+    captureClipTime = c.clipTimeAt(beat)
+    showCaptureFootprints(c, beat)
+    followTravel(Vec2(0, 0))
+    captureStage.update(captureClipTime)
+    // the source video and its music on the same clock, frame by frame
+    videoWall.update(captureClipTime, c.controls.mirrored, clock.isDefined && !c.isFinishedAt(beat), bpm, c.binding.sourceBpm, capture.videoAudio)
+    val count = c.countAt(beat)
+    countView.textContent = count.toString
+    countView.className = if count == 1 || count == 5 then "count accent" else "count"
+    val bar = CaptureSettings.barAt(CapturedFigures.forSource(c.clip.source), captureClipTime)
+    val takeLabel = if capture.take == CaptureTake.CrossbodyLead then " · " + CapturedFigures.CrossbodyLeadName else ""
+    val text = s"${capture.model.label}${takeLabel} · ${captureStage.state} · bar ${bar} · count ${count}" +
+      (if c.isFinishedAt(beat) then " · end" else "")
+    if captureInfo.textContent != text then captureInfo.textContent = text
+    (count, if capture.take == CaptureTake.CrossbodyLead then CapturedFigures.CrossbodyLeadName else c.figure.name)
+
+  /** Whether the shown capture is the Crossbody Lead take on an SMPL-X capture body (the captures with foot markers). */
+  private def crossbodyMarkersActive: Boolean =
+    capture.active && capture.take == CaptureTake.CrossbodyLead &&
+      (capture.model == BodyModel.Smplx || capture.model == BodyModel.SmplxClothedCapture)
+
+  private def captureClothed: Boolean = capture.model == BodyModel.SmplxClothedCapture
+
+  /** The sole marks of the four rendered feet at a count position, for the motion that drives the markers now:
+    * the video-driven Basic Step on SMPL-X Neutral (DSL / Clothed), or the Crossbody Lead capture. None otherwise.
+    */
+  private def motionSoles(position: Double): Option[Map[(Dancer, Foot), SoleMark]] =
+    if videoDrivenActive then smplxDsl.videoSoles(videoBasicStep, position)
+    else if crossbodyMarkersActive then captured.flatMap(c => captureStage.soleMarks(c.clipTimeAt(position)))
+    else None
+
+  /** The DSL footprints, moved under the soles of the video-driven Basic Step when it drives the SMPL-X dancers. */
+  private def dslFootprintsAt(beat: Double): Vector[Footprint] =
+    val prints = footprintsAt(beat)
+    if !videoDrivenActive then prints
+    else MotionFootprints.relocate(prints, (d, f, k) => motionSoles(k.toDouble).flatMap(_.get((d, f))))
+
+  /** Crossbody Lead capture: footprints of both feet of both dancers under their captured soles; otherwise hidden. */
+  private def showCaptureFootprints(c: CapturedFigure, beat: Double): Unit =
+    if !crossbodyMarkersActive then footprintView.hide()
+    else
+      captureStage.soleMarks(captureClipTime) match
+        case None => footprintView.hide() // the GLB is still loading
+        case Some(_) =>
+          val prints = MotionFootprints.captured(CapturedFigures.CrossbodyLeadName, beat,
+            (d, f, k) => captureStage.soleMarks(c.clipTimeAt(k.toDouble)).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)))
+          footprintView.show(prints, editMode = false, active = None, glowOn = footprintGlow)
+
+
+  /** The procedural models: the wall (and its music) on the GVHMR beat schedule of the DSL beat. */
+  private def updateWallOnBeats(): Unit =
+    if videoWall.visible then
+      videoWall.update(VideoWallTiming.GvhmrInput.beatClipTime(currentBeat, gvhmrBinding.firstCountAt, gvhmrBinding.secondsPerCount),
+        mirror = false, running = clock.isDefined, bpm = bpm, sourceBpm = gvhmrBinding.sourceBpm, audioOn = capture.videoAudio)
+
+  /** The figure shown now: the Crossbody Lead take, or the figure the top bar shows (also a pending one while playing). */
+  private def activeFigureName: String =
+    if capture.active && capture.take == CaptureTake.CrossbodyLead then CapturedFigures.CrossbodyLeadName else figureSel.value
+
+  /** The Figure menu shows the active figure. */
+  private def syncFigureMenu(): Unit =
+    val a = activeFigureName
+    if figureMenu.value != a && dom.document.activeElement != figureMenu then figureMenu.value = a
+
+  /** The video-driven Basic Step (VideoBasicStep, the GVHMR cycle with DSL-editable foot placements), both dancers at
+    * the captured couple's own placements (their real 0.48 m spacing; the closed position's 0.32 m spacing made the
+    * captured hip travel collide); feet kept on the floor by SmplxGrounding. It drives the SMPL-X dancers whenever BasicStep plays on an SMPL-X DSL model.
+    */
+  private lazy val videoBasicStep: VideoBasicStep = VideoBasicStep.default
+  private def videoDrivenActive: Boolean = smplxDslActive && figure.name == Figures.basicStep.name
+
+  /** A figure from the Figure menu: a capture model (which ignores the DSL figures) switches to SMPL-X Neutral
+    * (Clothed); the figure is chosen like in the top bar (playing: at the next bar boundary).
+    */
+  private def pickFigure(name: String): Unit =
+    if name == CapturedFigures.CrossbodyLeadName then
+      setCapture(capture.withTake(CaptureTake.CrossbodyLead))
+      figureMenu.value = name
+    else if Figures.all.exists(_.name == name) then
+      if capture.active then setCapture(capture.withModel(BodyModel.SmplxClothed))
+      if staticPosition.isDefined || positionSel.value.nonEmpty then
+        positionSel.value = ""
+        positionSel.dispatchEvent(dom.Event("change"))
+      figureSel.value = name
+      figureSel.dispatchEvent(dom.Event("change"))
+      figureMenu.value = name
+
+  /** Renders a frame and reads the canvas pixels at points on the wall, with and without the wall (headless checks). */
+  private def sampleWall(): js.Dynamic =
+    val points = videoWall.samplePoints(6)
+    val gl = renderer.asInstanceOf[js.Dynamic].getContext()
+    val w = gl.drawingBufferWidth.asInstanceOf[Int]
+    val h = gl.drawingBufferHeight.asInstanceOf[Int]
+    val px = js.typedarray.Uint8Array(4)
+    def read(): js.Array[js.Array[Int]] =
+      renderer.render(scene, camera)
+      points.map { p =>
+        val v = js.Dynamic.newInstance(js.constructorOf[Vector3])(p(0), p(1), p(2))
+        v.project(camera)
+        val x = ((v.x.asInstanceOf[Double] + 1) / 2 * w).toInt
+        val y = ((v.y.asInstanceOf[Double] + 1) / 2 * h).toInt
+        if x >= 0 && x < w && y >= 0 && y < h then
+          gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+          js.Array(px(0).toInt, px(1).toInt, px(2).toInt, x, y)
+        else js.Array(-1, -1, -1, x, y)
+      }
+    val withWall = read()
+    val shown = videoWall.visible
+    videoWall.show(false)
+    val without = read()
+    videoWall.show(shown)
+    renderer.render(scene, camera)
+    js.Dynamic.literal(width = w, height = h, visible = shown, samples = withWall, background = without)
+
+  private def captureStatus(): js.Dynamic =
+    val st = captureStage.status
+    st.model = capture.model.id
+    st.take = capture.take.id
+    captured.foreach { c => st.clipFrames = c.clip.frames; st.clipDuration = c.clip.durationSeconds; st.firstCountAt = c.binding.firstCountAt; st.secondsPerCount = c.binding.secondsPerCount }
+    st.active = capture.active
+    st.from = capture.from
+    st.to = capture.to
+    st.bar = capture.bar
+    st.once = capture.once
+    st.mirroredSetting = capture.mirrored
+    st.phase = capture.phase
+    st.bpm = bpm
+    captured.foreach { c =>
+      val b = currentBeat
+      val t = c.clipTimeAt(b)
+      st.position = b
+      st.count = c.countAt(b)
+      st.finished = c.isFinishedAt(b)
+      st.clipBar = CaptureSettings.barAt(CapturedFigures.forSource(c.clip.source), t)
+      st.frame = c.clip.frameAt(t)
+      st.sourceBpm = c.binding.sourceBpm
+      st.playedFrom = c.playedCounts.first
+      st.playedTo = c.playedCounts.last
+    }
+    st.videoWallSetting = capture.videoWall
+    st.videoAudioSetting = capture.videoAudio
+    st.videoWall = videoWall.status
+    st.bandLockErrors = band.captureLockErrors
+    st.voiceLockErrors = band.countVoice.captureLockErrors
+    st.scheduledHits = band.captureScheduledHits
+    st
 
   private def resize(): Unit =
     val w = dom.window.innerWidth
@@ -817,16 +1158,28 @@ final class App:
     resize()
     dom.window.addEventListener("resize", (_: dom.Event) => { resize(); placeEditHint() })
     dom.window.addEventListener("beforeunload", (_: dom.Event) => save())
-    dom.window.setInterval(() => clock.foreach(audio.pump), 25)
-    dom.window.setInterval(() => { band.pump(clock); bandStrip.publish() }, 25) // silent while paused (clock None)
+    // the metronome clicks count the plain 8-count; with a capture model band and count voice follow its count clock
+    dom.window.setInterval(() => if captured.isEmpty then clock.foreach(audio.pump), 25)
+    dom.window.setInterval(() => { band.pump(clock, captured); bandStrip.publish() }, 25) // silent while paused (clock None)
     dom.window.setInterval(() => tickBarSwitch(), 25)
     dom.window.setInterval(() => save(), 500)
     renderer.setAnimationLoop { (_: Double) =>
+      captureStage.show(captured)
+      videoWall.useTake(if capture.active then capture.take else CaptureTake.BasicStep)
+      videoWall.show(capture.showsVideoWall)
+      syncFigureMenu()
+      val (leaderShown, followerShown) =
+        (CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown), CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown))
+      smplxNeutralStage.show(capture.model == BodyModel.SmplxDsl, leaderShown, followerShown)
+      smplxClothedStage.show(capture.model == BodyModel.SmplxClothed, leaderShown, followerShown)
       val (count, shownFigure) = staticPosition match
+        case _ if captured.isDefined => renderCapture(captured.get)
         case Some(p) =>
           val scene = StaticPose.of(p, planes, heels, Some(handHold)) // in Open the hand hold drives the arms
           leader.update(scene.leader)
           follower.update(scene.follower)
+          smplxDsl.update(scene.leader, scene.follower)
+          updateWallOnBeats()
           couple = Some((scene.leader.placement, scene.follower.placement))
           footWaves.hide()
           footprintView.hide() // a static position has no step sequence
@@ -842,8 +1195,13 @@ final class App:
           couple = Some((pose.leader.placement, pose.follower.placement))
           leader.update(pose.leader)
           follower.update(pose.follower)
+          // SMPL-X Neutral (DSL / Clothed): BasicStep moves like the GVHMR video (VideoBasicStep), every other figure is
+          // the DSL pose retargeted (SmplxRetarget)
+          if videoDrivenActive then smplxDsl.updateVideoDriven(videoBasicStep, currentBeat, pose.leader, pose.follower)
+          else smplxDsl.update(pose.leader, pose.follower)
+          updateWallOnBeats()
           footWaves.show(player, pose, currentBeat, endAt)
-          footprintView.show(footprintsAt(currentBeat), editMode, footprintEditor.flatMap(_.active), footprintEditor.filter(_ => editMode).map(_.handles).getOrElse(Set.empty), footprintGlow) // both dancers, also a hidden one
+          footprintView.show(dslFootprintsAt(currentBeat), editMode, footprintEditor.flatMap(_.active), footprintEditor.filter(_ => editMode).map(_.handles).getOrElse(Set.empty), footprintGlow) // both dancers, also a hidden one
           followTravel(player.travelAt(currentBeat, endAt)) // Adelante / Atras: camera and floor follow the couple
           countView.textContent = pose.count.toString
           countView.className = if pose.count == 1 || pose.count == 5 then "count accent" else "count"
@@ -880,5 +1238,13 @@ final class App:
           pendingVariant = barSwitch.pending.fold("")(p => FigureTree.value(p.variant)),
           pendingTravel = barSwitch.pending.fold("")(p => TravelChoice.value(p.travel)),
           leftPlane = displayedHolds.flatMap(_.plane(Hand.Left)).fold(AutoValue)(_.toString),
-          rightPlane = displayedHolds.flatMap(_.plane(Hand.Right)).fold(AutoValue)(_.toString))
+          rightPlane = displayedHolds.flatMap(_.plane(Hand.Right)).fold(AutoValue)(_.toString),
+          capture = captureStatus(),
+          smplxDsl = smplxDsl.status,
+          smplxClothed = smplxClothedStage.status,
+          activeFigure = activeFigureName,
+          captureTake = capture.take.id,
+          figureMenu = js.Dynamic.literal(value = figureMenu.value,
+            options = js.Array(figureMenu.options.toSeq.map(_.asInstanceOf[html.Option].value)*),
+            disabled = figureMenu.disabled))
     }
