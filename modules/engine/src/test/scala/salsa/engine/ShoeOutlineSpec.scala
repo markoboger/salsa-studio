@@ -59,11 +59,15 @@ class ShoeOutlineSpec extends AnyFunSuite with Matchers:
     fHeel should be < 0.0006 // a heel tip, far smaller than the block heel (footprints sized to the SMPL-X feet)
     lHeel should be > 0.0010 // a block heel, over 10 cm²
     lHeel should be > 4 * fHeel
-    // the block heel is nearly as wide as the shoe
+    // the men's heel is a clean dress-shoe heel: narrower than the shoe (the earlier nearly shoe-wide heel looked awkward)
     val lh = out(Dancer.Leader, Foot.Left, Part.Heel)
-    (lh.map(_.x).max - lh.map(_.x).min) should be > 0.6 * lL.width
-    val fh = out(Dancer.Follower, Foot.Left, Part.Heel)
-    (fh.map(_.x).max - fh.map(_.x).min) should be < 0.3 * fL.width
+    val lhw = lh.map(_.x).max - lh.map(_.x).min
+    lhw should be > 0.4 * lL.width
+    lhw should be < 0.65 * lL.width
+    // the ladies' heel stays a small separate heel pad, clearly narrower than the men's heel
+    val fheel = out(Dancer.Follower, Foot.Left, Part.Heel)
+    (fheel.map(_.x).max - fheel.map(_.x).min) should be < lhw
+    (fheel.map(_.x).max - fheel.map(_.x).min) should be < 0.3 * fL.width
   }
 
   test("Tap (ball) and Tipp (toe) are slices of the sole: inside its length, Tipp at the front, Tap behind it") {

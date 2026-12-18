@@ -13,18 +13,17 @@ const viewer = process.argv[2] || "http://127.0.0.1:5175/";
 const shots = process.argv[3];
 const failures = [];
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) failures.push(what); };
-// the "Bar" dropdown moved to the "Bar" button before the counts 1-8: click it until bar n is selected
-// (off -> Bar 1 -> Bar 2 -> ... -> last bar -> off)
+// the bar selection before the counts 1-8: one toggle per bar, contiguous ranges (data-range on #bar-group)
 async function selectBar(n) {
-  for (let i = 0; i < 12; i++) {
-    const b = await jsonBar();
-    if (b.on && (b.text === "Bar " + n || (n === 1 && b.text === "Bar"))) return;
-    await ev("document.getElementById('bar-button').click()");
-    await sleep(200);
+  const range = () => ev("document.getElementById('bar-group').getAttribute('data-range')");
+  const clickBar = async (b) => { await ev("document.querySelector('[data-bar-select=\"" + b + "\"]').click()"); await sleep(200); };
+  for (let i = 0; i < 12 && (await range()) !== "none"; i++) {
+    if ((await range()) === n + "-" + n) return;
+    await clickBar(Number((await range()).split("-")[0]));
   }
-  throw new Error("bar " + n + " not reached via the Bar button");
+  if ((await range()) !== n + "-" + n) await clickBar(n);
+  if ((await range()) !== n + "-" + n) throw new Error("bar " + n + " not selected via the bar buttons (" + (await range()) + ")");
 }
-const jsonBar = () => ev("JSON.stringify((() => { const e = document.getElementById('bar-button'); return { on: e.getAttribute('aria-pressed') === 'true', text: e.textContent }; })())").then(JSON.parse);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = await launchMutedChrome({ port: 9363, width: 1440, height: 900 });
 const errors = [];
@@ -256,7 +255,7 @@ if (clothedOnDisk) {
   check(w.audioReady && /salsa_crossbody_lead_gvhmr_audio\.m4a$/.test(w.audioUrl), "music: " + w.audioUrl.replace(/^.*\//, ""));
   const rig = await json("window.salsaStudioCapture.rig()");
   check(["Leader", "Follower"].every((d) => rig[d] && rig[d].animatedBones >= 22), "clothed capture dancers animated: " + Object.entries(rig).map(([d, r]) => d + " " + r.animatedBones + "/" + r.bones + " bones").join(", "));
-  check(/^Video 190$/.test(await ev("document.getElementById('capture-bpm-video').textContent")), "tempo button shows the take's tempo: " + (await ev("document.getElementById('capture-bpm-video').textContent")));
+  check(/^190 BPM$/.test(await ev("document.getElementById('capture-bpm-video').textContent")), "tempo button shows the take's tempo: " + (await ev("document.getElementById('capture-bpm-video').textContent")));
   const cbRanges = await json("[...document.querySelectorAll('#capture-range option')].map(o => o.value)");
   check(cbRanges.join(",") === "1-32,1-8,9-16,17-24,25-32,custom" && c.range === "1-32" && c.from === 1 && c.to === 32 && c.playedFrom === 1 && c.playedTo === 32 && c.clipBar === 1,
     "Crossbody Lead full-clip default (" + cbRanges.join(",") + "): " + c.range + " (from=" + c.from + ", to=" + c.to + ", clipBar=" + c.clipBar + ")");

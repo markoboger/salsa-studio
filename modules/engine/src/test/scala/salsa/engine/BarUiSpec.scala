@@ -3,30 +3,37 @@ package salsa.engine
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
-/** The migrated "Bar" button before the counts 1-8 and the collapsible bars (Menu, Sound, Video, Steps). */
+/** The bar selection before the counts 1-8 (contiguous ranges) and the collapsible bars (Menu, Sound, Video, Steps, Camera). */
 class BarUiSpec extends AnyFunSuite with Matchers:
+  import BarButton.{click, Range}
 
-  test("Bar button: off by default for steps with a video, on for steps without a video; steps without a video have one bar") {
-    BarButton.defaultOn("BasicStep") shouldBe false
-    BarButton.defaultOn("Crossbody Lead") shouldBe false
+  test("defaults: nothing selected for steps with a video, the single bar for steps without a video") {
+    BarButton.defaultRange("BasicStep") shouldBe None
+    BarButton.defaultRange("Crossbody Lead") shouldBe None
     for step <- Seq("Koordination", "Cucaracha", "Guapea") do
-      BarButton.defaultOn(step) shouldBe true
+      BarButton.defaultRange(step) shouldBe Some((1, 1))
       BarButton.bars(step, 4) shouldBe 1
     BarButton.bars("Crossbody Lead", 4) shouldBe 4
     BarButton.bars("BasicStep", 4) shouldBe 4
   }
 
-  test("Bar button: a click switches on (bar 1), then through the bars, then off") {
-    BarButton.click(false, 1, 4) shouldBe (true, 1)
-    BarButton.click(true, 1, 4) shouldBe (true, 2)
-    BarButton.click(true, 3, 4) shouldBe (true, 4)
-    BarButton.click(true, 4, 4) shouldBe (false, 1)
-    // one bar: on, off
-    BarButton.click(false, 1, 1) shouldBe (true, 1)
-    BarButton.click(true, 1, 1) shouldBe (false, 1)
-    BarButton.label(false, 1, 4) shouldBe "Bar"
-    BarButton.label(true, 2, 4) shouldBe "Bar 2"
-    BarButton.label(true, 1, 1) shouldBe "Bar"
+  test("contiguous range: start with nothing, extend outwards, shrink at the boundaries, clear the only bar") {
+    click(None, 2, 4) shouldBe Some((2, 2))
+    click(Some((1, 1)), 3, 4) shouldBe Some((1, 3))
+    click(Some((3, 3)), 4, 4) shouldBe Some((3, 4))
+    click(Some((1, 2)), 4, 4) shouldBe Some((1, 4))
+    click(Some((3, 4)), 1, 4) shouldBe Some((1, 4))
+    click(Some((2, 2)), 2, 4) shouldBe None
+    click(Some((1, 3)), 3, 4) shouldBe Some((1, 2))
+    click(Some((1, 3)), 1, 4) shouldBe Some((2, 3))
+    click(Some((1, 4)), 2, 4) shouldBe Some((1, 2)) // interior: shrink to [start..b]
+    click(Some((2, 4)), 3, 4) shouldBe Some((2, 3))
+    BarButton.counts(None) shouldBe None
+    BarButton.counts(Some((2, 3))) shouldBe Some((9, 24))
+    BarButton.counts(Some((3, 4))) shouldBe Some((17, 32))
+    BarButton.rangeOfCounts(9, 24, 4) shouldBe Some((2, 3))
+    BarButton.rangeOfCounts(1, 32, 4) shouldBe None
+    BarButton.rangeOfCounts(5, 16, 4) shouldBe None
   }
 
   test("collapsible bars: on a phone all bars start collapsed and opening one closes the others") {

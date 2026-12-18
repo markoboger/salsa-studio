@@ -187,6 +187,32 @@ final class CaptureStage(scene: Scene):
     })
     r
 
+  /** Placements (world anchor on the floor, facing yaw) of the captured leader and follower, from their Hips / Pelvis
+    * bones and the line between the left and right hip joints; None while no GLB is shown. Used by the camera presets
+    * while a capture plays (the procedural couple is not rendered then).
+    */
+  def dancerPlacements: Option[(salsa.dsl.Placement, salsa.dsl.Placement)] =
+    current.flatMap { l =>
+      def placement(name: String): Option[salsa.dsl.Placement] =
+        l.mixers.find(_._1 == name).flatMap { (_, armature, _, _) =>
+          val bones = bonesOf(armature)
+          def bone(names: String*): Option[js.Dynamic] =
+            bones.find(b => names.exists(n => { val bn = b.name.asInstanceOf[String].replaceAll("_\\d+$", ""); bn == n }))
+          bone("Hips", "Pelvis").map { h =>
+            val hp = worldPos(h)
+            val yaw = (bone("LeftUpLeg", "LeftHip"), bone("RightUpLeg", "RightHip")) match
+              case (Some(lb), Some(rb)) =>
+                val a = worldPos(lb); val b = worldPos(rb)
+                // the dancer's left points to its left: facing = left rotated by -90 degrees
+                val lx = a.x - b.x; val lz = a.z - b.z
+                math.atan2(lz, -lx)
+              case _ => 0.0
+            salsa.dsl.Placement(Vec2(hp.x, hp.z), yaw)
+          }
+        }
+      for lp <- placement("Leader"); fp <- placement("Follower") yield (lp, fp)
+    }
+
   /** Quaternions of every bone and the first bone's position, of both dancers: changes whenever the pose changes. */
   def pose(): js.Array[Double] =
     val out = js.Array[Double]()

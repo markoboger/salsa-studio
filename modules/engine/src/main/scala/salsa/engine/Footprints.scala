@@ -64,11 +64,12 @@ final case class Footprint(
 final case class FootprintShape(length: Double, width: Double, heelRadius: Double)
 
 object FootprintShape:
-  // Sized to the feet of the SMPL-X Neutral models (web/public/mocap/salsa_basic_gvhmr_smplx*.glb, measured in Blender on
-  // the bind pose, left/right mean, heel end to toe tip and widest point): leader 0.264 x 0.135 m, follower 0.254 x 0.131 m.
-  // The heel radii keep their share of the width.
-  val Leader: FootprintShape   = FootprintShape(length = 0.264, width = 0.135, heelRadius = 0.046)
-  val Follower: FootprintShape = FootprintShape(length = 0.254, width = 0.131, heelRadius = 0.0235)
+  // Sized to the shoes of the SMPL-X Neutral models (web/public/mocap/salsa_basic_gvhmr_smplx_clothed.glb, measured in
+  // Blender on the bind pose): the shoe meshes are leader 0.275 m long x 0.119 m wide, follower 0.253 x 0.109 m, but the
+  // sole that touches the floor is narrower (leader ~0.106 m at the ball, ~0.064 m at the heel; follower ~0.102 m at the
+  // ball). The earlier 0.135 / 0.131 m were the ankle/foot bounding boxes and too wide.
+  val Leader: FootprintShape   = FootprintShape(length = 0.268, width = 0.108, heelRadius = 0.030)
+  val Follower: FootprintShape = FootprintShape(length = 0.252, width = 0.100, heelRadius = 0.016)
   def of(d: Dancer): FootprintShape = if d == Dancer.Leader then Leader else Follower
 
 /** The footprints of the figure on screen (pure model; the view is salsa.web.FootprintView).

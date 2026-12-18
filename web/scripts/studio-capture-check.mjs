@@ -12,18 +12,17 @@ const viewer = process.argv[2] || "http://127.0.0.1:5175/";
 const shots = process.argv[3];
 const failures = [];
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) failures.push(what); };
-// the "Bar" dropdown moved to the "Bar" button before the counts 1-8: click it until bar n is selected
-// (off -> Bar 1 -> Bar 2 -> ... -> last bar -> off)
+// the bar selection before the counts 1-8: one toggle per bar, contiguous ranges (data-range on #bar-group)
 async function selectBar(n) {
-  for (let i = 0; i < 12; i++) {
-    const b = await jsonBar();
-    if (b.on && (b.text === "Bar " + n || (n === 1 && b.text === "Bar"))) return;
-    await ev("document.getElementById('bar-button').click()");
-    await sleep(200);
+  const range = () => ev("document.getElementById('bar-group').getAttribute('data-range')");
+  const clickBar = async (b) => { await ev("document.querySelector('[data-bar-select=\"" + b + "\"]').click()"); await sleep(200); };
+  for (let i = 0; i < 12 && (await range()) !== "none"; i++) {
+    if ((await range()) === n + "-" + n) return;
+    await clickBar(Number((await range()).split("-")[0]));
   }
-  throw new Error("bar " + n + " not reached via the Bar button");
+  if ((await range()) !== n + "-" + n) await clickBar(n);
+  if ((await range()) !== n + "-" + n) throw new Error("bar " + n + " not selected via the bar buttons (" + (await range()) + ")");
 }
-const jsonBar = () => ev("JSON.stringify((() => { const e = document.getElementById('bar-button'); return { on: e.getAttribute('aria-pressed') === 'true', text: e.textContent }; })())").then(JSON.parse);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SPC = 0.3111, SOURCE_BPM = 60 / SPC;
 const MODELS = [
@@ -141,9 +140,10 @@ for (const m of present) {
   check(counts.join() === "1,2,3,4,5,6,7,8", label + ": counts 1-8 at positions 0-7 -> " + counts.join(","));
   check(poses.every((p, i) => i === 0 || !same(p, poses[i - 1])), label + ": animates on every count");
   // from-to sub-range 5-8 shifted onto bar 2 (13-16), once, phase 0.5
-  await setControl("capture-from", "5");
-  await setControl("capture-to", "8");
   await selectBar(2);
+  // sub-range 5-8 within bar 2 (clip counts 13-16) via the From / To fields
+  await setControl("capture-from", "13");
+  await setControl("capture-to", "16");
   await setControl("capture-once", true);
   await setControl("capture-phase", "0.5");
   const p0 = await seek(0);

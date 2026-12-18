@@ -10,6 +10,13 @@ import salsa.dsl.Dancer
 enum HairPiece:
   case Ellipsoid(center: Vec3, radii: Vec3)
   case Curtain(topY: Double, bottomY: Double, halfWidth: Double, thickness: Double, backZ: Double)
+  /** Open shell: the part of an ellipsoid from its top down to polar angle thetaLength (radians), e.g. a short haircut. */
+  case Shell(center: Vec3, radii: Vec3, thetaLength: Double, tiltX: Double = 0.0)
+  /** Short tapered crop shell on an ellipsoid: from the crown down to a hairline whose polar angle varies around the head,
+    * hairlineFront at the forehead (+z), hairlineSide at the temples (+-x) and hairlineBack at the nape (-z), blended
+    * smoothly, so the forehead stays free, the sides taper above the ears and the back reaches the nape.
+    */
+  case Crop(center: Vec3, radii: Vec3, hairlineFront: Double, hairlineSide: Double, hairlineBack: Double)
 
 /** The hair of the SMPL-X Neutral models: a short haircut for the leader, long straight hair for the follower.
   * Measured on the bind pose of salsa_basic_gvhmr_smplx_clothed.glb (head vertices relative to the Head joint):
@@ -22,9 +29,13 @@ object HairStyle:
 
   def color(d: Dancer): Int = if d == Dancer.Leader then LeaderColor else FollowerColor
 
-  /** Short hair: a cap over the top, back and sides of the skull, with a hairline above the forehead. */
+  /** Short hair for the leader: a close-fitting tapered short crop. The shell follows the skull, with a hairline high on
+    * the forehead, sides tapering above the ears and the back down to the nape (not a bowl cut with a straight rim, not a
+    * helmet), plus a little volume on the crown, slightly swept back.
+    */
   val ShortHair: Vector[HairPiece] = Vector(
-    HairPiece.Ellipsoid(Vec3(-0.011, 0.062, -0.022), Vec3(0.101, 0.100, 0.112))
+    HairPiece.Crop(Vec3(-0.011, 0.050, -0.018), Vec3(0.097, 0.111, 0.111), hairlineFront = 1.02, hairlineSide = 1.36, hairlineBack = 1.98),
+    HairPiece.Ellipsoid(Vec3(-0.011, 0.120, -0.036), Vec3(0.064, 0.028, 0.070))
   )
 
   /** Long straight hair: a cap like the short hair, plus straight curtains down the back and both sides to about the

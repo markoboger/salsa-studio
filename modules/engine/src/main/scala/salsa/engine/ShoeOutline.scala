@@ -45,7 +45,8 @@ object ShoeOutline:
   val FollowerHeel: (Double, Double, Double) = (-0.425, 0.10, 0.042)
 
   /** The leader's block heel: a rounded rectangle (u from, to; v from, to; corner radius in widths). */
-  val LeaderHeel: (Double, Double, Double, Double, Double) = (-0.36, 0.38, -0.495, -0.27, 0.10)
+  /** ... narrower than the shoe, slightly tapered towards the back, with softly rounded corners (a dress-shoe heel). */
+  val LeaderHeel: (Double, Double, Double, Double, Double) = (-0.27, 0.28, -0.495, -0.29, 0.11)
 
   /** Catmull-Rom interpolation of the edges at v (clamped to the keys). */
   def edgeAt(keys: Vector[Key], v: Double): (Double, Double) =

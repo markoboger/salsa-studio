@@ -355,10 +355,10 @@ final class App:
   // ---------- transport bar (bottom edge): Play, beats 1-8, scrubber ----------
   private val transportBar   = el[html.Div]("div", "transport")
   /** "Bar" button before the counts 1-8 (migrated from the Bar dropdown of the capture bar). */
-  private val barButton = el[html.Button]("button", "beat bar-button", "Bar")
-  /** Per step: whether the bar selection is on (None: the step's default) and the bar chosen last. */
-  private val barOnByStep  = scala.collection.mutable.Map.empty[String, Boolean]
-  private val barByStep    = scala.collection.mutable.Map.empty[String, Int]
+  /** "Bar" label and one toggle button per bar, before the counts 1-8 (migrated from the Bar dropdown). */
+  private val barGroup = el[html.Div]("div", "bar-group")
+  private val barLabel = el[html.Span]("span", "bar-label", "Bar")
+  private val barButtons = scala.collection.mutable.ArrayBuffer.empty[html.Button]
   private val transportPlay  = el[html.Button]("button", "play", "Play")
   /** Small play icon in the top bar (triangle only); it clicks the same Play button as the bottom bar. */
   private val topPlayButton  = el[html.Button]("button", "top-play")
@@ -568,26 +568,69 @@ final class App:
   private def currentStep: String =
     if capture.active && capture.take == CaptureTake.CrossbodyLead then CapturedFigures.CrossbodyLeadName else figure.name
 
-  private def barOn: Boolean = barOnByStep.getOrElse(currentStep, BarButton.defaultOn(currentStep))
+  /** The bar range selected for the current step, read from the played count range (whole bars only). */
+  private def barRange: BarButton.Range =
+    val bars = activeClipBars
+    val (f, t) = capture.effectiveRange(bars)
+    val total = CaptureSettings.totalCounts(bars)
+    if capture.fromChoice.isEmpty && capture.toChoice.isEmpty then BarButton.defaultRange(currentStep).filter(_ => !BarButton.hasVideo(currentStep))
+    else BarButton.rangeOfCounts(f, t, bars)
 
-  private def clickBarButton(): Unit =
+  private def clickBar(b: Int): Unit =
     val step = currentStep
     val bars = BarButton.bars(step, activeClipBars)
-    val (on, bar) = BarButton.click(barOn, barByStep.getOrElse(step, 1), bars)
-    barOnByStep(step) = on
-    barByStep(step) = bar
-    if capture.active then setCapture(if on then capture.onBar(bar) else capture.withFullClip)
+    val next = BarButton.click(barRange, b, bars)
+    if capture.active then
+      next match
+        case Some((a, z)) => setCapture(capture.withRange((a - 1) * 8 + 1, z * 8))
+        case None         => setCapture(capture.withFullClip)
     syncBarButton()
 
+  /** Speeds of the video speed button (factors of the video native tempo). */
+  private val SpeedFactors = Vector(1.0, 0.75, 0.5) // 0.25x of the video tempo is below Tempo.Min (80 BPM)
+  private def videoSourceBpm: Double = captured.fold(gvhmrBinding.sourceBpm)(_.binding.sourceBpm)
+  private def stepHasVideo: Boolean = BarButton.hasVideo(currentStep) && (capture.active || smplxDslActive)
+  private def clickSpeed(): Unit =
+    val src = videoSourceBpm
+    val cur = SpeedFactors.indexWhere(f => math.abs(bpm - f * src) < 0.5)
+    val next = SpeedFactors((cur + 1) % SpeedFactors.size)
+    setBpm(next * src)
+    syncVideoTempoButtons()
+  private def speedLabel(f: Double): String = (if f == f.floor then f.toInt.toString else f.toString) + "x"
+  private def syncVideoTempoButtons(): Unit =
+    val show = stepHasVideo
+    videoBpmBtn.style.display = if show then "" else "none"
+    speedButton.style.display = if show then "" else "none"
+    val src = videoSourceBpm
+    videoBpmBtn.classList.toggle("active", math.abs(bpm - src) < 0.5)
+    val f = SpeedFactors.find(f => math.abs(bpm - f * src) < 0.5)
+    speedButton.textContent = f.fold(f"${bpm / src}%.2fx")(speedLabel)
+    speedButton.classList.toggle("active", f.isDefined)
+
   private def syncBarButton(): Unit =
-    val step = currentStep
-    val bars = BarButton.bars(step, activeClipBars)
-    val on   = barOn
-    barButton.textContent = BarButton.label(on, barByStep.getOrElse(step, 1), bars)
-    barButton.classList.toggle("active", on)
-    barButton.setAttribute("aria-pressed", on.toString)
-    barButton.title = if on then "Bar selection on: one 8-count bar (click: next bar / off)" else "Bar selection off: the whole clip (click: on)"
-    barButton.asInstanceOf[js.Dynamic].disabled = !capture.active
+    val step  = currentStep
+    val bars  = BarButton.bars(step, activeClipBars)
+    val range = barRange
+    if barButtons.size != bars then
+      barButtons.foreach(b => barGroup.removeChild(b))
+      barButtons.clear()
+      (1 to bars).foreach { n =>
+        val b = el[html.Button]("button", "beat bar-button", n.toString)
+        b.setAttribute("type", "button")
+        b.setAttribute("data-bar-select", n.toString)
+        b.onclick = _ => clickBar(n)
+        barGroup.appendChild(b)
+        barButtons += b
+      }
+    barButtons.zipWithIndex.foreach { (b, i) =>
+      val on = BarButton.contains(range, i + 1)
+      b.classList.toggle("active", on)
+      b.setAttribute("aria-pressed", on.toString)
+      b.title = s"Bar " + (i + 1) + ": counts " + (i * 8 + 1) + "-" + (i * 8 + 8)
+      b.asInstanceOf[js.Dynamic].disabled = !capture.active
+    }
+    barGroup.setAttribute("data-bars", bars.toString)
+    barGroup.setAttribute("data-range", range.fold("none")((a, z) => s"$a-$z"))
 
   // ---- collapsible bars (engine CollapsibleBars): Menu (top bar), Sound (band strip), Video (capture bar), Steps ----
   private var uiBars: CollapsibleBars.State = CollapsibleBars.defaultState(CollapsibleBars.isNarrow(dom.window.innerWidth))
@@ -664,11 +707,12 @@ final class App:
       b.onclick = _ => goToBeat(Transport().goToCount(count))
       beatGroup.appendChild(b)
     }
-    // the migrated "Bar" button: before the counts 1-8 (engine BarButton)
-    barButton.setAttribute("type", "button")
-    barButton.id = "bar-button"
-    barButton.onclick = _ => clickBarButton()
-    transportBar.appendChild(barButton)
+    // the migrated bar selection: "Bar" + one toggle per bar, before the counts 1-8 (engine BarButton)
+    barGroup.id = "bar-group"
+    barGroup.setAttribute("role", "group")
+    barGroup.setAttribute("aria-label", "Bars")
+    barGroup.appendChild(barLabel)
+    transportBar.appendChild(barGroup)
     transportBar.appendChild(beatGroup)
     scrubber.setAttribute("type", "range")
     scrubber.setAttribute("aria-label", "Position in the 8-count")
@@ -710,6 +754,14 @@ final class App:
     bpmSlider.className = "bpm-slider"
     bpmSlider.setAttribute("aria-label", "Tempo in BPM")
     transportBar.append(scrubStart, scrubber, scrubEnd, scrubberReadout, el[html.Span]("span", "tempo-label", "BPM"), tempoGroup, bpmSlider, bpmLabel)
+    // the video tempo button (moved from the video bar) and the video speed button next to it
+    videoBpmBtn.classList.add("steps-video-bpm")
+    speedButton.setAttribute("type", "button")
+    speedButton.id = "steps-speed"
+    speedButton.className = "steps-speed"
+    speedButton.title = "Video playback speed: click for the next speed (1x, 0.75x, 0.5x)"
+    speedButton.onclick = _ => clickSpeed()
+    transportBar.append(videoBpmBtn, speedButton)
     applyTempoButtons()
 
   /** Pauses a running dance at the beat it has reached (the ending, if any, stays pending). */
@@ -755,6 +807,7 @@ final class App:
     clock = clock.map(_.withBpm(bpm, audio.now))
     updateBpmLabel()
     applyTempoButtons()
+    if speedButton.parentNode != null then syncVideoTempoButtons()
 
   /** Shows a static position (pausing playback) or, with None, returns to the figure. */
   private def selectPosition(p: Option[Position]): Unit =
@@ -943,6 +996,7 @@ final class App:
   private val mirrorBox    = el[html.Input]("input", "capture-mirror")
   private val phaseIn      = el[html.Input]("input", "capture-phase")
   private val entryBpmBtn  = el[html.Button]("button", "capture-bpm-entry", s"${CaptureSettings.EntryBpm.toInt} BPM")
+  private val speedButton  = el[html.Button]("button", "steps-speed", "1x")
   private val videoBpmBtn  = el[html.Button]("button", "capture-bpm-video",
     f"Video ${CapturedFigures.basicStepGvhmrCapture.binding.sourceBpm}%.0f")
   private val captureInfo  = el[html.Span]("span", "capture-info")
@@ -1042,7 +1096,7 @@ final class App:
       labelled("Body", modelSel), labelled("Figure", figureMenu), labelled("Counts", rangeSel), labelled("from", fromIn), labelled("to", toIn),
       labelled("once", onceBox), labelled("phase", phaseIn), labelled("mirrored", mirrorBox),
       labelled("Video wall", videoWallBox), labelled("Video audio", videoAudioBox),
-      labelled("BPM", entryBpmBtn), videoBpmBtn, captureInfo)
+      labelled("BPM", entryBpmBtn), captureInfo)
     syncCaptureBar()
     dom.window.asInstanceOf[js.Dynamic].salsaStudioCapture = js.Dynamic.literal(
       seek = (p: Double) => { if clock.isDefined then togglePlay(); pausedBeat = p },
@@ -1091,7 +1145,8 @@ final class App:
     if !capture.active then captureInfo.textContent = capture.model.label + (if capture.model.isSmplxDsl && figure.name == Figures.basicStep.name then " · video-driven BasicStep" else "")
     syncFigureMenu()
     phaseIn.value = if capture.phase == capture.phase.floor then capture.phase.toInt.toString else capture.phase.toString
-    captured.foreach(c => videoBpmBtn.textContent = f"Video ${c.binding.sourceBpm}%.0f")
+    videoBpmBtn.textContent = f"${videoSourceBpm}%.0f BPM"
+    syncVideoTempoButtons()
     captureOnly.foreach(_.asInstanceOf[js.Dynamic].disabled = !capture.active)
     captureBar.className = if capture.active then "capture-bar active" else "capture-bar"
     syncBarButton()
@@ -1128,6 +1183,7 @@ final class App:
     captureClipTime = c.clipTimeAt(beat)
     showCaptureFootprints(c, beat)
     followTravel(Vec2(0, 0))
+    captureStage.dancerPlacements.foreach(c => couple = Some(c)) // the camera presets frame the captured couple
     // endless loops (default) close their seam: the last counts blend towards the pose at the loop start (LoopClosure)
     val loopRange =
       if c.controls.loop then

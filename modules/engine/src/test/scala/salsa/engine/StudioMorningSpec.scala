@@ -8,10 +8,12 @@ import salsa.dsl.*
   * upcoming footprint style, hair, the loop closure of captured motions, and the top view hiding the models. */
 class StudioMorningSpec extends AnyFunSuite with Matchers:
 
-  test("footprints have about the size of the SMPL-X Neutral feet (soles ~0.25-0.28 m long, ~0.13 m wide)") {
-    for (s, len, wid) <- Seq((FootprintShape.Leader, 0.270, 0.140), (FootprintShape.Follower, 0.255, 0.132)) do
+  test("footprints have about the size of the SMPL-X Neutral shoe soles (~0.25-0.27 m long, ~0.10-0.11 m wide, narrower than the foot bounding box)") {
+    for (s, len, wid) <- Seq((FootprintShape.Leader, 0.268, 0.108), (FootprintShape.Follower, 0.252, 0.100)) do
       s.length shouldBe len +- 0.02
-      s.width shouldBe wid +- 0.015
+      s.width shouldBe wid +- 0.008
+    FootprintShape.Leader.width should be < 0.12   // the shoe sole, not the 0.135 m ankle/foot bounding box
+    FootprintShape.Follower.width should be < 0.11
     FootprintShape.Leader.length should be >= FootprintShape.Follower.length
   }
 
@@ -28,14 +30,19 @@ class StudioMorningSpec extends AnyFunSuite with Matchers:
 
   test("hair: short hair for the leader, long straight hair for the follower down to the shoulder blades") {
     val short = HairStyle.pieces(Dancer.Leader)
-    short.forall(_.isInstanceOf[HairPiece.Ellipsoid]) shouldBe true
+    val crops = short.collect { case c: HairPiece.Crop => c }
+    crops should not be empty // close-fitting tapered crop shell, not a helmet or bowl cut
+    crops.foreach { c =>
+      c.hairlineFront should be < c.hairlineSide  // hairline high on the forehead
+      c.hairlineSide should be < c.hairlineBack   // sides taper above the ears, back down to the nape
+    }
     val long = HairStyle.pieces(Dancer.Follower)
     val curtains = long.collect { case c: HairPiece.Curtain => c }
     curtains should not be empty
     curtains.map(_.bottomY).min should be <= -0.30
     // the hair stays on the skull: top of the cap above the head joint, within the head's width
-    val caps = long.collect { case e: HairPiece.Ellipsoid => e } ++ short.collect { case e: HairPiece.Ellipsoid => e }
-    caps.foreach { e =>
+    val caps = long.collect { case e: HairPiece.Ellipsoid => e } ++ short.collect { case e: HairPiece.Ellipsoid => e } ++ short.collect { case sh: HairPiece.Shell => HairPiece.Ellipsoid(sh.center, sh.radii) } ++ short.collect { case c: HairPiece.Crop => HairPiece.Ellipsoid(c.center, c.radii) }
+    caps.collect { case e: HairPiece.Ellipsoid => e }.foreach { e =>
       (e.center.y + e.radii.y) should be > 0.14
       e.radii.x should be < 0.12
     }

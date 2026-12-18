@@ -107,3 +107,21 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 .camera-bar button.camera-radio.on::before { background: #f5c542; box-shadow: 0 0 4px #f5c542; }
 .camera-bar.collapsed > :not(button.bar-toggle) { display: none; }
 .instrument-strip { top: 250px !important; }
+
+/* collapsed Menu, Video and Steps bars shrink to their toggle button only (no wide strip), like Camera and Sound */
+.panel.topbar.collapsed, .capture-bar.collapsed, .transport.collapsed { right: auto; width: max-content; background: transparent; padding: 0; box-shadow: none; }
+
+/* bar selection before the counts 1-8: "Bar" label and one compact toggle per bar */
+.transport .bar-group { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+.transport .bar-label { font-size: 11px; color: #9aa4c4; margin-right: 3px; letter-spacing: 0.04em; }
+.transport button.bar-button { border: 1px solid #4a5370; border-radius: 6px; min-width: 24px; padding: 4px 6px; }
+.transport button.bar-button.active { background: #f5c542; color: #1d2230; font-weight: 600; }
+.transport button.steps-video-bpm, .transport button.steps-speed { flex: none; font-variant-numeric: tabular-nums; padding: 4px 8px; }
+.transport button.steps-video-bpm.active, .transport button.steps-speed.active { border-color: #f5c542; color: #f5c542; }
+
+/* slimmer video bar: no captions above Counts / from / to, compact inputs */
+#capture-bar .capture-field:has(> #capture-range) .caption,
+#capture-bar .capture-field:has(> #capture-from) .caption,
+#capture-bar .capture-field:has(> #capture-to) .caption { display: none; }
+#capture-bar { gap: 6px 8px; }
+#capture-bar input[type="number"] { width: 3em; }

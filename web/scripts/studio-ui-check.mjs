@@ -13,6 +13,19 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (shots) mkdirSync(shots, { recursive: true });
 
+// collapsed Menu, Video and Steps shrink to their toggle button only
+async function compact(c, tag) {
+  for (const [bar, sel] of [["Menu", ".panel.topbar"], ["Video", "#capture-bar"], ["Steps", ".transport"], ["Camera", "#camera-bar"], ["Sound", ".instrument-strip"]]) {
+    const btn = '[data-bar="' + bar + '"]';
+    const was = await c.ev("document.querySelector('" + btn + "').getAttribute('aria-expanded')");
+    if (was === "true") { await c.click(btn); await sleep(250); }
+    const w = await c.json("(() => { const e = document.querySelector('" + sel + "'); const t = e.querySelector('.bar-toggle'); return [e.getBoundingClientRect().width, t.getBoundingClientRect().width, getComputedStyle(e).backgroundColor]; })()");
+    check(w[0] <= w[1] + (bar === "Camera" ? 14 : 2), tag + ": collapsed " + bar + " is only its toggle button (bar " + w[0].toFixed(0) + " px, button " + w[1].toFixed(0) + " px, background " + w[2] + ")");
+    if (was === "true" && tag === "Desktop") { await c.click(btn); await sleep(250); }
+  }
+  await c.shot(tag.toLowerCase() + "-collapsed.png");
+}
+
 async function open(port, width, height, mobile) {
   const chrome = await launchMutedChrome({ port, width, height });
   if (mobile) await chrome.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true });
@@ -37,8 +50,8 @@ async function open(port, width, height, mobile) {
   // Bar button
   check(await c.ev("document.getElementById('capture-bar-select') === null"), "Bar dropdown removed from the video / capture bar");
   const order = await c.json("[...document.querySelector('.transport').children].map(e => e.id || e.className || e.tagName)");
-  const ib = order.indexOf("bar-button"), ig = order.findIndex((x) => /beats/.test(x));
-  check(ib >= 0 && ig === ib + 1, "Bar button sits directly before the counts 1-8 in the bottom bar (" + order.join(", ") + ")");
+  const ib = order.indexOf("bar-group"), ig = order.findIndex((x) => /beats/.test(x));
+  check(ib >= 0 && ig === ib + 1, "Bar selection sits directly before the counts 1-8 in the bottom bar (" + order.join(", ") + ")");
   check(await c.ev("[...document.querySelectorAll('#capture-bar label .caption')].map(e => e.textContent).join()").then((t) => !t.split(",").includes("Bar")), "rest of the video / capture bar unchanged (no Bar caption)");
   // camera bar on the right
   const cam = await c.json("(() => { const b = document.getElementById('camera-bar'); const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, left: r.left, labels: [...b.querySelectorAll('button.camera-radio')].map(x => x.textContent.trim()), inTop: !!document.querySelector('.panel.topbar .camera-radios') }; })()");
@@ -53,17 +66,42 @@ async function open(port, width, height, mobile) {
   for (let i = 0; i < 100; i++) { await sleep(200); s = await c.studio(); if (s.capture.state === "ready") break; }
   await sleep(500);
   s = await c.studio();
-  let bb = await c.json("(() => { const e = document.getElementById('bar-button'); return { on: e.getAttribute('aria-pressed'), text: e.textContent }; })()");
-  check(bb.on === "false" && s.capture.from === 1 && s.capture.to === 32, "Crossbody Lead (video): Bar off by default, full clip " + s.capture.from + "-" + s.capture.to);
-  await c.click("#bar-button"); s = await c.studio();
-  bb = await c.json("(() => { const e = document.getElementById('bar-button'); return { on: e.getAttribute('aria-pressed'), text: e.textContent }; })()");
-  check(bb.on === "true" && s.capture.from === 1 && s.capture.to === 8, "Bar click: on, bar 1 (" + s.capture.from + "-" + s.capture.to + ", " + bb.text + ")");
-  await c.click("#bar-button"); s = await c.studio();
-  check(s.capture.from === 9 && s.capture.to === 16, "Bar click again: bar 2 (" + s.capture.from + "-" + s.capture.to + ")");
-  for (let i = 0; i < 3; i++) await c.click("#bar-button");
-  s = await c.studio();
-  check(s.capture.from === 1 && s.capture.to === 32 && (await c.ev("document.getElementById('bar-button').getAttribute('aria-pressed')")) === "false", "after the last bar the button goes off again: full clip " + s.capture.from + "-" + s.capture.to);
-
+  const barState = () => c.json("(() => { const g = document.getElementById('bar-group'); return { range: g.getAttribute('data-range'), bars: [...g.querySelectorAll('button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ' ')).join(' '), label: g.querySelector('.bar-label').textContent }; })()");
+  const clickBar = async (n) => { await c.ev("document.querySelector('[data-bar-select=\"" + n + "\"]').click()"); await sleep(300); return c.studio(); };
+  let bs = await barState();
+  check(bs.label === "Bar" && bs.bars === "1  2  3  4 " && bs.range === "none" && s.capture.from === 1 && s.capture.to === 32, "Crossbody Lead (video): Bar 1 2 3 4 visible, all off by default, full clip " + s.capture.from + "-" + s.capture.to + " (" + bs.bars + ")");
+  s = await clickBar(1); bs = await barState();
+  check(s.capture.from === 1 && s.capture.to === 8 && bs.range === "1-1", "click Bar 1: bar 1 (" + s.capture.from + "-" + s.capture.to + ")");
+  s = await clickBar(3); bs = await barState();
+  check(s.capture.from === 1 && s.capture.to === 24 && bs.bars === "1* 2* 3* 4 ", "click Bar 3: contiguous range 1..3, counts 1-24 (" + s.capture.from + "-" + s.capture.to + ", " + bs.bars + ")");
+  s = await clickBar(3); bs = await barState();
+  check(s.capture.from === 1 && s.capture.to === 16 && bs.range === "1-2", "click boundary Bar 3: shrinks to 1..2 (" + s.capture.from + "-" + s.capture.to + ")");
+  s = await clickBar(1); s = await clickBar(2); bs = await barState();
+  check(bs.range === "none" && s.capture.from === 1 && s.capture.to === 32, "removing the last bars: all off, full clip " + s.capture.from + "-" + s.capture.to);
+  s = await clickBar(2); s = await clickBar(3); bs = await barState();
+  check(s.capture.from === 9 && s.capture.to === 24 && bs.range === "2-3", "Bar 2 then Bar 3: 9-24 (" + s.capture.from + "-" + s.capture.to + ")");
+  s = await clickBar(4); bs = await barState();
+  check(s.capture.from === 9 && s.capture.to === 32 && bs.range === "2-4", "then Bar 4: 2..4, 9-32 (" + s.capture.from + "-" + s.capture.to + ")");
+  // steps 1..8 work inside the selected bar range: count button 3 pauses on count 3 of the range
+  await c.click(".transport button.beat[data-count=\"3\"]"); await sleep(300); s = await c.studio();
+  check(s.capture.count === 3, "steps 1..8 usable within the bar range 2..4: count button 3 -> count " + s.capture.count + " (clip bar " + s.capture.clipBar + ")");
+  s = await clickBar(2); s = await clickBar(4); bs = await barState();
+  check(bs.range === "3-3", "shrink boundaries to Bar 3 (" + bs.range + ")");
+  s = await clickBar(3); bs = await barState();
+  check(bs.range === "none" && s.capture.from === 1 && s.capture.to === 32, "clicking the only active bar clears: full clip " + s.capture.from + "-" + s.capture.to);
+  // video BPM and speed buttons in the Steps bar, gone from the Video bar
+  const inVideo = await c.ev("document.getElementById('capture-bar').contains(document.getElementById('capture-bpm-video'))");
+  const inSteps = await c.ev("document.querySelector('.transport').contains(document.getElementById('capture-bpm-video')) && document.querySelector('.transport').contains(document.getElementById('steps-speed'))");
+  const bpmText = await c.ev("document.getElementById('capture-bpm-video').textContent");
+  check(!inVideo && inSteps && /^[0-9]+ BPM$/.test(bpmText), "video BPM button (" + bpmText + ") is in the Steps bar, not in the Video bar");
+  await c.ev("document.getElementById('capture-bpm-entry').click()"); await sleep(300);
+  await c.ev("document.getElementById('capture-bpm-video').click()"); await sleep(300); s = await c.studio();
+  const bpmActive = await c.ev("document.getElementById('capture-bpm-video').classList.contains('active')");
+  check(Math.abs(s.capture.bpm - s.capture.sourceBpm) < 0.5 && bpmActive, "video BPM button sets the video tempo " + s.capture.bpm + " and is marked active");
+  const speeds = [];
+  for (let i = 0; i < 3; i++) { await c.ev("document.getElementById('steps-speed').click()"); await sleep(300); s = await c.studio(); speeds.push((await c.ev("document.getElementById('steps-speed').textContent")) + "=" + (s.capture.bpm / s.capture.sourceBpm).toFixed(2)); }
+  check(speeds.join() === "0.75x=0.75,0.5x=0.50,1x=1.00", "speed button cycles 0.75x, 0.5x, 1x (0.25x would be below the 80 BPM minimum): " + speeds.join(", "));
+  await c.shot("ui-bars-bpm.png");
   // visibility buttons on the capture model
   const vis = async () => { const st = await c.studio(); return [st.capture.leaderVisible, st.capture.followerVisible]; };
   const visBtn = (label) => "[...document.querySelectorAll('.panel.topbar button.segment')].find(b => b.textContent.trim() === '" + label + "')";
@@ -118,6 +156,7 @@ async function open(port, width, height, mobile) {
   // loop seam: pose near the end of the full clip vs the start
   await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()");
   await c.shot("ui-desktop.png");
+  await compact(c, "Desktop");
   c.chrome.proc?.kill?.();
 }
 
@@ -150,10 +189,10 @@ async function open(port, width, height, mobile) {
   await c.shot("iphone-video-open.png");
   await c.click('[data-bar="Steps"]');
   b2 = await c.bars();
-  check(b2.Steps === "true" && b2.Video === "false" && (await c.visible("#bar-button")) && (await c.visible(".transport .beats")), "iPhone: Steps opens with the Bar button and counts 1-8, Video closed " + JSON.stringify(b2));
-  const bb = await c.json("(() => { const a = document.getElementById('bar-button').getBoundingClientRect(); const g = document.querySelector('.transport .beats').getBoundingClientRect(); return a.right <= g.left + 1 && Math.abs(a.top - g.top) < 20; })()");
+  check(b2.Steps === "true" && b2.Video === "false" && (await c.visible("#bar-group")) && (await c.visible(".transport .beats")), "iPhone: Steps opens with the Bar button and counts 1-8, Video closed " + JSON.stringify(b2));
+  const bb = await c.json("(() => { const a = document.getElementById('bar-group').getBoundingClientRect(); const g = document.querySelector('.transport .beats').getBoundingClientRect(); return a.right <= g.left + 1 && Math.abs(a.top - g.top) < 20; })()");
   const order2 = await c.json("[...document.querySelector(String.fromCharCode(46) + 'transport').children].map(e => e.id || e.className)");
-  check(bb || order2.indexOf("bar-button") < order2.findIndex(x => /beats/.test(x)), "iPhone: Bar button before the counts 1-8 (wrapped to the next row on a narrow screen): " + order2.join(", "));
+  check(bb || order2.indexOf("bar-group") < order2.findIndex(x => /beats/.test(x)), "iPhone: Bar button before the counts 1-8 (wrapped to the next row on a narrow screen): " + order2.join(", "));
   await c.shot("iphone-steps-open.png");
   await c.click('[data-bar="Camera"]');
   b2 = await c.bars();
@@ -162,6 +201,38 @@ async function open(port, width, height, mobile) {
   await c.shot("iphone-camera-open.png");
   const overflow = await c.ev("document.documentElement.scrollWidth <= innerWidth");
   check(overflow, "iPhone: no horizontal overflow");
+  await compact(c, "iPhone");
+}
+
+// Camera presets after a reload on the captured Crossbody Lead model (bug of 18 Dec 2026: only Video switched).
+{
+  const c = await open(9423, 1440, 900, false);
+  await c.set("#capture-model", "smplx-clothed-capture");
+  await c.set("#capture-figure", "Crossbody Lead");
+  let s;
+  for (let i = 0; i < 100; i++) { await sleep(200); s = await c.studio(); if (s.capture.state === "ready") break; }
+  await c.chrome.send("Page.reload", {});
+  await sleep(4000);
+  for (let i = 0; i < 100; i++) { await sleep(200); s = await c.studio(); if (s.capture && s.capture.state === "ready") break; }
+  await sleep(800);
+  s = await c.studio();
+  check(s.capture && s.capture.state === "ready", "after reload: captured Crossbody Lead model restored (" + (s.capture && s.capture.model) + ")");
+  const view = () => c.json("(() => { const v = window.salsaStudioCapture.view(); const s = window.salsaStudio; return { cam: v.camera.map(x => +x.toFixed(3)), tgt: v.target.map(x => +x.toFixed(3)), preset: s.cameraPreset, vis: [s.capture.leaderVisible, s.capture.followerVisible], prints: s.footprintsShown }; })()");
+  const press = async (name) => { await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === '" + name + "').click()"); await sleep(600); return view(); };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  let prev = await view();
+  const seen = {};
+  for (const name of ["Top", "Standard", "Side", "Standard", "Leader", "Follower", "Standard", "Video", "Standard", "Top", "Video", "Standard"]) {
+    const v = await press(name);
+    const moved = dist(v.cam, prev.cam) > 0.05 || dist(v.tgt, prev.tgt) > 0.05;
+    const modelsOk = name === "Top" || name === "Video" ? v.vis[0] === false && v.vis[1] === false : v.vis[0] === true && v.vis[1] === true;
+    check(moved && modelsOk && (name === 'Standard' ? ['Standard','Front'].includes(v.preset) : (name === 'Leader' || name === 'Follower' ? v.preset === 'Behind' + name : v.preset === name)), "after reload, camera '" + name + "': camera/target moved " + JSON.stringify(prev.cam) + " -> " + JSON.stringify(v.cam) + ", preset " + v.preset + ", models " + JSON.stringify(v.vis));
+    seen[name] = v.cam;
+    prev = v;
+    if (name === "Leader") await c.shot("cam-leader.png");
+    if (name === "Follower") await c.shot("cam-follower.png");
+  }
+  c.chrome.proc?.kill?.();
 }
 
 if (failures.length) { console.log(failures.length + " check(s) failed"); process.exit(1); }
