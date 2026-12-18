@@ -68,3 +68,42 @@ button.beat.active { background: #f5c542; color: #1d2230; font-weight: 600; }
 .capture-bar input[type="number"] { width: 3.6em; }
 .capture-bar :disabled { opacity: 0.45; cursor: not-allowed; }
 .capture-bar .capture-info { margin-left: auto; color: #9aa4c4; font-variant-numeric: tabular-nums; }
+
+/* migrated "Bar" button before the counts 1-8 in the bottom bar */
+.transport button.bar-button { flex: none; border: 1px solid #4a5370; border-radius: 6px; padding: 4px 10px; }
+.transport button.bar-button.active { background: #f5c542; color: #1d2230; font-weight: 600; }
+
+/* collapsible bars: Menu (top bar), Sound (band strip), Video (capture bar), Steps (bottom bar) */
+button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1ea; }
+.panel.topbar button.menu-toggle { display: none; }
+.panel.topbar.collapsed > :not(button.menu-toggle) { display: none; }
+.panel.topbar.collapsed button.menu-toggle { display: inline-block; }
+.panel.topbar .title.menu-title { cursor: pointer; }
+.instrument-strip button.bar-toggle { pointer-events: auto; width: 92px; margin-bottom: 6px; }
+.instrument-strip.collapsed > :not(button.bar-toggle) { display: none; }
+.capture-bar.collapsed > :not(button.bar-toggle) { display: none; }
+.transport.collapsed > :not(button.bar-toggle) { display: none; }
+
+/* phone layout: the bars stack along the edges and wrap instead of overflowing */
+@media (max-width: 700px) {
+  .panel.topbar { right: 12px; max-height: 60vh; overflow-y: auto; }
+  .count { font-size: 40px; right: 16px; top: 60px; }
+  .instrument-strip { top: auto !important; bottom: 120px; right: 8px; justify-content: flex-end; }
+  .instrument-strip.collapsed { width: auto; }
+  .instrument-strip.collapsed button.bar-toggle { width: auto; }
+  .capture-bar { bottom: 64px; max-height: 45vh; overflow-y: auto; }
+  .transport { flex-wrap: wrap; gap: 6px 8px; left: 8px; right: 8px; bottom: 8px; }
+  .transport input.scrubber { flex: 1 1 80px; min-width: 60px; }
+  .transport input.bpm-slider { width: 80px; }
+  button.beat { min-width: 28px; padding: 4px 6px; }
+}
+
+/* camera bar: the camera presets in their own collapsible bar on the right side */
+.camera-bar { position: fixed; right: 12px; top: 100px; z-index: 3; background: rgba(20, 24, 36, 0.82); padding: 6px; border-radius: 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.camera-bar .camera-radios { display: flex; flex-direction: column; gap: 4px; }
+.camera-bar button.camera-radio { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; font-size: 12px; white-space: nowrap; user-select: none; color: #c9d1ea; background: #232838; }
+.camera-bar button.camera-radio::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #4a5370; }
+.camera-bar button.camera-radio.on { background: #34405c; border-color: #f5c542; color: #fff; }
+.camera-bar button.camera-radio.on::before { background: #f5c542; box-shadow: 0 0 4px #f5c542; }
+.camera-bar.collapsed > :not(button.bar-toggle) { display: none; }
+.instrument-strip { top: 250px !important; }

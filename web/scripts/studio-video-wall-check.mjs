@@ -14,6 +14,18 @@ const viewer = process.argv[2] || "http://127.0.0.1:5175/";
 const shots = process.argv[3];
 const failures = [];
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) failures.push(what); };
+// the "Bar" dropdown moved to the "Bar" button before the counts 1-8: click it until bar n is selected
+// (off -> Bar 1 -> Bar 2 -> ... -> last bar -> off)
+async function selectBar(n) {
+  for (let i = 0; i < 12; i++) {
+    const b = await jsonBar();
+    if (b.on && (b.text === "Bar " + n || (n === 1 && b.text === "Bar"))) return;
+    await ev("document.getElementById('bar-button').click()");
+    await sleep(200);
+  }
+  throw new Error("bar " + n + " not reached via the Bar button");
+}
+const jsonBar = () => ev("JSON.stringify((() => { const e = document.getElementById('bar-button'); return { on: e.getAttribute('aria-pressed') === 'true', text: e.textContent }; })())").then(JSON.parse);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = await launchMutedChrome({ port: 9364, width: 1440, height: 900 });
 const errors = [];
@@ -239,7 +251,7 @@ await seek(0); s = await settled("phase 2");
 check(s.capture.phase === 2 && s.capture.count === 7, "phase 2 starts the range on count " + s.capture.count);
 await setControl("#capture-phase", "0");
 await setControl("#capture-range", "1-8");
-await setControl("#capture-bar-select", "1");
+await selectBar(1);
 
 // mirrored
 await setBox("#capture-mirror", true);

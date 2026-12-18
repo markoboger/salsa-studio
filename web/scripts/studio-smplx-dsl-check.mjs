@@ -13,6 +13,18 @@ const viewer = process.argv[2] || "http://127.0.0.1:5175/";
 const shots = process.argv[3];
 const failures = [];
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) failures.push(what); };
+// the "Bar" dropdown moved to the "Bar" button before the counts 1-8: click it until bar n is selected
+// (off -> Bar 1 -> Bar 2 -> ... -> last bar -> off)
+async function selectBar(n) {
+  for (let i = 0; i < 12; i++) {
+    const b = await jsonBar();
+    if (b.on && (b.text === "Bar " + n || (n === 1 && b.text === "Bar"))) return;
+    await ev("document.getElementById('bar-button').click()");
+    await sleep(200);
+  }
+  throw new Error("bar " + n + " not reached via the Bar button");
+}
+const jsonBar = () => ev("JSON.stringify((() => { const e = document.getElementById('bar-button'); return { on: e.getAttribute('aria-pressed') === 'true', text: e.textContent }; })())").then(JSON.parse);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = await launchMutedChrome({ port: 9363, width: 1440, height: 900 });
 const errors = [];
@@ -258,7 +270,7 @@ if (clothedOnDisk) {
   // frames on the count grid, up to bar 4 (beyond the Basic Step's 340 frames)
   const poses = [];
   for (const [bar, p] of [[1, 0], [1, 4.5], [4, 0], [4, 7.5]]) {
-    await setControl("#capture-bar-select", String(bar));
+    await selectBar(bar);
     await ev("window.salsaStudioCapture.seek(" + p + ")");
     let st;
     for (let i = 0; i < 40; i++) { await sleep(60); st = await studio(); if (!st.capture.videoWall.seeking && st.capture.videoWall.inSync) break; }
@@ -270,7 +282,7 @@ if (clothedOnDisk) {
       "bar " + bar + " position " + p + ": clip frame " + st.capture.frame + " (want " + want + "), video frame " + vw.shownFrame + " presented " + (+vw.presentedTime).toFixed(4) + " s");
   }
   check(poses.every((p) => finite(p)) && poses.slice(1).every((p, i) => !same(p, poses[i])), "Crossbody Lead pose changes across the counts, no NaN");
-  await setControl("#capture-bar-select", "1");
+  await selectBar(1);
   await ev("window.salsaStudioCapture.seek(4.5)"); await sleep(500);
   await screenshot("studio-crossbody-lead.png");
   // play at 138 and at the video tempo: wall in sync, music at bpm / 190.4
@@ -376,15 +388,16 @@ if (clothedOnDisk) {
     await sleep(500);
     check((await source()) === "crossbody-lead", model + " Crossbody Lead: foot markers from the capture (" + (await source()) + ")");
     await markerFit("Crossbody Lead on " + model, [0.5, 2.5, 4.5, 6.5]);
-    // independent reference: sole centres of the skinned shoe / foot meshes computed offline (numpy) at count 1 and 5
+    // independent reference: centres of the rendered feet (middle of the heel-to-toe extent along ankle -> toe, middle across),
+    // computed offline in Blender from the skinned shoe / foot meshes at count 1 and 5 (the footprint is centred on the foot)
     const truth = model === "smplx"
-      ? { 0: { "Leader/Left": [-0.2597, 0.1179], "Leader/Right": [-0.1523, -0.1705], "Follower/Left": [-0.4692, -0.2690], "Follower/Right": [-0.6489, 0.0434] },
-          4: { "Leader/Left": [0.1675, 0.1477], "Leader/Right": [0.3227, -0.0105], "Follower/Left": [-0.0628, -0.3453], "Follower/Right": [-0.2106, -0.0673] } }
-      : { 0: { "Leader/Left": [-0.2401, 0.1106], "Leader/Right": [-0.1096, -0.1596], "Follower/Left": [-0.5653, -0.2334], "Follower/Right": [-0.6452, 0.0332] },
-          4: { "Leader/Left": [0.1597, 0.1466], "Leader/Right": [0.3122, -0.0087], "Follower/Left": [-0.1633, -0.3636], "Follower/Right": [-0.2787, -0.1037] } };
+      ? { 0: { "Leader/Left": [-0.3266, 0.1271], "Leader/Right": [-0.1123, -0.1475], "Follower/Left": [-0.4821, -0.2476], "Follower/Right": [-0.7397, -0.0013] },
+          4: { "Leader/Left": [0.0701, 0.1532], "Leader/Right": [0.4184, 0.0215], "Follower/Left": [-0.0774, -0.3341], "Follower/Right": [-0.2460, -0.0987] } }
+      : { 0: { "Leader/Left": [-0.3298, 0.1291], "Leader/Right": [-0.1157, -0.1492], "Follower/Left": [-0.4848, -0.2480], "Follower/Right": [-0.7431, -0.0012] },
+          4: { "Leader/Left": [0.0663, 0.1554], "Leader/Right": [0.4162, 0.0195], "Follower/Left": [-0.0789, -0.3357], "Follower/Right": [-0.2483, -0.0984] } };
     let worst = 0, cnt = 0;
     for (const k of [0, 4]) for (const s2 of await soles(k)) { const t = truth[k][s2.dancer + "/" + s2.foot]; worst = Math.max(worst, Math.hypot(s2.wx - t[0], s2.wz - t[1])); cnt++; }
-    check(cnt === 8 && worst < 0.015, "Crossbody Lead on " + model + ": soles match the offline skinned-mesh reference at counts 1 and 5 (max " + (worst * 100).toFixed(2) + " cm)");
+    check(cnt === 8 && worst < 0.015, "Crossbody Lead on " + model + ": foot centres match the offline skinned-mesh reference at counts 1 and 5 (max " + (worst * 100).toFixed(2) + " cm)");
     await ev("window.salsaStudioCapture.seek(2.5)"); await sleep(400);
     await screenshot(model === "smplx" ? "studio-foot-markers-crossbody-smplx.png" : "studio-foot-markers-crossbody-clothed.png");
   }

@@ -354,6 +354,11 @@ final class App:
 
   // ---------- transport bar (bottom edge): Play, beats 1-8, scrubber ----------
   private val transportBar   = el[html.Div]("div", "transport")
+  /** "Bar" button before the counts 1-8 (migrated from the Bar dropdown of the capture bar). */
+  private val barButton = el[html.Button]("button", "beat bar-button", "Bar")
+  /** Per step: whether the bar selection is on (None: the step's default) and the bar chosen last. */
+  private val barOnByStep  = scala.collection.mutable.Map.empty[String, Boolean]
+  private val barByStep    = scala.collection.mutable.Map.empty[String, Int]
   private val transportPlay  = el[html.Button]("button", "play", "Play")
   /** Small play icon in the top bar (triangle only); it clicks the same Play button as the bottom bar. */
   private val topPlayButton  = el[html.Button]("button", "top-play")
@@ -400,6 +405,8 @@ final class App:
     }
   /** Does the camera look straight down (CameraPreset.looksStraightDown)? Then both mannequins are hidden. */
   private var topDown: Boolean = false
+  /** The Video camera view: only the video, so the models and the footprints are hidden. */
+  private def videoView: Boolean = cameraPreset == CameraPreset.Video
   /** The couple's placements on screen now (for the camera presets). */
   private var couple: Option[(Placement, Placement)] = None
 
@@ -407,7 +414,8 @@ final class App:
   private def applyCameraPreset(p: CameraPreset): Unit =
     cameraPreset = p
     syncCameraRadios()
-    for (l, f) <- couple; cp <- CameraPreset.pose(p, l, f) do
+    val videoCp = if p == CameraPreset.Video then Some(CameraPreset.videoPose(videoWall.wallLayout, 45.0, camera.aspect)) else None
+    for cp <- videoCp.orElse(couple.flatMap((l, f) => CameraPreset.pose(p, l, f))) do
       camera.position.set(cp.position.x, cp.position.y, cp.position.z)
       controls.target.set(cp.target.x, cp.target.y, cp.target.z)
       controls.update()
@@ -426,6 +434,8 @@ final class App:
   private def applyVisibility(): Unit =
     leader.root.visible = capture.model.showsMannequins && CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown)
     follower.root.visible = capture.model.showsMannequins && CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown)
+    // the same Both / Leader / Follower buttons also show or hide the SMPL-X dancers (DSL stage and capture stage)
+    captureStage.setDancerVisibility(visibility.shows(Dancer.Leader), visibility.shows(Dancer.Follower))
     visibilityButtons.foreach { (v, b) =>
       val active = v == visibility
       b.className = if active then "segment active" else "segment"
@@ -534,7 +544,8 @@ final class App:
     variantSel.title = TopBar.Item.Variation.label
     panel.classList.add("topbar")
     // a small caption above the captioned controls (TopBar.caption)
-    TopBar.Items.foreach { i =>
+    // the camera presets live in their own collapsible bar on the right side, not in the top bar
+    TopBar.Items.filterNot(_ == TopBar.Item.Camera).foreach { i =>
       val e = topBarElements(i)
       TopBar.caption(i) match
         case Some(text) =>
@@ -551,7 +562,83 @@ final class App:
     buildCaptureBar()
     app.appendChild(captureBar)
     app.appendChild(bandStrip.element)
+    setupCollapsibleBars(panel)
     updateBpmLabel()
+
+  private def currentStep: String =
+    if capture.active && capture.take == CaptureTake.CrossbodyLead then CapturedFigures.CrossbodyLeadName else figure.name
+
+  private def barOn: Boolean = barOnByStep.getOrElse(currentStep, BarButton.defaultOn(currentStep))
+
+  private def clickBarButton(): Unit =
+    val step = currentStep
+    val bars = BarButton.bars(step, activeClipBars)
+    val (on, bar) = BarButton.click(barOn, barByStep.getOrElse(step, 1), bars)
+    barOnByStep(step) = on
+    barByStep(step) = bar
+    if capture.active then setCapture(if on then capture.onBar(bar) else capture.withFullClip)
+    syncBarButton()
+
+  private def syncBarButton(): Unit =
+    val step = currentStep
+    val bars = BarButton.bars(step, activeClipBars)
+    val on   = barOn
+    barButton.textContent = BarButton.label(on, barByStep.getOrElse(step, 1), bars)
+    barButton.classList.toggle("active", on)
+    barButton.setAttribute("aria-pressed", on.toString)
+    barButton.title = if on then "Bar selection on: one 8-count bar (click: next bar / off)" else "Bar selection off: the whole clip (click: on)"
+    barButton.asInstanceOf[js.Dynamic].disabled = !capture.active
+
+  // ---- collapsible bars (engine CollapsibleBars): Menu (top bar), Sound (band strip), Video (capture bar), Steps ----
+  private var uiBars: CollapsibleBars.State = CollapsibleBars.defaultState(CollapsibleBars.isNarrow(dom.window.innerWidth))
+  private var uiBarsNarrow: Boolean         = CollapsibleBars.isNarrow(dom.window.innerWidth)
+  private val barToggles = scala.collection.mutable.Map.empty[UiBar, html.Button]
+  private val cameraBar = el[html.Div]("div", "camera-bar")
+
+  private def renderUiBars(panel: html.Element): Unit =
+    def open(b: UiBar) = uiBars.getOrElse(b, true)
+    panel.classList.toggle("collapsed", !open(UiBar.Menu))
+    bandStrip.element.classList.toggle("collapsed", !open(UiBar.Sound))
+    captureBar.classList.toggle("collapsed", !open(UiBar.Video))
+    transportBar.classList.toggle("collapsed", !open(UiBar.Steps))
+    cameraBar.classList.toggle("collapsed", !open(UiBar.Camera))
+    barToggles.foreach((b, t) => t.setAttribute("aria-expanded", open(b).toString))
+
+  private def setupCollapsibleBars(panel: html.Element): Unit =
+    def toggleButton(b: UiBar, text: String): html.Button =
+      val t = el[html.Button]("button", "bar-toggle", text)
+      t.setAttribute("type", "button")
+      t.setAttribute("data-bar", b.toString)
+      t.title = s"$text: open / close"
+      t.onclick = _ => { uiBars = CollapsibleBars.toggle(uiBars, b, uiBarsNarrow); renderUiBars(panel) }
+      barToggles(b) = t
+      t
+    // Menu: collapsed it shows "Menu" (a click opens it); open, a click on "Salsa Studio" closes it again
+    val menuToggle = toggleButton(UiBar.Menu, "Menu")
+    menuToggle.classList.add("menu-toggle")
+    panel.insertBefore(menuToggle, panel.firstChild)
+    val title = panel.querySelector(".title")
+    if title != null then
+      title.asInstanceOf[html.Element].classList.add("menu-title")
+      title.asInstanceOf[html.Element].setAttribute("title", "Close the menu")
+      title.asInstanceOf[html.Element].onclick = _ => { uiBars = CollapsibleBars.closeMenu(uiBars); renderUiBars(panel) }
+    // Sound: a "Sound" button at the top of the band strip
+    bandStrip.element.insertBefore(toggleButton(UiBar.Sound, "Sound"), bandStrip.element.firstChild)
+    // Video: a "Video" button at the start of the capture bar
+    captureBar.insertBefore(toggleButton(UiBar.Video, "Video"), captureBar.firstChild)
+    // Camera: its own collapsible bar on the right side with all presets (Standard, Top, Side, Leader, Follower, Video)
+    cameraBar.id = "camera-bar"
+    cameraBar.setAttribute("role", "group")
+    cameraBar.setAttribute("aria-label", "Camera")
+    cameraBar.append(toggleButton(UiBar.Camera, "Camera"), cameraGroup)
+    document.getElementById("app").appendChild(cameraBar)
+    // Steps: a "Steps" button at the start of the bottom bar
+    transportBar.insertBefore(toggleButton(UiBar.Steps, "Steps"), transportBar.firstChild)
+    dom.window.addEventListener("resize", (_: dom.Event) => {
+      val n = CollapsibleBars.isNarrow(dom.window.innerWidth)
+      if n != uiBarsNarrow then { uiBarsNarrow = n; uiBars = CollapsibleBars.defaultState(n); renderUiBars(panel) }
+    })
+    renderUiBars(panel)
 
   /** Wires the bottom bar. Play is the panel's Play button (same behaviour, resumes from the shown beat); a beat
     * button or the scrubber pauses at that beat's exact pose (Transport).
@@ -577,6 +664,11 @@ final class App:
       b.onclick = _ => goToBeat(Transport().goToCount(count))
       beatGroup.appendChild(b)
     }
+    // the migrated "Bar" button: before the counts 1-8 (engine BarButton)
+    barButton.setAttribute("type", "button")
+    barButton.id = "bar-button"
+    barButton.onclick = _ => clickBarButton()
+    transportBar.appendChild(barButton)
     transportBar.appendChild(beatGroup)
     scrubber.setAttribute("type", "range")
     scrubber.setAttribute("aria-label", "Position in the 8-count")
@@ -847,7 +939,6 @@ final class App:
   private val rangeSel     = el[html.Select]("select", "capture-range")
   private val fromIn       = el[html.Input]("input", "capture-from")
   private val toIn         = el[html.Input]("input", "capture-to")
-  private val barSel       = el[html.Select]("select", "capture-bar-select")
   private val onceBox      = el[html.Input]("input", "capture-once")
   private val mirrorBox    = el[html.Input]("input", "capture-mirror")
   private val phaseIn      = el[html.Input]("input", "capture-phase")
@@ -874,8 +965,6 @@ final class App:
         val o = el[html.Option]("option", text = if r == "custom" then "from-to" else r.replace("-", "\u2013")); o.value = r
         rangeSel.appendChild(o)
       }
-      barSel.innerHTML = ""
-      (1 to bars).foreach { b => val o = el[html.Option]("option", text = b.toString); o.value = b.toString; barSel.appendChild(o) }
 
   private def labelled(caption: String, e: html.Element): html.Element =
     val l = el[html.Label]("label", "capture-field")
@@ -893,7 +982,6 @@ final class App:
     rangeSel.id = "capture-range"
     for (i, id) <- List(fromIn -> "capture-from", toIn -> "capture-to") do
       i.id = id; i.setAttribute("type", "number"); i.min = "1"; i.max = "8"; i.step = "1"
-    barSel.id = "capture-bar-select"
     syncBarAndRangeOptions(activeClipBars)
     onceBox.id = "capture-once"; onceBox.setAttribute("type", "checkbox")
     mirrorBox.id = "capture-mirror"; mirrorBox.setAttribute("type", "checkbox")
@@ -944,16 +1032,15 @@ final class App:
     toIn.onchange = _ => applyTo()
     fromIn.onkeydown = e => if e.key == "Enter" then applyFrom()
     toIn.onkeydown = e => if e.key == "Enter" then applyTo()
-    barSel.onchange = _ => barSel.value.toIntOption.foreach(b => setCapture(capture.onBar(b)))
     onceBox.onchange = _ => setCapture(capture.withOnce(onceBox.checked))
     mirrorBox.onchange = _ => setCapture(capture.withMirrored(mirrorBox.checked))
     phaseIn.onchange = _ => phaseIn.value.toDoubleOption.foreach(p => setCapture(capture.withPhase(p)))
     entryBpmBtn.onclick = _ => setBpm(CaptureSettings.EntryBpm)
     videoBpmBtn.onclick = _ => setBpm(captured.fold(gvhmrBinding.sourceBpm)(_.binding.sourceBpm))
-    captureOnly ++= Seq(rangeSel, fromIn, toIn, barSel, onceBox, mirrorBox, phaseIn) // wall, audio and tempo buttons: every model
+    captureOnly ++= Seq(rangeSel, fromIn, toIn, onceBox, mirrorBox, phaseIn) // wall, audio and tempo buttons: every model
     captureBar.append(
       labelled("Body", modelSel), labelled("Figure", figureMenu), labelled("Counts", rangeSel), labelled("from", fromIn), labelled("to", toIn),
-      labelled("Bar", barSel), labelled("once", onceBox), labelled("phase", phaseIn), labelled("mirrored", mirrorBox),
+      labelled("once", onceBox), labelled("phase", phaseIn), labelled("mirrored", mirrorBox),
       labelled("Video wall", videoWallBox), labelled("Video audio", videoAudioBox),
       labelled("BPM", entryBpmBtn), videoBpmBtn, captureInfo)
     syncCaptureBar()
@@ -997,7 +1084,6 @@ final class App:
     rangeSel.value = CaptureSettings.rangeLabel(capture, bars)
     fromIn.value = effFrom.toString
     toIn.value = effTo.toString
-    barSel.value = capture.effectiveBar(bars).toString
     onceBox.checked = capture.once
     mirrorBox.checked = capture.mirrored
     videoWallBox.checked = capture.videoWall
@@ -1008,6 +1094,7 @@ final class App:
     captured.foreach(c => videoBpmBtn.textContent = f"Video ${c.binding.sourceBpm}%.0f")
     captureOnly.foreach(_.asInstanceOf[js.Dynamic].disabled = !capture.active)
     captureBar.className = if capture.active then "capture-bar active" else "capture-bar"
+    syncBarButton()
 
   /** New capture settings. Entering a capture model from the mannequins starts at 138 bpm (CaptureSettings.EntryBpm)
     * and at the range's first count; switching between the mannequins and a capture pauses. A new range, bar, once or
@@ -1041,7 +1128,14 @@ final class App:
     captureClipTime = c.clipTimeAt(beat)
     showCaptureFootprints(c, beat)
     followTravel(Vec2(0, 0))
-    captureStage.update(captureClipTime)
+    // endless loops (default) close their seam: the last counts blend towards the pose at the loop start (LoopClosure)
+    val loopRange =
+      if c.controls.loop then
+        val r = c.playedCounts
+        Some((c.binding.firstCountAt + (r.first - 1) * c.binding.secondsPerCount, c.binding.firstCountAt + r.last * c.binding.secondsPerCount,
+          c.binding.secondsPerCount))
+      else None
+    captureStage.updateLooped(captureClipTime, loopRange)
     // the source video and its music on the same clock, frame by frame
     videoWall.update(captureClipTime, c.controls.mirrored, clock.isDefined && !c.isFinishedAt(beat), bpm, c.binding.sourceBpm, capture.videoAudio)
     val count = c.countAt(beat)
@@ -1213,11 +1307,15 @@ final class App:
     dom.window.setInterval(() => save(), 500)
     renderer.setAnimationLoop { (_: Double) =>
       captureStage.show(captured)
+      captureStage.hideForTopView(topDown || videoView)
+      if videoView then
+        leader.root.visible = false
+        follower.root.visible = false
       videoWall.useTake(if capture.active then capture.take else CaptureTake.BasicStep)
       videoWall.show(capture.showsVideoWall)
       syncFigureMenu()
       val (leaderShown, followerShown) =
-        (CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown), CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown))
+        (CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown || videoView), CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown || videoView))
       smplxNeutralStage.show(capture.model == BodyModel.SmplxDsl, leaderShown, followerShown)
       smplxClothedStage.show(capture.model == BodyModel.SmplxClothed, leaderShown, followerShown)
       val (count, shownFigure) = staticPosition match
@@ -1258,6 +1356,7 @@ final class App:
       updateTopDown()
       footprintView.faceCamera(camera.position, controls.target)
       updateTransport()
+      if videoView then footprintView.hide() // the Video view shows only the video
       renderer.render(scene, camera)
       frames += 1
       dom.window.asInstanceOf[js.Dynamic].salsaStudio =

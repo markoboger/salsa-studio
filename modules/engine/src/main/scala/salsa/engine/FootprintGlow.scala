@@ -36,3 +36,20 @@ object FootprintGlow:
   def stepEdge(fp: Footprint, g: FootprintGlow): Option[Double] =
     if fp.next || !g.steps then None
     else Some(if fp.status == FootprintStatus.Completed && !fp.stance then DancedEdgeOpacity else StepEdgeOpacity)
+
+/** How danced and upcoming footprints are told apart (FootprintView):
+  *  - danced (completed) steps and the spot the foot stands on now (stance) are filled, dark and less transparent;
+  *  - upcoming (planned) steps are outlines only, drawn with the footprint's strength as opacity, which grows the
+  *    nearer the step is in the future (MotionFootprints.upcomingStrength for captures, Footprints.plannedStrength
+  *    for the DSL figures).
+  */
+object FootprintStyle:
+  /** Width (m) of the outline of an upcoming step. */
+  val OutlineWidth: Double = 0.007
+
+  def outlineOnly(fp: Footprint): Boolean = fp.status == FootprintStatus.Planned && !fp.stance
+
+  def outlineOpacity(fp: Footprint): Double = math.max(0.15, math.min(1.0, fp.strength))
+
+  /** Minimum opacity of a filled danced footprint. */
+  val CompletedOpacity: Double = 0.8

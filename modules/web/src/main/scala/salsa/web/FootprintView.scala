@@ -2,7 +2,7 @@ package salsa.web
 
 import org.scalajs.dom
 import salsa.dsl.{Dancer, Foot, FootContact, Vec2}
-import salsa.engine.{Footprint, FootprintColors, FootprintEdits, FootprintGlow, FootprintKey, FootprintLayer, FootprintShape, FootprintStatus, Footprints, KeyValueFootprintEditStore, ShoeOutline}
+import salsa.engine.{Footprint, FootprintColors, FootprintEdits, FootprintGlow, FootprintKey, FootprintLayer, FootprintShape, FootprintStatus, FootprintStyle, Footprints, KeyValueFootprintEditStore, ShoeOutline}
 import salsa.web.three.{BufferGeometry, Group, Material, Mesh, OrbitControls, PerspectiveCamera, PlaneGeometry, Vector3}
 import scala.collection.mutable
 import scala.scalajs.js
@@ -208,12 +208,19 @@ final class FootprintView(parent: Group):
     // the stance footprint (weight on it) filled in a darker shade; every other one in the foot colour
     val c       = if fp.stance then FootprintColors.stance(fp.dancer, fp.foot) else color(fp.dancer, fp.foot)
     def level(a: Double) = math.max(0.02, math.round(a * 100) / 100.0) // cached materials per 1 % of opacity
-    val opacity = level(fp.strength) // Footprints: stance dark, the other planned steps subtle, danced steps fainter
+    // danced (completed) steps are filled and dark: at least FootprintStyle.CompletedOpacity
+    val opacity = level(if fp.status == FootprintStatus.Completed then math.max(fp.strength, FootprintStyle.CompletedOpacity) else fp.strength)
     val ghost   = level(fp.strength * 0.3)
     def part(name: ShoeOutline.Part, a: Double, y: Double = 0) =
       g.add(flat(geometry(name, fp.dancer, fp.foot), material(c, a), y, if a == ghost && ghost != opacity then OrderGhost else OrderFill))
     import ShoeOutline.Part
-    fp.contact match
+    // upcoming steps are outlines only (FootprintStyle); danced steps and the stance print are filled
+    val outlineOnly = FootprintStyle.outlineOnly(fp)
+    if outlineOnly then
+      val a = level(FootprintStyle.outlineOpacity(fp))
+      for q <- Seq(Part.Sole, Part.Heel) do
+        g.add(flat(ring(q, fp.dancer, fp.foot, -FootprintStyle.OutlineWidth, 0.0), material(c, a), Lift, OrderFill))
+    else fp.contact match
       case FootContact.Whole => // Step: the whole shoeprint, sole and heel
         Seq(Part.Sole, Part.Heel).foreach(part(_, opacity))
       case FootContact.Ball => // Tap: only the ball strip of the sole, the rest a ghost

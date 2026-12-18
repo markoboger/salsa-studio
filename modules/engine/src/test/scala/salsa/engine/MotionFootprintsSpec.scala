@@ -41,20 +41,46 @@ class MotionFootprintsSpec extends AnyFunSuite with Matchers:
     (lm - fm).length should be > 0.3
     (lm - fm).length should be < 0.7
 
-  test("captured footprints: both feet of both dancers, planned ahead and danced, stance on the landed count"):
-    def sole(d: Dancer, f: Foot, k: Int): SoleMark =
-      val x = (if d == Dancer.Leader then -0.3 else 0.3) + (if f == Foot.Left then 0.08 else -0.08)
-      SoleMark(Vec2(x, 0.05 * Math.floorMod(k, 8)), 0.0, if f == Foot.Right then 0.0 else 0.02)
-    val prints = MotionFootprints.captured("Crossbody Lead", 3.2, sole)
+  /** A travelling capture: every count both feet move 0.2 m along +z, dancers apart. */
+  private def travel(d: Dancer, f: Foot, k: Int): SoleMark =
+    val x = (if d == Dancer.Leader then -0.3 else 0.3) + (if f == Foot.Left then 0.08 else -0.08)
+    SoleMark(Vec2(x, 0.2 * k), 0.0, if f == Foot.Right then 0.0 else 0.02)
+
+  test("captured footprints: only the one 8-count on screen, both feet of both dancers, stance on the landed count"):
+    val prints = MotionFootprints.captured("Crossbody Lead", 3.2, travel)
     prints.map(_.dancer).distinct.size shouldBe 2
     prints.map(_.foot).distinct.size shouldBe 2
     prints.count(_.stance) shouldBe 2
     prints.filter(_.stance).foreach(_.foot shouldBe Foot.Right)
     prints.forall(p => p.keys.forall(_.figure == "Crossbody Lead")) shouldBe true
+    // every mark belongs to the first bar (beats 0..7)
+    prints.flatMap(_.beats).foreach(k => (k >= 0 && k <= 7) shouldBe true)
+    // in the second bar only beats 8..15
+    val bar2 = MotionFootprints.captured("Crossbody Lead", 11.4, travel)
+    bar2.flatMap(_.beats).foreach(k => (k >= 8 && k <= 15) shouldBe true)
     // a foot that stays on one spot is one mark with several counts
     val still = MotionFootprints.captured("Crossbody Lead", 3.2, (d, f, _) => SoleMark(Vec2(if d == Dancer.Leader then -0.3 else 0.3, 0), 0))
     still.size should be <= 6
-    still.exists(_.counts.size > 1) shouldBe true
+    still.groupBy(p => (p.dancer, p.foot)).values.foreach(_.size shouldBe 1) // one mark per foot on its spot
+
+  test("captured footprints: danced steps are completed and strong, upcoming steps planned, clearer the nearer"):
+    val prints = MotionFootprints.captured("Crossbody Lead", 3.2, travel).filterNot(_.stance)
+    val done   = prints.filter(_.status == FootprintStatus.Completed)
+    val coming = prints.filter(_.status == FootprintStatus.Planned)
+    done should not be empty
+    coming should not be empty
+    done.foreach(p => p.beats.foreach(_ should be <= 3))
+    coming.foreach(p => p.beats.foreach(_ should be > 3))
+    done.foreach(_.strength shouldBe MotionFootprints.CompletedStrength)
+    coming.foreach(FootprintStyle.outlineOnly(_) shouldBe true) // upcoming: outline only, completed: filled
+    // nearer future = stronger outline
+    val byAhead = coming.map(p => (p.beats.filter(_ > 3).min - 3, p.strength)).sortBy(_._1)
+    byAhead.sliding(2).foreach(w => if w.size == 2 && w(1)._1 > w(0)._1 then w(1)._2 should be < w(0)._2)
+    MotionFootprints.upcomingStrength(1) should be > MotionFootprints.upcomingStrength(4)
+    FootprintStyle.outlineOnly(coming.head) shouldBe true
+    FootprintStyle.outlineOnly(done.head) shouldBe false
+    MotionFootprints.barBeats(3.2) shouldBe Vector.range(0, 8)
+    MotionFootprints.barBeats(11.4) shouldBe Vector.range(8, 16)
 
   test("captured footprints before the first dance beat are all planned"):
     val prints = MotionFootprints.captured("Crossbody Lead", -0.5, (_, _, _) => SoleMark(Vec2(0, 0), 0))

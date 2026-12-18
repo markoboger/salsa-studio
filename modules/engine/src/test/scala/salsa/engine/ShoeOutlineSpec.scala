@@ -56,7 +56,7 @@ class ShoeOutlineSpec extends AnyFunSuite with Matchers:
     ShoeOutline.widthAt(Dancer.Leader, 0.5) should be > 0.008     // a rounded front
     val fHeel = math.abs(ShoeOutline.area(out(Dancer.Follower, Foot.Left, Part.Heel)))
     val lHeel = math.abs(ShoeOutline.area(out(Dancer.Leader, Foot.Left, Part.Heel)))
-    fHeel should be < 0.0003 // under 3 cm²: a heel tip
+    fHeel should be < 0.0006 // a heel tip, far smaller than the block heel (footprints sized to the SMPL-X feet)
     lHeel should be > 0.0010 // a block heel, over 10 cm²
     lHeel should be > 4 * fHeel
     // the block heel is nearly as wide as the shoe

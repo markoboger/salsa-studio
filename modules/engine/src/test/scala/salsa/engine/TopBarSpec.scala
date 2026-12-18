@@ -76,7 +76,7 @@ class TopBarSpec extends AnyFunSuite:
   }
 
   test("the camera view is a row of five radio buttons labelled Standard, Top, Side, Leader, Follower") {
-    assert(CameraPreset.Radios.map(_.label) == Vector("Standard", "Top", "Side", "Leader", "Follower"))
+    assert(CameraPreset.Radios.map(_.label) == Vector("Standard", "Top", "Side", "Leader", "Follower", "Video"))
   }
 
   test("the play icon is labelled Play for accessibility") {

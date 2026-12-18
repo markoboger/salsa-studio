@@ -162,6 +162,8 @@ final class VideoWallStage(scene: Scene):
           .onComplete(_ => playRequested = false)(scala.concurrent.ExecutionContext.global)
 
   def visible: Boolean = mesh.visible
+  /** Where the wall stands and how big it is (camera preset Video). */
+  def wallLayout: VideoWallLayout = layout
 
   /** World points on the wall's inner area (a grid of n x n), for sampling the rendered pixels in headless checks. */
   def samplePoints(n: Int): js.Array[js.Array[Double]] =

@@ -77,9 +77,30 @@ object MotionFootprints:
   /** Distance (m) within which two marks of one foot are the same spot. */
   val SameSpot: Double = 0.04
 
-  /** Footprints of a captured motion without a DSL step list (the Crossbody Lead capture): both feet of both dancers
-    * where their soles are on every count of the rolling window of Footprints (planned: the next 8 counts; danced: the
-    * landed count and up to DancedShown - 1 before it, none before beat 0). Marks of one foot on the same spot are one
+  /** Opacity of the completed (danced) footprints of the current 8-count: filled and dark, less transparent than the
+    * upcoming outlines.
+    */
+  val CompletedStrength: Double = 0.8
+
+  /** Opacity of the outline of an upcoming step that is ahead counts in the future (1 = the next count): clearest for
+    * the nearest step, fainter the further ahead.
+    */
+  def upcomingStrength(ahead: Int): Double = math.max(0.22, 0.95 - 0.10 * (ahead - 1))
+
+  /** The beats of the 8-count (bar) on screen: the bar of the landed beat (beat < 0: the first bar). */
+  def barBeats(beat: Double): Vector[Int] =
+    val k     = math.max(0, Footprints.landedBeat(beat))
+    val start = (k / Counts) * Counts
+    Vector.range(start, start + Counts)
+
+  /** A foot counts as moving to a new spot when its sole is at least this far (m) from where it stood on the count before. */
+  val StepDistance: Double = 0.06
+
+  /** Footprints of a captured motion without a DSL step list (the Crossbody Lead capture): only the footprints of the
+    * one 8-count (bar) on screen. Within that bar, for both feet of both dancers, a footprint is placed where a foot
+    * stands on a count: the count it arrived there (it moved at least StepDistance since the count before), plus the
+    * spot each foot stands on at the bar's first count. Counts of the bar up to and including the landed count are
+    * Completed (danced), later counts of the bar Planned (upcoming). Marks of one foot on the same spot are one
     * footprint with all its counts. The stance mark of a dancer is the foot whose sole is lower on the landed count.
     */
   def captured(figure: String, beat: Double, soleAt: (Dancer, Foot, Int) => SoleMark,
@@ -89,27 +110,39 @@ object MotionFootprints:
       Footprint(dancer, foot, Vector(countOf(k)), Vector(k), s.center, s.yaw, FootContact.Whole, status,
         Vector(FootprintKey(figure, timing, dancer, Math.floorMod(k, Counts))))
     val landed = Footprints.landedBeat(beat)
+    val bar    = barBeats(beat)
     Dancer.values.toVector.flatMap { dancer =>
       val feet = Vector(Foot.Left, Foot.Right)
-      val planned = merge(Footprints.plannedBeats(beat).flatMap(k => feet.map(mark(k, dancer, _, FootprintStatus.Planned))))
-        .zipWithIndex.map((fp, rank) => fp.copy(strength = Footprints.plannedStrength(rank / 2)))
-      val dancedBeats = Footprints.dancedBeats(beat).take(Footprints.DancedShown)
-      val danced = merge(dancedBeats.flatMap(k => feet.map(mark(k, dancer, _, FootprintStatus.Completed))))
-        .zipWithIndex.map((fp, age) => fp.copy(strength = Footprints.dancedStrength(age / 2)))
-      val all = danced.foldLeft(planned) { (acc, d) =>
-        acc.indexWhere(fp => fp.foot == d.foot && (fp.center - d.center).length < SameSpot) match
-          case -1 => acc :+ d
-          case i  => acc.updated(i, acc(i).copy(keys = (acc(i).keys ++ d.keys).distinct))
+      def arrives(k: Int, foot: Foot): Boolean =
+        k == bar.head || k <= 0 ||
+          (soleAt(dancer, foot, k).center - soleAt(dancer, foot, k - 1).center).length >= StepDistance
+      val marks = bar.flatMap { k =>
+        feet.filter(arrives(k, _)).map { foot =>
+          if k <= landed then mark(k, dancer, foot, FootprintStatus.Completed).copy(strength = CompletedStrength)
+          else mark(k, dancer, foot, FootprintStatus.Planned).copy(strength = upcomingStrength(k - landed))
+        }
       }
-      if landed < 0 then all
+      // one mark per foot and spot: a spot that is danced and later planned again in the bar is drawn as danced
+      val merged = marks.foldLeft(Vector.empty[Footprint]) { (acc, m) =>
+        acc.indexWhere(o => o.foot == m.foot && (o.center - m.center).length < SameSpot) match
+          case -1 => acc :+ m
+          case i =>
+            val o = acc(i)
+            val keep = if o.status == FootprintStatus.Completed then o else m
+            acc.updated(i, keep.copy(counts = (o.counts ++ m.counts).distinct.sorted, beats = (o.beats ++ m.beats).distinct,
+              keys = (o.keys ++ m.keys).distinct))
+      }
+      // the next upcoming step of the dancer: the first planned count of the bar
+      val nextBeat = merged.filter(_.status == FootprintStatus.Planned).flatMap(_.beats.filter(_ > landed)).minOption
+      val withNext = merged.map(fp => if nextBeat.exists(fp.beats.contains) && fp.status == FootprintStatus.Planned then fp.copy(next = true) else fp)
+      if landed < 0 then withNext
       else
         val lower = feet.minBy(f => soleAt(dancer, f, landed).soleY)
         val s     = mark(landed, dancer, lower, FootprintStatus.Completed)
-        all.indexWhere(fp => fp.foot == lower && (fp.center - s.center).length < SameSpot) match
-          case -1 => all :+ s.copy(stance = true, strength = Footprints.StanceStrength)
-          case i  => all.updated(i, all(i).copy(stance = true, strength = Footprints.StanceStrength))
+        withNext.indexWhere(fp => fp.foot == lower && (fp.center - s.center).length < SameSpot) match
+          case -1 => withNext :+ s.copy(stance = true, strength = Footprints.StanceStrength)
+          case i  => withNext.updated(i, withNext(i).copy(stance = true, status = FootprintStatus.Completed, strength = Footprints.StanceStrength))
     }
-
   /** Footprints of one foot on the same spot become one mark with all their counts. */
   def merge(prints: Vector[Footprint]): Vector[Footprint] =
     prints.foldLeft(Vector.empty[Footprint]) { (acc, p) =>

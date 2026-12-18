@@ -12,6 +12,18 @@ const viewer = process.argv[2] || "http://127.0.0.1:5175/";
 const shots = process.argv[3];
 const failures = [];
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) failures.push(what); };
+// the "Bar" dropdown moved to the "Bar" button before the counts 1-8: click it until bar n is selected
+// (off -> Bar 1 -> Bar 2 -> ... -> last bar -> off)
+async function selectBar(n) {
+  for (let i = 0; i < 12; i++) {
+    const b = await jsonBar();
+    if (b.on && (b.text === "Bar " + n || (n === 1 && b.text === "Bar"))) return;
+    await ev("document.getElementById('bar-button').click()");
+    await sleep(200);
+  }
+  throw new Error("bar " + n + " not reached via the Bar button");
+}
+const jsonBar = () => ev("JSON.stringify((() => { const e = document.getElementById('bar-button'); return { on: e.getAttribute('aria-pressed') === 'true', text: e.textContent }; })())").then(JSON.parse);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SPC = 0.3111, SOURCE_BPM = 60 / SPC;
 const MODELS = [
@@ -74,7 +86,7 @@ check(s.capture.model === "mannequin" && !s.capture.active && s.capture.visible 
 check(s.leaderShown && s.followerShown, "both mannequins shown");
 const options = await ev("JSON.stringify([...document.getElementById('capture-model').options].map(o => o.value))").then(JSON.parse);
 check(options.join() === "mannequin,smplx-dsl,smplx-clothed,gvhmr,standin,smplx,smplx-clothed-capture,smplh", "model switch offers " + options.join(", "));
-check(await ev("['capture-range','capture-from','capture-to','capture-bar-select','capture-once','capture-mirror','capture-phase'].every(id => document.getElementById(id).disabled)"),
+check(await ev("['capture-range','capture-from','capture-to','capture-once','capture-mirror','capture-phase'].every(id => document.getElementById(id).disabled)"),
   "capture-only controls disabled with the mannequins");
 check(await ev("['capture-bpm-entry','capture-bpm-video','capture-video-wall','capture-video-audio','capture-figure'].every(id => !document.getElementById(id).disabled)"),
   "tempo buttons (138 BPM, Video 193), Video wall, Video audio and Figure enabled with every model");
@@ -131,7 +143,7 @@ for (const m of present) {
   // from-to sub-range 5-8 shifted onto bar 2 (13-16), once, phase 0.5
   await setControl("capture-from", "5");
   await setControl("capture-to", "8");
-  await setControl("capture-bar-select", "2");
+  await selectBar(2);
   await setControl("capture-once", true);
   await setControl("capture-phase", "0.5");
   const p0 = await seek(0);
@@ -157,7 +169,7 @@ for (const m of present) {
   check((await cap()).bpm === 138, label + ": 138 button");
   await setControl("capture-once", false);
   await setControl("capture-phase", "0");
-  await setControl("capture-bar-select", "1");
+  await selectBar(1);
   await setControl("capture-range", "1-8");
   check(errors.length === 0, label + ": 0 console errors" + (errors.length ? " -> " + errors.slice(0, 3).join(" | ") : ""));
   await screenshot("studio-" + m.id + ".png");

@@ -69,6 +69,8 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
         Dancer(skeleton, node, meshes, bones)
       val l = dancer("Leader", SmplxNeutral.Leader, tint.map(_._1))
       val f = dancer("Follower", SmplxNeutral.Follower, tint.map(_._2))
+      HairView.attach(l.node, salsa.dsl.Dancer.Leader)
+      HairView.attach(f.node, salsa.dsl.Dancer.Follower)
       root.add(gltf.scene)
       dancers = Some((l, f))
       state = "ready"
@@ -214,7 +216,13 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
       out
     }
 
-  private def soleCentre(sm: SoleMesh, side: String): Vec3 =
+  /** Centre of the rendered foot (world): halfway between the heel end and the toe tip of the foot along its
+    * direction (ankle -> toe, seen from above), in the middle across it. Unlike the centroid of the sole vertices
+    * (the lowest 12 mm), this is the centre of the footprint outline of FootprintShape, so the print's heel end lies
+    * under the heel and its toe tip under the toes, also when the heel is raised (follower's shoes) and the sole
+    * centroid moves towards the ball. y: the lowest vertex of the foot.
+    */
+  private def soleCentre(sm: SoleMesh, side: String, ankle: Option[Vec3], toe: Option[Vec3]): Vec3 =
     val pts = sm.feet(side).map { v =>
       val p = js.Dynamic.newInstance(js.constructorOf[Vector3])()
       p.fromBufferAttribute(sm.mesh.geometry.attributes.position, v)
@@ -225,8 +233,16 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
     if pts.isEmpty then Vec3(0, 0, 0)
     else
       val minY = pts.map(_._2).min
-      val low  = pts.filter(_._2 < minY + 0.012)
-      Vec3(low.map(_._1).sum / low.size, minY, low.map(_._3).sum / low.size)
+      val dir = (ankle, toe) match
+        case (Some(a), Some(t)) if math.hypot(t.x - a.x, t.z - a.z) > 1e-6 =>
+          val l = math.hypot(t.x - a.x, t.z - a.z); ((t.x - a.x) / l, (t.z - a.z) / l)
+        case _ => (0.0, 1.0)
+      val (fx, fz) = dir
+      val along  = pts.map(p => p._1 * fx + p._3 * fz)
+      val across = pts.map(p => p._1 * -fz + p._3 * fx)
+      val am = (along.min + along.max) / 2
+      val cm = (across.min + across.max) / 2
+      Vec3(am * fx + cm * -fz, minY, am * fz + cm * fx)
 
   private def worldPos(b: js.Dynamic): Vec3 =
     val p = js.Dynamic.newInstance(js.constructorOf[Vector3])()
@@ -249,9 +265,9 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
           val acc = Seq.newBuilder[((salsa.dsl.Dancer, Foot), SoleMark)]
           for (name, d, dancer) <- Seq(("Leader", ds._1, salsa.dsl.Dancer.Leader), ("Follower", ds._2, salsa.dsl.Dancer.Follower)) do
             for (side, foot) <- Seq(("Left", Foot.Left), ("Right", Foot.Right)); sm <- meshes.get(name) do
-              val s = soleCentre(sm, side)
               val aw = worldPos(d.bones(d.skeleton.index(side + "Foot")))
               val tw = worldPos(d.bones(d.skeleton.index(side + "ToeBase")))
+              val s = soleCentre(sm, side, Some(aw), Some(tw))
               acc += (dancer, foot) -> SoleMark(Vec2(s.x, s.z), math.atan2(tw.x - aw.x, tw.z - aw.z), s.y)
           acc.result().toMap
         }

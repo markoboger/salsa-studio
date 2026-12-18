@@ -27,13 +27,34 @@ final class CaptureStage(scene: Scene):
   private var shown: Option[CapturedFigure] = None
   private var clipTime = 0.0
 
+  private var topHidden = false
+  private var leaderShown = true
+  private var followerShown = true
+  /** The Both / Leader / Follower visibility buttons: shows or hides each captured dancer (its node named Leader /
+    * Follower). The top view still hides both.
+    */
+  def setDancerVisibility(leader: Boolean, follower: Boolean): Unit =
+    leaderShown = leader
+    followerShown = follower
+    applyDancerVisibility()
+  private def applyDancerVisibility(): Unit =
+    loaded.values.foreach { l =>
+      l.scene.getObjectByName("Leader").foreach(_.visible = leaderShown)
+      l.scene.getObjectByName("Follower").foreach(_.visible = followerShown)
+    }
+
+  /** Top view: the captured dancers are hidden so only the footprints show. */
+  def hideForTopView(on: Boolean): Unit =
+    topHidden = on
+    if on then root.visible = false
+
   /** Shows a captured figure's GLB (loading it once), or hides every GLB with None (the mannequins are shown). */
   def show(captured: Option[CapturedFigure]): Unit =
     shown = captured
     captured match
       case None => root.visible = false
       case Some(c) =>
-        root.visible = true
+        root.visible = !topHidden
         val asset = c.clip.asset
         if !loaded.contains(asset) && !failed.contains(asset) && !loading.contains(asset) then load(c)
         loaded.foreach((a, l) => l.scene.visible = a == asset)
@@ -43,6 +64,65 @@ final class CaptureStage(scene: Scene):
   def update(time: Double): Unit =
     clipTime = time
     current.foreach(_.mixers.foreach(_._4.setTime(time)))
+
+  // ---- loop closure (engine LoopClosure) ----
+  private final case class BonePose(q: (Double, Double, Double, Double), p: (Double, Double, Double))
+  private val startPoses = mutable.Map.empty[(String, Long), Vector[Vector[BonePose]]]
+  /** Blend weight of the last frame (0 = capture unchanged), for the headless checks. */
+  var loopBlend: Double = 0.0
+
+  private def bonePose(b: js.Dynamic): BonePose =
+    val q = b.quaternion; val p = b.position
+    BonePose((q.x.asInstanceOf[Double], q.y.asInstanceOf[Double], q.z.asInstanceOf[Double], q.w.asInstanceOf[Double]),
+      (p.x.asInstanceOf[Double], p.y.asInstanceOf[Double], p.z.asInstanceOf[Double]))
+
+  private def slerp(a: (Double, Double, Double, Double), b0: (Double, Double, Double, Double), t: Double): (Double, Double, Double, Double) =
+    var d = a._1 * b0._1 + a._2 * b0._2 + a._3 * b0._3 + a._4 * b0._4
+    val b = if d < 0 then { d = -d; (-b0._1, -b0._2, -b0._3, -b0._4) } else b0
+    val r =
+      if d > 0.9995 then (a._1 + (b._1 - a._1) * t, a._2 + (b._2 - a._2) * t, a._3 + (b._3 - a._3) * t, a._4 + (b._4 - a._4) * t)
+      else
+        val th = math.acos(math.min(1.0, d)); val s = math.sin(th)
+        val (wa, wb) = (math.sin((1 - t) * th) / s, math.sin(t * th) / s)
+        (a._1 * wa + b._1 * wb, a._2 * wa + b._2 * wb, a._3 * wa + b._3 * wb, a._4 * wa + b._4 * wb)
+    val n = math.sqrt(r._1 * r._1 + r._2 * r._2 + r._3 * r._3 + r._4 * r._4)
+    (r._1 / n, r._2 / n, r._3 / n, r._4 / n)
+
+  /** The bones of both dancers in a fixed order (per dancer armature, traverse order). */
+  private def orderedBones(l: Loaded): Vector[Vector[js.Dynamic]] =
+    l.mixers.toVector.map((_, armature, _, _) => bonesOf(armature).toVector)
+
+  /** Poses the shown GLB at clip time, and when the playback loops a range, blends the last counts before the loop end
+    * towards the pose at the loop start (LoopClosure), so the endless loop has no jump at the seam.
+    * loop: (clip time of the loop start, clip time of the loop end, seconds per count); None = no closure.
+    */
+  def updateLooped(time: Double, loop: Option[(Double, Double, Double)]): Unit =
+    update(time)
+    loopBlend = 0.0
+    for
+      l <- current
+      (start, end, spc) <- loop
+      if end > start && spc > 0 && time > start
+    do
+      val length = (end - start) / spc
+      val w = salsa.engine.LoopClosure.weight((time - start) / spc, length)
+      if w > 0 then
+        val asset = shown.get.clip.asset
+        val key   = (asset, math.round(start * 1000))
+        val bones = orderedBones(l)
+        val target = startPoses.getOrElseUpdate(key, {
+          l.mixers.foreach(_._4.setTime(start))
+          val t = bones.map(_.map(bonePose))
+          l.mixers.foreach(_._4.setTime(time))
+          t
+        })
+        for (bs, ts) <- bones.zip(target); (b, t) <- bs.zip(ts) do
+          val cur = bonePose(b)
+          val q   = slerp(cur.q, t.q, w)
+          b.quaternion.set(q._1, q._2, q._3, q._4)
+          // the hips carry the translation
+          b.position.set(cur.p._1 + (t.p._1 - cur.p._1) * w, cur.p._2 + (t.p._2 - cur.p._2) * w, cur.p._3 + (t.p._3 - cur.p._3) * w)
+        loopBlend = w
 
   /** The shown GLB is loaded and posed. */
   def ready: Boolean = current.isDefined
@@ -71,6 +151,8 @@ final class CaptureStage(scene: Scene):
         }
       }
       if mixers.isEmpty then throw IllegalStateException(s"no LeaderCapture/FollowerCapture animation in ${asset}")
+      Seq(Dancer.Leader, Dancer.Follower).foreach(d => gltf.scene.getObjectByName(d.toString).foreach(n => HairView.attach(n, d)))
+      applyDancerVisibility()
       gltf.scene.visible = shown.exists(_.clip.asset == asset)
       root.add(gltf.scene)
       loaded(asset) = Loaded(gltf.scene, mixers, names)
@@ -126,6 +208,9 @@ final class CaptureStage(scene: Scene):
     clipTime = clipTime,
     animations = js.Array(current.fold(Seq.empty[String])(_.animations)*),
     dancers = js.Array(current.fold(Seq.empty[String])(_.mixers.map(_._1))*),
+    leaderVisible = current.flatMap(_.scene.getObjectByName("Leader").toOption).forall(n => n.visible && root.visible),
+    followerVisible = current.flatMap(_.scene.getObjectByName("Follower").toOption).forall(n => n.visible && root.visible),
+    loopBlend = loopBlend,
     error = shown.flatMap(c => failed.get(c.clip.asset)).getOrElse(""),
     loadedAssets = js.Array(loaded.keys.toSeq.sorted*)
   )
@@ -175,7 +260,13 @@ final class CaptureStage(scene: Scene):
     })
 
   /** Centre (world) of the rendered sole: the centroid of the foot's vertices within 12 mm of its lowest vertex. */
-  private def soleCentre(sm: SoleMesh, side: String): Vec3 =
+  /** Centre of the rendered foot (world): halfway between the heel end and the toe tip of the foot along its
+    * direction (ankle -> toe, seen from above), in the middle across it. Unlike the centroid of the sole vertices
+    * (the lowest 12 mm), this is the centre of the footprint outline of FootprintShape, so the print's heel end lies
+    * under the heel and its toe tip under the toes, also when the heel is raised (follower's shoes) and the sole
+    * centroid moves towards the ball. y: the lowest vertex of the foot.
+    */
+  private def soleCentre(sm: SoleMesh, side: String, ankle: Option[Vec3], toe: Option[Vec3]): Vec3 =
     val pts = sm.feet(side).map { v =>
       val p = js.Dynamic.newInstance(js.constructorOf[Vector3])()
       p.fromBufferAttribute(sm.mesh.geometry.attributes.position, v)
@@ -186,8 +277,16 @@ final class CaptureStage(scene: Scene):
     if pts.isEmpty then Vec3(0, 0, 0)
     else
       val minY = pts.map(_._2).min
-      val low  = pts.filter(_._2 < minY + 0.012)
-      Vec3(low.map(_._1).sum / low.size, minY, low.map(_._3).sum / low.size)
+      val dir = (ankle, toe) match
+        case (Some(a), Some(t)) if math.hypot(t.x - a.x, t.z - a.z) > 1e-6 =>
+          val l = math.hypot(t.x - a.x, t.z - a.z); ((t.x - a.x) / l, (t.z - a.z) / l)
+        case _ => (0.0, 1.0)
+      val (fx, fz) = dir
+      val along  = pts.map(p => p._1 * fx + p._3 * fz)
+      val across = pts.map(p => p._1 * -fz + p._3 * fx)
+      val am = (along.min + along.max) / 2
+      val cm = (across.min + across.max) / 2
+      Vec3(am * fx + cm * -fz, minY, am * fz + cm * fx)
 
   private def boneIn(armature: Object3D, name: String): Option[js.Dynamic] =
     bonesOf(armature).find { b => val n = b.name.asInstanceOf[String]; n == name || n.startsWith(name + "_") }
@@ -215,11 +314,11 @@ final class CaptureStage(scene: Scene):
           side <- Seq("Left", "Right")
           sm   <- meshes.get(dancer)
         yield
-          val sole = soleCentre(sm, side)
-          val yaw = (boneIn(armature, side + "Foot"), boneIn(armature, side + "ToeBase")) match
-            case (Some(foot), Some(toe)) =>
-              val a = worldPos(foot); val t = worldPos(toe)
-              math.atan2(t.x - a.x, t.z - a.z)
+          val ankle = boneIn(armature, side + "Foot").map(worldPos)
+          val toe   = boneIn(armature, side + "ToeBase").map(worldPos)
+          val sole = soleCentre(sm, side, ankle, toe)
+          val yaw = (ankle, toe) match
+            case (Some(a), Some(t)) => math.atan2(t.x - a.x, t.z - a.z)
             case _ => 0.0
           (dancer, side) -> FootSample(sole, yaw)
         ).toMap
