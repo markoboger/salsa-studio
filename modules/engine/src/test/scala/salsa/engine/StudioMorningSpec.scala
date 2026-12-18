@@ -28,39 +28,53 @@ class StudioMorningSpec extends AnyFunSuite with Matchers:
     FootprintStyle.outlineOpacity(fp(FootprintStatus.Planned).copy(strength = MotionFootprints.upcomingStrength(3))) should be > FootprintStyle.outlineOpacity(fp(FootprintStatus.Planned).copy(strength = MotionFootprints.upcomingStrength(6)))
   }
 
-  test("hair: low fade for the leader, long straight hair for the follower down to the shoulder blades") {
-    val short = HairStyle.pieces(Dancer.Leader)
-    val fades = short.collect { case f: HairPiece.LowFade => f }
-    fades should not be empty // low fade, not a helmet, bowl cut or plain crop
-    short.exists(_.isInstanceOf[HairPiece.Crop]) shouldBe false
-    fades.foreach { f =>
-      f.hairlineFront should be < f.hairlineSide  // clean hairline high on the forehead
-      f.hairlineSide should be < f.hairlineBack   // sides low above the ears, back down to the nape
-      // low fade: the sides reach lower than the temples' hairline of a crop, the fade begins well above the hairline
-      f.hairlineSide should be > 1.5
-      f.fadeStartSide should be < f.hairlineSide - 0.4
-      f.fadeStartBack should be < f.hairlineBack - 0.6
-      // colour: full hair colour on top, scalp tone at the lower sides and nape, smooth in between
-      HairStyle.fadeAt(f, 0.3, 0.0) shouldBe 0.0
-      HairStyle.fadeAt(f, 0.3, math.Pi) shouldBe 0.0
-      HairStyle.fadeAt(f, f.hairlineSide, math.Pi / 2) shouldBe 1.0 +- 1e-9
-      HairStyle.fadeAt(f, f.hairlineBack, math.Pi) shouldBe 1.0 +- 1e-9
-      val mid = HairStyle.fadeAt(f, (f.fadeStartSide + f.hairlineSide) / 2, math.Pi / 2)
-      mid should be > 0.3
-      mid should be < 0.7
-      // fuller top: extra thickness at the crown, none at the sides
-      f.topVolume should be > 0.03
-      HairStyle.topThicknessAt(f, 0.0) shouldBe f.topVolume +- 1e-9
-      HairStyle.topThicknessAt(f, f.hairlineSide) shouldBe 0.0
-      // close to the skull, within the head's width
-      (f.center.y + f.radii.y * (1 + f.topVolume)) should be > 0.14
-      f.radii.x * (1 + f.topVolume) should be < 0.12
-    }
+  test("hair: no hair for the leader, long straight hair for the follower down to the shoulder blades, clear of her eyes and face") {
+    HairStyle.pieces(Dancer.Leader) shouldBe empty
     val long = HairStyle.pieces(Dancer.Follower)
     val curtains = long.collect { case c: HairPiece.Curtain => c }
     curtains should not be empty
     curtains.map(_.bottomY).min should be <= -0.30
-    long.exists(_.isInstanceOf[HairPiece.LowFade]) shouldBe false
+    val caps = long.collect { case c: HairPiece.Crop => c }
+    caps should have size 1
+    long.exists(_.isInstanceOf[HairPiece.Ellipsoid]) shouldBe false // a full ellipsoid cap would cover the eyes
+    val cap = caps.head
+    cap.hairlineFront should be < cap.hairlineSide
+    cap.hairlineSide should be < cap.hairlineBack
+    // the front hairline stays on the forehead, above the eyebrows
+    val frontY = cap.center.y + cap.radii.y * math.cos(cap.hairlineFront)
+    frontY should be > 0.09
+    // seen from the front, no hair in front of the eyes / face: for points on the face (eyes y ~0.045, z ~0.078,
+    // forehead, cheeks) the hair surface of the cap lies behind the skin or does not exist there
+    def capCoversFromFront(x: Double, y: Double, z: Double): Boolean =
+      val dx = (x - cap.center.x) / cap.radii.x
+      val dy = (y - cap.center.y) / cap.radii.y
+      val q  = 1 - dx * dx - dy * dy
+      if q <= 0 then false
+      else
+        val zFront = cap.center.z + cap.radii.z * math.sqrt(q)
+        if zFront <= z then false // hair behind the skin
+        else
+          val theta = math.acos(math.max(-1.0, math.min(1.0, dy)))
+          val phi   = math.atan2(dx, (zFront - cap.center.z) / cap.radii.z)
+          theta <= HairStyle.hairlineAt(cap.hairlineFront, cap.hairlineSide, cap.hairlineBack, phi)
+    def curtainCoversFromFront(c: HairPiece.Curtain, x: Double, y: Double, z: Double): Boolean =
+      val cy = (c.topY + c.bottomY) / 2
+      val q  = 1 - (x / c.halfWidth) * (x / c.halfWidth) - ((y - cy) / ((c.topY - c.bottomY) / 2)) * ((y - cy) / ((c.topY - c.bottomY) / 2))
+      q > 0 && c.backZ + c.thickness / 2 * math.sqrt(q) > z
+    val facePoints = Seq(
+      (0.022, 0.045, 0.078), (-0.044, 0.045, 0.078),  // eyes
+      (0.022, 0.055, 0.080), (-0.044, 0.055, 0.080),  // eyebrows
+      (-0.011, 0.035, 0.110), (-0.011, 0.010, 0.118), // nose
+      (-0.011, 0.080, 0.090),                        // forehead
+      (0.045, 0.020, 0.080), (-0.067, 0.020, 0.080)   // cheeks
+    )
+    for (x, y, z) <- facePoints do
+      withClue(s"face point ($x, $y, $z): ") {
+        capCoversFromFront(x, y, z) shouldBe false
+        curtains.foreach(c => curtainCoversFromFront(c, x, y, z) shouldBe false)
+      }
+    // the top of the skull is still covered by the cap
+    capCoversFromFront(-0.011, 0.15, 0.0) shouldBe true
     HairStyle.color(Dancer.Leader) should not be HairStyle.color(Dancer.Follower)
   }
 
