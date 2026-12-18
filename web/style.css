@@ -69,10 +69,6 @@ button.beat.active { background: #f5c542; color: #1d2230; font-weight: 600; }
 .capture-bar :disabled { opacity: 0.45; cursor: not-allowed; }
 .capture-bar .capture-info { margin-left: auto; color: #9aa4c4; font-variant-numeric: tabular-nums; }
 
-/* migrated "Bar" button before the counts 1-8 in the bottom bar */
-.transport button.bar-button { flex: none; border: 1px solid #4a5370; border-radius: 6px; padding: 4px 10px; }
-.transport button.bar-button.active { background: #f5c542; color: #1d2230; font-weight: 600; }
-
 /* collapsible bars: Menu (top bar), Sound (band strip), Video (capture bar), Steps (bottom bar) */
 button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1ea; }
 .panel.topbar button.menu-toggle { display: none; }
@@ -96,6 +92,7 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
   .transport input.scrubber { flex: 1 1 80px; min-width: 60px; }
   .transport input.bpm-slider { width: 80px; }
   button.beat { min-width: 28px; padding: 4px 6px; }
+  .transport .bar-strip { --chip-w: 24px; --chip-h: 22px; --chip-gap: 3px; --strip-px: 6px; }
 }
 
 /* camera bar: the camera presets in their own collapsible bar on the right side */
@@ -111,11 +108,139 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 /* collapsed Menu, Video and Steps bars shrink to their toggle button only (no wide strip), like Camera and Sound */
 .panel.topbar.collapsed, .capture-bar.collapsed, .transport.collapsed { right: auto; width: max-content; background: transparent; padding: 0; box-shadow: none; }
 
-/* bar selection before the counts 1-8: "Bar" label and one compact toggle per bar */
-.transport .bar-group { flex: none; display: inline-flex; align-items: center; gap: 2px; }
-.transport .bar-label { font-size: 11px; color: #9aa4c4; margin-right: 3px; letter-spacing: 0.04em; }
-.transport button.bar-button { border: 1px solid #4a5370; border-radius: 6px; min-width: 24px; padding: 4px 6px; }
-.transport button.bar-button.active { background: #f5c542; color: #1d2230; font-weight: 600; }
+/* Variant B ("Bar Strip with Range Bracket") before the counts 1-8 in the Steps bar */
+.transport .bar-group { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.transport .bar-label { font-size: 12px; color: #c9d1ea; letter-spacing: 0.03em; user-select: none; }
+.transport .bar-strip {
+  --chip-w: 28px;
+  --chip-h: 24px;
+  --chip-gap: 4px;
+  --strip-px: 7px;
+  --bar-count: 1;
+  --bar-from: 1;
+  --bar-to: 1;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--chip-gap);
+  padding: 4px var(--strip-px);
+  background: #141926;
+  border: 1px solid #3c4663;
+  border-radius: 9px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.transport .bar-strip.disabled { opacity: 0.55; }
+.transport .bar-bracket {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(var(--strip-px) + (var(--bar-from) - 1) * (var(--chip-w) + var(--chip-gap)) - 3px);
+  width: calc((var(--bar-to) - var(--bar-from) + 1) * var(--chip-w) + (var(--bar-to) - var(--bar-from)) * var(--chip-gap) + 6px);
+  background: rgba(245, 197, 66, 0.16);
+  border: 1.5px solid #f5c542;
+  border-radius: 7px;
+  box-shadow: 0 0 8px rgba(245, 197, 66, 0.24), inset 0 0 6px rgba(245, 197, 66, 0.12);
+  pointer-events: none;
+  box-sizing: border-box;
+  transition: left 80ms ease-out, width 80ms ease-out;
+}
+.transport .bar-handle {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+  outline: none;
+}
+.transport .bar-handle-start { left: -7px; }
+.transport .bar-handle-end { right: -7px; }
+.transport .bar-handle::before {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 18px;
+  border-radius: 3px;
+  background: #f5c542;
+  box-shadow: 0 0 5px rgba(245, 197, 66, 0.65), inset 0 0 0 1px rgba(29, 34, 48, 0.35);
+  transition: transform 80ms, background-color 80ms;
+}
+.transport .bar-handle:hover::before,
+.transport .bar-handle.dragging::before {
+  background: #ffe07a;
+  transform: scaleX(1.2) scaleY(1.08);
+}
+.transport .bar-handle:focus-visible::before {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.transport button.bar-chip {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: var(--chip-w);
+  height: var(--chip-h);
+  padding: 0;
+  border: 1px solid rgba(74, 83, 112, 0.6);
+  border-radius: 5px;
+  background: rgba(35, 40, 56, 0.65);
+  color: #8490b2;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.transport button.bar-chip.in-range {
+  background: rgba(245, 197, 66, 0.14);
+  border-color: rgba(245, 197, 66, 0.45);
+  color: #f6e7c1;
+}
+.transport button.bar-chip.current {
+  z-index: 3;
+  background: #1a243b;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 0 9px rgba(105, 195, 255, 0.85), 0 0 3px rgba(255, 255, 255, 0.9);
+}
+.transport button.bar-chip.current::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #7dd3fc;
+  filter: drop-shadow(0 0 3px rgba(125, 211, 252, 0.9));
+  pointer-events: none;
+}
+.transport button.bar-chip.current::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #7dd3fc;
+  box-shadow: 0 0 4px rgba(125, 211, 252, 0.95);
+  pointer-events: none;
+}
+.transport button.bar-chip:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
 .transport button.steps-video-bpm, .transport button.steps-speed { flex: none; font-variant-numeric: tabular-nums; padding: 4px 8px; }
 .transport button.steps-video-bpm.active, .transport button.steps-speed.active { border-color: #f5c542; color: #f5c542; }
 

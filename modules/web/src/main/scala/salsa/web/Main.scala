@@ -363,11 +363,19 @@ final class App:
 
   // ---------- transport bar (bottom edge): Play, beats 1-8, scrubber ----------
   private val transportBar   = el[html.Div]("div", "transport")
-  /** "Bar" button before the counts 1-8 (migrated from the Bar dropdown of the capture bar). */
-  /** "Bar" label and one toggle button per bar, before the counts 1-8 (migrated from the Bar dropdown). */
-  private val barGroup = el[html.Div]("div", "bar-group")
-  private val barLabel = el[html.Span]("span", "bar-label", "Bar")
-  private val barButtons = scala.collection.mutable.ArrayBuffer.empty[html.Button]
+  /** Variant B ("Bar Strip with Range Bracket") before the counts 1-8: "Bar" label + compact dark rounded strip
+    * holding one chip per bar (1..N), a draggable gold range bracket [from..to] with left/right handles, and a
+    * live current-bar playhead ring.
+    */
+  private val barGroup       = el[html.Div]("div", "bar-group")
+  private val barLabel       = el[html.Span]("span", "bar-label", "Bar")
+  private val barStrip       = el[html.Div]("div", "bar-strip")
+  private val barBracket     = el[html.Div]("div", "bar-bracket")
+  private val barHandleStart = el[html.Div]("div", "bar-handle bar-handle-start")
+  private val barHandleEnd   = el[html.Div]("div", "bar-handle bar-handle-end")
+  private val barButtons     = scala.collection.mutable.ArrayBuffer.empty[html.Button]
+  private var shownCurrentBar: Int              = 0
+  private var draggingBarHandle: Option[String] = None
   private val beatButtons: Vector[html.Button] =
     Vector.tabulate(Transport.Counts)(i => el[html.Button]("button", "beat", (i + 1).toString))
   private val scrubber       = el[html.Input]("input", "scrubber")
@@ -573,23 +581,82 @@ final class App:
   private def currentStep: String =
     if capture.active && capture.take == CaptureTake.CrossbodyLead then CapturedFigures.CrossbodyLeadName else figure.name
 
-  /** The bar range selected for the current step, read from the played count range (whole bars only). */
-  private def barRange: BarButton.Range =
-    val bars = activeClipBars
-    val (f, t) = capture.effectiveRange(bars)
-    val total = CaptureSettings.totalCounts(bars)
-    if capture.fromChoice.isEmpty && capture.toChoice.isEmpty then BarButton.defaultRange(currentStep).filter(_ => !BarButton.hasVideo(currentStep))
-    else BarButton.rangeOfCounts(f, t, bars)
+  private def activeBars: Int = BarButton.bars(currentStep, activeClipBars)
 
-  private def clickBar(b: Int): Unit =
-    val step = currentStep
-    val bars = BarButton.bars(step, activeClipBars)
-    val next = BarButton.click(barRange, b, bars)
-    if capture.active then
-      next match
-        case Some((a, z)) => setCapture(capture.withRange((a - 1) * 8 + 1, z * 8))
-        case None         => setCapture(capture.withFullClip)
-    syncBarButton()
+  /** The selected contiguous bar range [from..to] for the current step (default: full clip 1..N). */
+  private def barRange: BarButton.Range =
+    val bars = activeBars
+    if !capture.active || (capture.fromChoice.isEmpty && capture.toChoice.isEmpty) then BarButton.Range(1, bars)
+    else
+      val (f, t) = capture.effectiveRange(bars)
+      BarButton.rangeOfCounts(f, t, bars)
+
+  /** The 1-based bar currently playing (live during playback, seek, beat clicks, and step arrows). */
+  private def currentPlayingBar: Int =
+    val bars = activeBars
+    if bars <= 1 then 1
+    else if capture.active then
+      captured match
+        case Some(c) =>
+          val t = c.clipTimeAt(currentBeat)
+          math.max(1, math.min(bars, CaptureSettings.barAt(activeBaseCapture, t)))
+        case None => barRange.from
+    else
+      val b = if staticPosition.isDefined then 0.0 else math.max(0.0, currentBeat)
+      (math.floor(b / BarButton.CountsPerBar.toDouble).toInt % bars) + 1
+
+  /** Jumps playback to a relative beat inside the active range, keeping playing/paused state. */
+  private def seekToRelativeBeat(targetBeat: Double): Unit =
+    endAt = None
+    staticPosition.foreach(p => startFromStatic(p))
+    clock match
+      case Some(_) =>
+        val now = audio.now
+        clock = Some(BeatClock.start(bpm, now, targetBeat))
+        audio.reset(now)
+        band.countVoice.restart()
+      case None =>
+        pausedBeat = targetBeat
+    syncCurrentBar()
+
+  /** Applies a new bar range from the Variant B bar strip (chip tap or handle drag), seeking or clamping the playhead. */
+  private def applyBarRange(nextRange0: BarButton.Range, seekBar: Option[Int]): Unit =
+    if !capture.active then return
+    val bars      = activeBars
+    val oldRange  = barRange
+    val nextRange = BarButton.clamp(nextRange0, bars)
+    val targetBeat = seekBar match
+      case Some(b) => BarButton.beatOfBar(nextRange, b)
+      case None    => BarButton.reanchorBeat(oldRange, nextRange, currentBeat, looped = !capture.once)
+    if nextRange == oldRange then
+      seekBar.foreach(_ => seekToRelativeBeat(targetBeat))
+      syncBarButton()
+    else
+      val nextCapture0 = BarButton.counts(nextRange, bars) match
+        case Some((f, t)) => capture.withRange(f, t)
+        case None         => capture.withFullClip
+      val nextCapture = CaptureSettings.normalized(nextCapture0)
+      val wasPlaying  = clock.isDefined
+      if wasPlaying then
+        clock = None
+        band.countVoice.restart()
+      transport = transport.copy(beat = targetBeat).withCapture(nextCapture)
+      pausedBeat = targetBeat
+      endAt = None
+      captured = capturedOf(nextCapture)
+      applyVisibility()
+      syncCaptureBar()
+      if wasPlaying then togglePlay()
+      syncCurrentBar()
+
+  private def tapBar(b: Int): Unit =
+    if !capture.active then return
+    val res = BarButton.tap(barRange, b, activeBars)
+    applyBarRange(res.range, Some(res.seekBar))
+
+  private def resetFullBarRange(): Unit =
+    if !capture.active then return
+    applyBarRange(BarButton.fullClip(activeBars), None)
 
   /** Speeds of the video speed button (factors of the video native tempo). */
   private val SpeedFactors = Vector(1.0, 0.75, 0.5) // 0.25x of the video tempo is below Tempo.Min (80 BPM)
@@ -612,30 +679,62 @@ final class App:
     speedButton.textContent = f.fold(f"${bpm / src}%.2fx")(speedLabel)
     speedButton.classList.toggle("active", f.isDefined)
 
+  private def syncCurrentBar(): Unit =
+    val cur = currentPlayingBar
+    if cur != shownCurrentBar || barGroup.getAttribute("data-current-bar") != cur.toString then
+      shownCurrentBar = cur
+      barButtons.zipWithIndex.foreach { (b, i) =>
+        val isCur = (i + 1) == cur
+        b.classList.toggle("current", isCur)
+        if isCur then b.setAttribute("aria-current", "true")
+        else b.removeAttribute("aria-current")
+      }
+      barGroup.setAttribute("data-current-bar", cur.toString)
+
   private def syncBarButton(): Unit =
-    val step  = currentStep
-    val bars  = BarButton.bars(step, activeClipBars)
+    val bars  = activeBars
     val range = barRange
     if barButtons.size != bars then
-      barButtons.foreach(b => barGroup.removeChild(b))
+      barButtons.foreach(b => barStrip.removeChild(b))
       barButtons.clear()
       (1 to bars).foreach { n =>
-        val b = el[html.Button]("button", "beat bar-button", n.toString)
+        val b = el[html.Button]("button", "bar-chip", n.toString)
         b.setAttribute("type", "button")
         b.setAttribute("data-bar-select", n.toString)
-        b.onclick = _ => clickBar(n)
-        barGroup.appendChild(b)
+        b.onclick = _ => tapBar(n)
+        barStrip.appendChild(b)
         barButtons += b
       }
+    val interactive = capture.active
+    val showHandles = interactive && BarButton.showHandles(bars)
+    barStrip.classList.toggle("single-bar", bars <= 1)
+    barStrip.classList.toggle("disabled", !interactive)
+    barStrip.style.setProperty("--bar-count", bars.toString)
+    barStrip.style.setProperty("--bar-from", range.from.toString)
+    barStrip.style.setProperty("--bar-to", range.to.toString)
+    barHandleStart.style.display = if showHandles then "" else "none"
+    barHandleEnd.style.display   = if showHandles then "" else "none"
+    barHandleStart.setAttribute("aria-valuemin", "1")
+    barHandleStart.setAttribute("aria-valuemax", range.to.toString)
+    barHandleStart.setAttribute("aria-valuenow", range.from.toString)
+    barHandleStart.setAttribute("aria-valuetext", "Bar " + range.from)
+    barHandleEnd.setAttribute("aria-valuemin", range.from.toString)
+    barHandleEnd.setAttribute("aria-valuemax", bars.toString)
+    barHandleEnd.setAttribute("aria-valuenow", range.to.toString)
+    barHandleEnd.setAttribute("aria-valuetext", "Bar " + range.to)
     barButtons.zipWithIndex.foreach { (b, i) =>
-      val on = BarButton.contains(range, i + 1)
-      b.classList.toggle("active", on)
-      b.setAttribute("aria-pressed", on.toString)
-      b.title = s"Bar " + (i + 1) + ": counts " + (i * 8 + 1) + "-" + (i * 8 + 8)
-      b.asInstanceOf[js.Dynamic].disabled = !capture.active
+      val n  = i + 1
+      val in = range.contains(n)
+      b.classList.toggle("in-range", in)
+      b.title = "Bar " + n + ": counts " + ((n - 1) * 8 + 1) + "-" + (n * 8)
+      b.asInstanceOf[js.Dynamic].disabled = !interactive
     }
     barGroup.setAttribute("data-bars", bars.toString)
-    barGroup.setAttribute("data-range", range.fold("none")((a, z) => s"$a-$z"))
+    barGroup.setAttribute("data-from", range.from.toString)
+    barGroup.setAttribute("data-to", range.to.toString)
+    barGroup.setAttribute("data-range", range.label)
+    shownCurrentBar = 0
+    syncCurrentBar()
 
   // ---- collapsible bars (engine CollapsibleBars): Menu (top bar), Sound (band strip), Video (capture bar), Steps ----
   private var uiBars: CollapsibleBars.State = CollapsibleBars.defaultState(CollapsibleBars.isNarrow(dom.window.innerWidth))
@@ -716,14 +815,94 @@ final class App:
       b.setAttribute("type", "button")
       b.setAttribute("data-count", count.toString)
       b.title = s"Pause at count $count"
-      b.onclick = _ => goToBeat(Transport().goToCount(count))
+      b.onclick = _ =>
+        val base = if capture.active then (currentPlayingBar - barRange.from) * BarButton.CountsPerBar else 0
+        goToBeat(Transport().goToCount(count).copy(beat = base + Transport.beatOfCount(count)))
       beatGroup.appendChild(b)
     }
-    // the migrated bar selection: "Bar" + one toggle per bar, before the counts 1-8 (engine BarButton)
+    // Variant B ("Bar Strip with Range Bracket") before the counts 1-8 (engine BarButton)
+    def updateBarDragAt(which: String, clientX: Double): Unit =
+      if !capture.active then return
+      val bars = activeBars
+      if bars <= 1 then return
+      val rect   = barStrip.getBoundingClientRect()
+      val target = BarButton.barAtX(clientX - rect.left, rect.width, bars)
+      val cur    = barRange
+      val next   = if which == "start" then BarButton.dragStart(cur, target, bars) else BarButton.dragEnd(cur, target, bars)
+      if next != cur then applyBarRange(next, None)
+
+    def finishBarDrag(e: dom.PointerEvent): Unit =
+      draggingBarHandle.foreach { which =>
+        draggingBarHandle = None
+        val h = if which == "start" then barHandleStart else barHandleEnd
+        h.classList.remove("dragging")
+        try h.asInstanceOf[js.Dynamic].releasePointerCapture(e.pointerId) catch case _: Throwable => ()
+      }
+
+    def wireBarHandle(h: html.Div, which: String, label: String): Unit =
+      h.setAttribute("role", "slider")
+      h.setAttribute("tabindex", "0")
+      h.setAttribute("data-bar-handle", which)
+      h.setAttribute("aria-label", label)
+      h.addEventListener("pointerdown", (e: dom.PointerEvent) => {
+        if capture.active && activeBars > 1 then
+          e.preventDefault()
+          e.stopPropagation()
+          draggingBarHandle = Some(which)
+          h.classList.add("dragging")
+          try h.asInstanceOf[js.Dynamic].setPointerCapture(e.pointerId) catch case _: Throwable => ()
+          updateBarDragAt(which, e.clientX)
+      })
+      h.addEventListener("pointermove", (e: dom.PointerEvent) => {
+        if draggingBarHandle.contains(which) then
+          e.preventDefault()
+          updateBarDragAt(which, e.clientX)
+      })
+      h.addEventListener("pointerup", (e: dom.PointerEvent) => finishBarDrag(e))
+      h.addEventListener("pointercancel", (e: dom.PointerEvent) => finishBarDrag(e))
+      h.addEventListener("dblclick", (e: dom.MouseEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        resetFullBarRange()
+      })
+      h.addEventListener("keydown", (e: dom.KeyboardEvent) => {
+        if capture.active && activeBars > 1 then
+          val bars = activeBars
+          val cur  = barRange
+          val nextOpt: Option[BarButton.Range] = e.key match
+            case "ArrowLeft" | "ArrowDown" =>
+              Some(if which == "start" then BarButton.stepStart(cur, -1, bars) else BarButton.stepEnd(cur, -1, bars))
+            case "ArrowRight" | "ArrowUp" =>
+              Some(if which == "start" then BarButton.stepStart(cur, +1, bars) else BarButton.stepEnd(cur, +1, bars))
+            case "Home" =>
+              Some(if which == "start" then BarButton.dragStart(cur, 1, bars) else BarButton.dragEnd(cur, cur.from, bars))
+            case "End" =>
+              Some(if which == "start" then BarButton.dragStart(cur, cur.to, bars) else BarButton.dragEnd(cur, bars, bars))
+            case _ => None
+          nextOpt.foreach { next =>
+            e.preventDefault()
+            e.stopPropagation()
+            if next != cur then applyBarRange(next, None)
+          }
+      })
+
+    wireBarHandle(barHandleStart, "start", "Range start bar")
+    wireBarHandle(barHandleEnd, "end", "Range end bar")
+    dom.window.addEventListener("pointermove", (e: dom.PointerEvent) => {
+      draggingBarHandle.foreach { which =>
+        e.preventDefault()
+        updateBarDragAt(which, e.clientX)
+      }
+    })
+    dom.window.addEventListener("pointerup", (e: dom.PointerEvent) => finishBarDrag(e))
+    dom.window.addEventListener("pointercancel", (e: dom.PointerEvent) => finishBarDrag(e))
+    barStrip.addEventListener("dblclick", (_: dom.MouseEvent) => resetFullBarRange())
+    barBracket.append(barHandleStart, barHandleEnd)
+    barStrip.appendChild(barBracket)
     barGroup.id = "bar-group"
     barGroup.setAttribute("role", "group")
     barGroup.setAttribute("aria-label", "Bars")
-    barGroup.appendChild(barLabel)
+    barGroup.append(barLabel, barStrip)
     transportBar.appendChild(barGroup)
     transportBar.appendChild(beatGroup)
     scrubber.setAttribute("type", "range")
@@ -797,6 +976,7 @@ final class App:
     */
   private def updateTransport(): Unit =
     updatePlayToggle()
+    syncCurrentBar()
     val beat = if staticPosition.isDefined then -1.0 else currentBeat // the static pose is the closed stance: slider 0
     // leave the slider alone while it already shows this beat (beat 8 and beat 0 are the same pose)
     if Transport.sliderOfBeat(Transport.beatOfSlider(scrubber.value.toDouble)) != Transport.sliderOfBeat(beat) then

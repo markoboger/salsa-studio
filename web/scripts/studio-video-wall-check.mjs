@@ -14,16 +14,26 @@ const viewer = process.argv[2] || "http://127.0.0.1:5175/";
 const shots = process.argv[3];
 const failures = [];
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) failures.push(what); };
-// the bar selection before the counts 1-8: one toggle per bar, contiguous ranges (data-range on #bar-group)
+// Variant B bar selection before the counts 1-8: bar strip with draggable gold range bracket (data-range on #bar-group)
 async function selectBar(n) {
   const range = () => ev("document.getElementById('bar-group').getAttribute('data-range')");
-  const clickBar = async (b) => { await ev("document.querySelector('[data-bar-select=\"" + b + "\"]').click()"); await sleep(200); };
-  for (let i = 0; i < 12 && (await range()) !== "none"; i++) {
-    if ((await range()) === n + "-" + n) return;
-    await clickBar(Number((await range()).split("-")[0]));
-  }
-  if ((await range()) !== n + "-" + n) await clickBar(n);
-  if ((await range()) !== n + "-" + n) throw new Error("bar " + n + " not selected via the bar buttons (" + (await range()) + ")");
+  const dragHandle = async (which, targetBar) => {
+    await ev("(() => {" +
+      "const h = document.querySelector('[data-bar-handle=\"" + which + "\"]');" +
+      "const chip = document.querySelector('[data-bar-select=\"" + targetBar + "\"]');" +
+      "const hr = h.getBoundingClientRect(); const cr = chip.getBoundingClientRect();" +
+      "const cx = cr.left + cr.width / 2; const cy = hr.top + hr.height / 2;" +
+      "h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, clientX: hr.left + hr.width / 2, clientY: cy }));" +
+      "window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 1, clientX: cx, clientY: cy }));" +
+      "window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, clientX: cx, clientY: cy }));" +
+    "})()");
+    await sleep(200);
+  };
+  await ev("document.querySelector('#bar-group .bar-strip').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))");
+  await sleep(150);
+  await dragHandle("start", n);
+  await dragHandle("end", n);
+  if ((await range()) !== n + "-" + n) throw new Error("bar " + n + " not selected via the Variant B handles (" + (await range()) + ")");
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = await launchMutedChrome({ port: 9364, width: 1440, height: 900 });

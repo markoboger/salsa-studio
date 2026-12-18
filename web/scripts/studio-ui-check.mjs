@@ -123,29 +123,69 @@ async function open(port, width, height, mobile) {
   for (let i = 0; i < 100; i++) { await sleep(200); s = await c.studio(); if (s.capture.state === "ready") break; }
   await sleep(500);
   s = await c.studio();
-  const barState = () => c.json("(() => { const g = document.getElementById('bar-group'); return { range: g.getAttribute('data-range'), bars: [...g.querySelectorAll('button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ' ')).join(' '), label: g.querySelector('.bar-label').textContent }; })()");
-  const clickBar = async (n) => { await c.ev("document.querySelector('[data-bar-select=\"" + n + "\"]').click()"); await sleep(300); return c.studio(); };
+  const barState = () => c.json("(() => {" +
+    "const g = document.getElementById('bar-group');" +
+    "const hStart = g.querySelector('[data-bar-handle=\"start\"]');" +
+    "const hEnd = g.querySelector('[data-bar-handle=\"end\"]');" +
+    "const br = g.querySelector('.bar-bracket').getBoundingClientRect();" +
+    "return {" +
+      "range: g.getAttribute('data-range')," +
+      "cur: g.getAttribute('data-current-bar')," +
+      "bars: [...g.querySelectorAll('button.bar-chip')].map(b => b.textContent + (b.classList.contains('in-range') ? '*' : ' ') + (b.classList.contains('current') ? '@' : '')).join(' ')," +
+      "label: g.querySelector('.bar-label').textContent," +
+      "handlesVisible: getComputedStyle(hStart).display !== 'none' && getComputedStyle(hEnd).display !== 'none'," +
+      "bracketWidth: Math.round(br.width)," +
+      "ariaStart: hStart.getAttribute('aria-valuenow')," +
+      "ariaEnd: hEnd.getAttribute('aria-valuenow')" +
+    "};" +
+  "})()");
+  const tapBar = async (n) => { await c.ev("document.querySelector('[data-bar-select=\"" + n + "\"]').click()"); await sleep(250); return c.studio(); };
+  const dragHandle = async (which, targetBar) => {
+    await c.ev("(() => {" +
+      "const h = document.querySelector('[data-bar-handle=\"" + which + "\"]');" +
+      "const chip = document.querySelector('[data-bar-select=\"" + targetBar + "\"]');" +
+      "const hr = h.getBoundingClientRect(); const cr = chip.getBoundingClientRect();" +
+      "const cx = cr.left + cr.width / 2; const cy = hr.top + hr.height / 2;" +
+      "h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, clientX: hr.left + hr.width / 2, clientY: cy }));" +
+      "window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 1, clientX: cx, clientY: cy }));" +
+      "window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, clientX: cx, clientY: cy }));" +
+    "})()");
+    await sleep(250);
+    return c.studio();
+  };
   let bs = await barState();
-  check(bs.label === "Bar" && bs.bars === "1  2  3  4 " && bs.range === "none" && s.capture.from === 1 && s.capture.to === 32, "Crossbody Lead (video): Bar 1 2 3 4 visible, all off by default, full clip " + s.capture.from + "-" + s.capture.to + " (" + bs.bars + ")");
-  s = await clickBar(1); bs = await barState();
-  check(s.capture.from === 1 && s.capture.to === 8 && bs.range === "1-1", "click Bar 1: bar 1 (" + s.capture.from + "-" + s.capture.to + ")");
-  s = await clickBar(3); bs = await barState();
-  check(s.capture.from === 1 && s.capture.to === 24 && bs.bars === "1* 2* 3* 4 ", "click Bar 3: contiguous range 1..3, counts 1-24 (" + s.capture.from + "-" + s.capture.to + ", " + bs.bars + ")");
-  s = await clickBar(3); bs = await barState();
-  check(s.capture.from === 1 && s.capture.to === 16 && bs.range === "1-2", "click boundary Bar 3: shrinks to 1..2 (" + s.capture.from + "-" + s.capture.to + ")");
-  s = await clickBar(1); s = await clickBar(2); bs = await barState();
-  check(bs.range === "none" && s.capture.from === 1 && s.capture.to === 32, "removing the last bars: all off, full clip " + s.capture.from + "-" + s.capture.to);
-  s = await clickBar(2); s = await clickBar(3); bs = await barState();
-  check(s.capture.from === 9 && s.capture.to === 24 && bs.range === "2-3", "Bar 2 then Bar 3: 9-24 (" + s.capture.from + "-" + s.capture.to + ")");
-  s = await clickBar(4); bs = await barState();
-  check(s.capture.from === 9 && s.capture.to === 32 && bs.range === "2-4", "then Bar 4: 2..4, 9-32 (" + s.capture.from + "-" + s.capture.to + ")");
-  // steps 1..8 work inside the selected bar range: count button 3 pauses on count 3 of the range
-  await c.click(".transport button.beat[data-count=\"3\"]"); await sleep(300); s = await c.studio();
-  check(s.capture.count === 3, "steps 1..8 usable within the bar range 2..4: count button 3 -> count " + s.capture.count + " (clip bar " + s.capture.clipBar + ")");
-  s = await clickBar(2); s = await clickBar(4); bs = await barState();
-  check(bs.range === "3-3", "shrink boundaries to Bar 3 (" + bs.range + ")");
-  s = await clickBar(3); bs = await barState();
-  check(bs.range === "none" && s.capture.from === 1 && s.capture.to === 32, "clicking the only active bar clears: full clip " + s.capture.from + "-" + s.capture.to);
+  check(bs.label === "Bar" && bs.range === "1-4" && bs.cur === "1" && bs.handlesVisible && bs.bracketWidth > 80 && s.capture.from === 1 && s.capture.to === 32,
+    "Variant B default: Bar 1..4 full clip selected with gold bracket & handles, current bar 1 (" + JSON.stringify(bs) + ")");
+  // tap bar chip 2: jumps playhead ring to bar 2 without changing full range
+  s = await tapBar(2); bs = await barState();
+  check(bs.range === "1-4" && bs.cur === "2" && s.capture.clipBar === 2, "Variant B tap chip 2: jumps to bar 2 (" + JSON.stringify(bs) + ", clipBar=" + s.capture.clipBar + ")");
+  // drag right handle to bar 3 -> range 1-3 (1..24), playhead stays on bar 2
+  s = await dragHandle("end", 3); bs = await barState();
+  check(bs.range === "1-3" && bs.cur === "2" && s.capture.from === 1 && s.capture.to === 24 && bs.ariaEnd === "3",
+    "Variant B drag right handle to 3: range 1-3, counts 1-24, current bar 2 (" + JSON.stringify(bs) + ")");
+  // capture a screenshot right in the mockup state (range 1-3, current bar 2)!
+  await c.shot("ui-variant-b-range-1-3-bar-2.png");
+  // drag left handle to bar 2 -> range 2-3 (9..24), playhead stays on bar 2
+  s = await dragHandle("start", 2); bs = await barState();
+  check(bs.range === "2-3" && bs.cur === "2" && s.capture.from === 9 && s.capture.to === 24 && bs.ariaStart === "2",
+    "Variant B drag left handle to 2: range 2-3, counts 9-24 (" + JSON.stringify(bs) + ")");
+  // tap chip 4 (outside 2-3): expands range to 2-4 and jumps playhead to bar 4
+  s = await tapBar(4); bs = await barState();
+  check(bs.range === "2-4" && bs.cur === "4" && s.capture.from === 9 && s.capture.to === 32 && s.capture.clipBar === 4,
+    "Variant B tap chip 4 outside 2-3: expands to 2-4 and jumps to bar 4 (" + JSON.stringify(bs) + ")");
+  // steps 1..8 work inside the selected bar range: count button 3 pauses on count 3 of the current bar
+  await c.click(".transport button.beat[data-count=\"3\"]"); await sleep(300); s = await c.studio(); bs = await barState();
+  check(s.capture.count === 3 && bs.cur === "4", "steps 1..8 usable within bar range 2..4: count button 3 -> count " + s.capture.count + " (clip bar " + s.capture.clipBar + ")");
+  // keyboard adjustment on start handle: ArrowLeft widens 2-4 -> 1-4
+  await c.ev("(() => { const h = document.querySelector('[data-bar-handle=\"start\"]'); h.focus(); h.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); })()");
+  await sleep(250); s = await c.studio(); bs = await barState();
+  check(bs.range === "1-4" && s.capture.from === 1 && s.capture.to === 32, "Variant B keyboard ArrowLeft on start handle widens to 1-4 (" + bs.range + ")");
+  // narrow with handles then double-click strip to reset full clip
+  s = await dragHandle("start", 3); bs = await barState();
+  check(bs.range === "3-4" && s.capture.from === 17 && s.capture.to === 32, "Variant B drag start handle to 3: 3-4 (" + bs.range + ")");
+  await c.ev("document.querySelector('#bar-group .bar-strip').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))");
+  await sleep(250); s = await c.studio(); bs = await barState();
+  check(bs.range === "1-4" && s.capture.from === 1 && s.capture.to === 32, "Variant B dblclick resets full clip 1-4 (" + bs.range + ")");
   // video BPM and speed buttons in the Steps bar, gone from the Video bar
   const inVideo = await c.ev("document.getElementById('capture-bar').contains(document.getElementById('capture-bpm-video'))");
   const inSteps = await c.ev("document.querySelector('.transport').contains(document.getElementById('capture-bpm-video')) && document.querySelector('.transport').contains(document.getElementById('steps-speed'))");
@@ -252,6 +292,8 @@ async function open(port, width, height, mobile) {
   const order2 = await c.json("[...document.querySelector(String.fromCharCode(46) + 'transport').children].map(e => e.id || e.className)");
   check(bb || order2.indexOf("bar-group") < order2.findIndex(x => /beats/.test(x)), "iPhone: Bar button before the counts 1-8 (wrapped to the next row on a narrow screen): " + order2.join(", "));
   await c.shot("iphone-steps-open.png");
+  const iphoneBar = await c.json("(() => { const g = document.getElementById('bar-group'); const s = g.querySelector('.bar-strip'); const r = s.getBoundingClientRect(); return { chips: g.querySelectorAll('button.bar-chip').length, range: g.getAttribute('data-range'), cur: g.getAttribute('data-current-bar'), right: Math.round(r.right), iw: innerWidth }; })()");
+  check(iphoneBar.chips >= 1 && iphoneBar.right <= iphoneBar.iw, "iPhone: Variant B bar strip fits cleanly (" + JSON.stringify(iphoneBar) + ")");
   await c.click('[data-bar="Camera"]');
   b2 = await c.bars();
   const labels = await c.json("[...document.querySelectorAll('#camera-bar button.camera-radio')].map(x => x.textContent.trim())");
