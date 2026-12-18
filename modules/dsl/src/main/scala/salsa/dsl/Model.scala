@@ -72,12 +72,24 @@ enum FootContact:
 /** One count of a figure: either a step or a pause. */
 sealed trait Slot
 
-final case class Step(foot: Foot, move: Move) extends Slot:
+/** exception: this footstep is an explicit exception to the default salsa footstep rule (FootstepRule: odd-numbered
+  * footsteps Leader left / Follower right, even-numbered ones reversed). false by default; the DSL modifier `asException` marks a footstep, e.g. `RF.cells(1).asException`.
+  */
+final case class Step(foot: Foot, move: Move, exception: Boolean = false) extends Slot:
   /** The follower's answer to a leader step when the two face each other. */
-  def mirrored: Step = Step(foot.other, move.mirrored)
+  def mirrored: Step = Step(foot.other, move.mirrored, exception)
   /** The follower's answer when both face the same way (shadow, side by side). */
-  def parallel: Step = Step(foot.other, move)
-  override def toString: String = s"${foot}.${move}"
+  def parallel: Step = Step(foot.other, move, exception)
+  /** This footstep marked as an exception to the default footstep rule (fluent DSL modifier). */
+  def asException: Step = copy(exception = true)
+  override def toString: String = s"${foot}.${move}" + (if exception then " (exception)" else "")
+
+object Step:
+  /** Keeps Step(foot, move) available next to the generated three-argument constructor. */
+  def apply(foot: Foot, move: Move): Step = new Step(foot, move)
+
+  /** Keeps the two-part pattern `case Step(foot, move)` working. */
+  def unapply(step: Step): (Foot, Move) = (step.foot, step.move)
 
 case object Pause extends Slot
 

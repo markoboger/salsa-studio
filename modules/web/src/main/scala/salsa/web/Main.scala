@@ -1126,7 +1126,13 @@ final class App:
         js.Array(motionSoles(position).toSeq.flatMap(_.toSeq.sortBy((k, _) => k.toString).map { (k, m) =>
           js.Dynamic.literal(dancer = k._1.toString, foot = k._2.toString, wx = m.center.x, wz = m.center.z, yaw = m.yaw, soleY = m.soleY)
         })*),
-      source = () => if videoDrivenActive then "video-basic-step" else if crossbodyMarkersActive then "crossbody-lead" else "dsl"
+      source = () => if videoDrivenActive then "video-basic-step" else if crossbodyMarkersActive then "crossbody-lead" else "dsl",
+      // footsteps of the video-driven analysis flagged for review (not drawn): dancer, foot, footstep number, count, beat
+      review = () =>
+        js.Dynamic.literal(source = footstepReviewSource, count = footstepReview.size,
+          footsteps = js.Array(footstepReview.map(r => js.Dynamic.literal(dancer = r.dancer.toString, foot = r.foot.toString,
+            number = r.number, count = r.count, beat = r.beat, expected = r.expected.fold("")(_.toString),
+            reason = r.reason.toString))*))
     )
 
   /** The capture bar shows the current settings; the capture-only controls are disabled with the mannequins. */
@@ -1219,11 +1225,30 @@ final class App:
     else if crossbodyMarkersActive then captured.flatMap(c => captureStage.soleMarks(c.clipTimeAt(position)))
     else None
 
-  /** The DSL footprints, moved under the soles of the video-driven Basic Step when it drives the SMPL-X dancers. */
+  /** Footsteps of the video-driven MoCap analysis (video-driven Basic Step, Crossbody Lead capture) that do not follow
+    * the default footstep rule and are not marked as exceptions: not drawn, kept for review
+    * (window.salsaStudioFootMarkers.review).
+    */
+  private var footstepReview: Vector[FootstepReview] = Vector.empty
+  private var footstepReviewSource: String           = "dsl"
+
+  private def checked(source: String, c: FootstepCheck): Vector[Footprint] =
+    footstepReview = c.review
+    footstepReviewSource = source
+    c.shown
+
+  /** The DSL footprints, moved under the soles of the video-driven Basic Step when it drives the SMPL-X dancers; then
+    * only the footsteps matching the default footstep rule (or marked as exceptions) stay drawn.
+    */
   private def dslFootprintsAt(beat: Double): Vector[Footprint] =
     val prints = footprintsAt(beat)
-    if !videoDrivenActive then prints
-    else MotionFootprints.relocate(prints, (d, f, k) => motionSoles(k.toDouble).flatMap(_.get((d, f))))
+    if !videoDrivenActive then
+      footstepReview = Vector.empty
+      footstepReviewSource = "dsl"
+      prints
+    else
+      val moved = MotionFootprints.relocate(prints, (d, f, k) => motionSoles(k.toDouble).flatMap(_.get((d, f))))
+      checked("video-basic-step", FootstepReview.checkDsl(moved, dancePlayer.timeline))
 
   /** Crossbody Lead capture: footprints of both feet of both dancers under their captured soles; otherwise hidden. */
   private def showCaptureFootprints(c: CapturedFigure, beat: Double): Unit =
@@ -1234,7 +1259,10 @@ final class App:
         case Some(_) =>
           val prints = MotionFootprints.captured(CapturedFigures.CrossbodyLeadName, beat,
             (d, f, k) => captureStage.soleMarks(c.clipTimeAt(k.toDouble)).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)))
-          footprintView.show(prints, editMode = false, active = None, glowOn = footprintGlow)
+          // the Crossbody Lead has no DSL step list: exceptions marked in the figure that carries its count grid
+          val shown = checked("crossbody-lead",
+            FootstepReview.checkCaptured(prints, FootstepReview.exceptionsOf(dancePlayer.timeline)))
+          footprintView.show(shown, editMode = false, active = None, glowOn = footprintGlow)
 
 
   /** The procedural models: the wall (and its music) on the GVHMR beat schedule of the DSL beat. */
