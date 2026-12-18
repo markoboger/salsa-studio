@@ -7,10 +7,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2230; fon
 .title { font-weight: 700; letter-spacing: 0.04em; }
 .row { display: flex; gap: 8px; align-items: center; }
 button, select { background: #2c3347; color: #eef; border: 1px solid #4a5370; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
-button.play { min-width: 70px; font-weight: 600; }
 input[type=range] { width: 170px; }
-.count { position: fixed; top: 12px; right: 24px; font-size: 72px; font-weight: 800; color: #9aa4c4; font-variant-numeric: tabular-nums; }
-.count.accent { color: #f5c542; }
+/* the step counter in the top right is the single play/pause toggle: a play triangle (paused) or two pause bars
+   (playing) before the count number; the icon sits in a fixed slot so toggling never shifts the number */
+button.count { position: fixed; top: 12px; right: 24px; z-index: 4; display: inline-flex; align-items: center; gap: 0.14em; margin: 0; padding: 2px 6px; border: 1px solid transparent; border-radius: 12px; background: transparent; font-family: inherit; font-size: 72px; font-weight: 800; line-height: 1; color: #9aa4c4; font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background-color 0.15s, border-color 0.15s; }
+button.count .count-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.1em; width: 0.5em; height: 0.6em; }
+button.count .count-icon::before { content: ""; display: block; width: 0; height: 0; margin-left: 0.06em; border-style: solid; border-width: 0.27em 0 0.27em 0.44em; border-color: transparent transparent transparent currentColor; }
+button.count.playing .count-icon::before, button.count.playing .count-icon::after { content: ""; display: block; width: 0.15em; height: 0.54em; margin: 0; border: 0; border-radius: 0.03em; background: currentColor; }
+button.count .count-number { display: inline-block; min-width: 0.62em; text-align: center; }
+@media (hover: hover) { button.count:hover { background: rgba(44, 51, 71, 0.7); border-color: #4a5370; color: #eef; } }
+button.count:active { background: rgba(44, 51, 71, 0.9); }
+button.count:focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
+button.count.accent { color: #f5c542; }
 .segmented { display: inline-flex; border: 1px solid #4a5370; border-radius: 6px; overflow: hidden; }
 button.segment { border: 0; border-radius: 0; background: #2c3347; }
 button.segment + button.segment { border-left: 1px solid #4a5370; }
@@ -18,7 +26,6 @@ button.segment.active { background: #f5c542; color: #1d2230; font-weight: 600; }
 
 /* transport bar: Play, beat buttons 1-8 and the scrubber along the bottom edge */
 .transport { position: fixed; left: 12px; right: 12px; bottom: 12px; background: rgba(20, 24, 36, 0.82); padding: 8px 12px; border-radius: 10px; display: flex; gap: 12px; align-items: center; }
-.transport button.play { min-width: 70px; }
 .transport .beats { flex: none; }
 button.beat { border: 0; border-radius: 0; background: #2c3347; min-width: 34px; font-variant-numeric: tabular-nums; }
 button.beat + button.beat { border-left: 1px solid #4a5370; }
@@ -31,14 +38,7 @@ button.beat.active { background: #f5c542; color: #1d2230; font-weight: 600; }
 .transport .tempo button.segment { min-width: 44px; font-variant-numeric: tabular-nums; }
 .transport input.bpm-slider { flex: none; width: 120px; }
 .transport .bpm { flex: none; min-width: 4.6em; font-variant-numeric: tabular-nums; color: #9aa4c4; }
-.transport button.preset { flex: none; }
 
-/* top bar play icon: a small right-pointing triangle, smaller than the other top bar items */
-.panel.topbar button.top-play { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; }
-.panel.topbar button.top-play::before { content: ""; display: block; width: 0; height: 0; margin-left: 2px; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
-/* bottom Play button: triangle icon followed by the word Play (or Pause while playing) */
-.transport button.play { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.transport button.play::before { content: ""; display: inline-block; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
 /* "Handhaltung": greyed out (still visible, layout unchanged) while it is disabled, i.e. unless Position is Open */
 .panel.topbar select:disabled { opacity: 0.45; color: #9aa4c4; cursor: not-allowed; }
 /* footprint edit mode: "Edit" toggle in the top bar, help and legend under it */
@@ -53,7 +53,7 @@ button.beat.active { background: #f5c542; color: #1d2230; font-weight: 600; }
 .panel.topbar { right: 120px; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
 .panel.topbar .field { display: flex; flex-direction: column; gap: 2px; }
 .panel.topbar .field .caption { font-size: 10px; line-height: 12px; letter-spacing: 0.04em; color: #9aa4c4; white-space: nowrap; padding-left: 2px; }
-.panel.topbar .title, .panel.topbar button.top-play, .panel.topbar .edit-group { margin-bottom: 2px; }
+.panel.topbar .title, .panel.topbar .edit-group { margin-bottom: 2px; }
 /* the camera: five radio buttons in one row (Standard, Top, Side, Leader, Follower), styled like the band's instrument buttons; a manual camera move deselects all */
 .panel.topbar .camera-radios { display: inline-flex; gap: 4px; flex-wrap: nowrap; }
 .panel.topbar button.camera-radio { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; font-size: 12px; white-space: nowrap; user-select: none; color: #c9d1ea; background: #232838; transition: background 120ms; }
@@ -87,7 +87,7 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 /* phone layout: the bars stack along the edges and wrap instead of overflowing */
 @media (max-width: 700px) {
   .panel.topbar { right: 12px; max-height: 60vh; overflow-y: auto; }
-  .count { font-size: 40px; right: 16px; top: 60px; }
+  button.count { font-size: 40px; right: 12px; top: 60px; padding: 2px 4px; }
   .instrument-strip { top: auto !important; bottom: 120px; right: 8px; justify-content: flex-end; }
   .instrument-strip.collapsed { width: auto; }
   .instrument-strip.collapsed button.bar-toggle { width: auto; }

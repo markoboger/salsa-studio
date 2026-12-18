@@ -20,8 +20,6 @@ object TopBar:
     case Travel     extends Item("Richtung")
     /** "Figur": the figure option under the hand hold (FigureTree), right after Handhaltung; only in Open. */
     case Variation  extends Item("Figur")
-    /** Small play icon button right after the direction selector; same action as the bottom Play button. */
-    case Play       extends Item("Play")
     /** Which dancers are shown: Both, Leader, Follower. */
     case Visibility extends Item("Visible dancers")
     /** "Camera": the camera presets as one row of radio buttons (CameraPreset.Radios: Standard, Top, Side, Leader,
@@ -33,7 +31,7 @@ object TopBar:
 
   /** The items in display order, left to right. */
   val Items: Vector[Item] =
-    Vector(Item.Title, Item.Timing, Item.Position, Item.HandHold, Item.Variation, Item.Figure, Item.Travel, Item.Play, Item.Visibility, Item.Camera, Item.Edit)
+    Vector(Item.Title, Item.Timing, Item.Position, Item.HandHold, Item.Variation, Item.Figure, Item.Travel, Item.Visibility, Item.Camera, Item.Edit)
 
   /** The small captions above the controls (English); items without one get none. */
   def caption(item: Item): Option[String] = item match

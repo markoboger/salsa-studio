@@ -184,7 +184,7 @@ await screenshot("studio-video-wall.png");
 
 // play at 138 bpm (entry tempo) and at the video tempo
 await click("#capture-bpm-entry"); await sleep(200);
-await click(".transport button.play"); await sleep(500);
+await click("button.count"); await sleep(500);
 s = await studio(); check(s.playing && s.capture.bpm === 138, "playing at " + s.capture.bpm + " bpm");
 const p138 = await playing("138 bpm");
 await audioPlaying("138 bpm", 138);
@@ -199,7 +199,7 @@ s = await studio(); check(s.playing && Math.round(s.capture.bpm) === 193, "Video
 const p193 = await playing("Video 193");
 await audioPlaying("Video 193", (await studio()).capture.bpm);
 await wallPixels("Capture mode, playing at Video 193");
-await click(".transport button.play"); await sleep(300);
+await click("button.count"); await sleep(300);
 check(!(await studio()).playing && !(await wall()).audioPlaying, "Pause: video and music stop");
 await settled("paused after play");
 
@@ -229,21 +229,21 @@ s = await studio(); check(s.capture.from === 13 && s.capture.to === 16 && s.capt
 await seek(0.25); s = await settled("range 5-8 bar 2, paused at the range start");
 const startFrame = s.capture.videoWall.targetFrame;
 await click("#capture-bpm-entry"); await sleep(200);
-await click(".transport button.play"); await sleep(300);
+await click("button.count"); await sleep(300);
 const pr = await playing("range 5-8 bar 2 playing (looping)", 2600);
 w = await wall();
 check(w.audioResyncs > 0 && w.audioDriftSeconds < 0.12, "range loop: music resynced at the loop (" + w.audioResyncs + " resyncs, drift " + (w.audioDriftSeconds * 1000).toFixed(0) + " ms)");
 const span = [Math.min(...pr.targets), Math.max(...pr.targets)];
 check(span[0] >= startFrame - 1 && span[1] - span[0] < 4 * 0.3111 * 29.97 + 3, "video stays within counts 5-8 of bar 2 (frames " + span[0] + "-" + span[1] + ", start " + startFrame + ")");
-await click(".transport button.play"); await sleep(300);
+await click("button.count"); await sleep(300);
 await setBox("#capture-once", true);
 await click("#capture-bpm-video"); await sleep(200);
 await seek(0); await sleep(150);
-await click(".transport button.play");
+await click("button.count");
 for (let i = 0; i < 40; i++) { await sleep(150); s = await studio(); if (s.capture.finished) break; }
 s = await settled("once: ended on the range's last frame");
 check(s.capture.finished && s.capture.count === 8, "once: finished at count " + s.capture.count);
-if ((await studio()).playing) { await click(".transport button.play"); await sleep(300); }
+if ((await studio()).playing) { await click("button.count"); await sleep(300); }
 await setBox("#capture-once", false);
 await setControl("#capture-phase", "2");
 await seek(0); s = await settled("phase 2");
@@ -260,7 +260,7 @@ await setBox("#capture-mirror", false);
 check(!(await wall()).mirrored, "unmirrored again");
 
 // toggle off and on (does not restart or move the clock)
-await click(".transport button.play"); await sleep(400);
+await click("button.count"); await sleep(400);
 await setBox("#capture-video-wall", false);
 s = await studio();
 check(!s.capture.videoWall.visible && !s.capture.videoWallSetting && s.playing && !s.capture.videoWall.audioPlaying, "Video wall off: wall hidden, music paused, playback continues");
@@ -269,7 +269,7 @@ await sleep(300);
 check((await wall()).visible, "Video wall on again");
 await playing("after toggling the wall back on", 1200);
 await audioPlaying("after toggling the wall back on", (await studio()).capture.bpm, 1000);
-await click(".transport button.play"); await sleep(300);
+await click("button.count"); await sleep(300);
 
 // another capture model keeps the wall on the clock
 await setControl("#capture-model", "smplx");
@@ -298,7 +298,7 @@ check(s.capture.videoWall.visible && s.capture.videoWallSetting, "SMPL-X Neutral
 for (const p of [2.5, 6.5]) { await ev("window.salsaStudioSmplx.seek(" + p + ")"); await beatSynced("SMPL-X Neutral (Clothed), beat " + p); }
 await wallPixels("SMPL-X Neutral (Clothed), paused");
 await click("#capture-bpm-entry"); await sleep(200);
-await click(".transport button.play"); await sleep(400);
+await click("button.count"); await sleep(400);
 s = await studio(); check(s.playing && s.capture.bpm === 138, "Clothed: 138 BPM button + Play");
 await playing("Clothed, BasicStep at 138 bpm", 1500);
 await audioPlaying("Clothed at 138 bpm", 138, 1200);
@@ -306,7 +306,7 @@ await click("#capture-bpm-video"); await sleep(400);
 await playing("Clothed at Video 193", 1500);
 await audioPlaying("Clothed at Video 193", (await studio()).capture.bpm, 1200);
 await wallPixels("SMPL-X Neutral (Clothed), playing");
-await click(".transport button.play"); await sleep(300);
+await click("button.count"); await sleep(300);
 await ev("window.salsaStudioSmplx.seek(4.5)"); await beatSynced("Clothed screenshot position");
 await screenshot("studio-video-wall-clothed.png");
 await setControl("#capture-model", "mannequin");

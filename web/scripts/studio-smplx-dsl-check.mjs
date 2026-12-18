@@ -149,7 +149,7 @@ await checkBody("smplx-dsl", false);
 
 // transport: Play drives the SMPL-X dancers, BPM and Pause keep working
 await setControl(figureSel, "BasicStep");
-await ev("document.querySelector('.transport button.play').click()");
+await ev("document.querySelector('button.count').click()");
 await sleep(600);
 const a = await json("window.salsaStudioSmplx.pose()");
 await sleep(700);
@@ -159,7 +159,7 @@ check(s.playing && !same(a, b), "Play animates the SMPL-X dancers (beat " + s.be
 await ev("[...document.querySelectorAll('.transport .tempo button')].find(b => b.textContent === '140').click()");
 await sleep(500);
 check((await studio()).capture.bpm === 140 && (await studio()).playing, "BPM preset 140 while playing");
-await ev("document.querySelector('.transport button.play').click()");
+await ev("document.querySelector('button.count').click()");
 await sleep(300);
 check(!(await studio()).playing, "Pause");
 await ev("document.querySelector('.transport .beats button[data-count=\"5\"]').click()");
@@ -174,13 +174,13 @@ if (clothedOnDisk) {
   const st = await json("window.salsaStudioSmplx.stages()");
   check(st.clothed.visible && !st.neutral.visible, "Clothed shown, neutral SMPL-X hidden");
   // play on the clothed bodies
-  await ev("document.querySelector('.transport button.play').click()");
+  await ev("document.querySelector('button.count').click()");
   await sleep(600);
   const c1 = await json("window.salsaStudioSmplx.pose()");
   await sleep(700);
   const c2 = await json("window.salsaStudioSmplx.pose()");
   check((await studio()).playing && !same(c1, c2), "Clothed: Play animates the clothed dancers");
-  await ev("document.querySelector('.transport button.play').click()");
+  await ev("document.querySelector('button.count').click()");
   await sleep(300);
 } else {
   console.log("     " + "salsa_basic_gvhmr_smplx_clothed.glb not on disk yet: checking the graceful fallback");
@@ -286,7 +286,7 @@ if (clothedOnDisk) {
   await screenshot("studio-crossbody-lead.png");
   // play at 138 and at the video tempo: wall in sync, music at bpm / 190.4
   await ev("document.getElementById('capture-bpm-entry').click()"); await sleep(200);
-  await ev("document.querySelector('.transport button.play').click()"); await sleep(600);
+  await ev("document.querySelector('button.count').click()"); await sleep(600);
   for (const label of ["138", "Video 190"]) {
     if (label !== "138") { await ev("document.getElementById('capture-bpm-video').click()"); await sleep(500); }
     const errs = [], drift = []; let prevT = -1, wraps = 0;
@@ -299,7 +299,7 @@ if (clothedOnDisk) {
       "Crossbody Lead playing at " + st.capture.bpm.toFixed(1) + " bpm: video frame error median " + errs[Math.floor(errs.length / 2)] + ", max " + errs[errs.length - 1] +
       ", music rate " + x.audioPlaybackRate.toFixed(3) + ", drift median " + (drift[Math.floor(drift.length / 2)] * 1000).toFixed(0) + " ms");
   }
-  await ev("document.querySelector('.transport button.play').click()"); await sleep(300);
+  await ev("document.querySelector('button.count').click()"); await sleep(300);
   // the plain SMPL-X capture keeps the take (raw GLB)
   await setControl("#capture-model", "smplx");
   for (let i = 0; i < 100; i++) { await sleep(200); s = await studio(); if (s.capture.state === "ready" && /crossbody/.test(s.capture.asset)) break; }

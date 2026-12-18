@@ -205,9 +205,18 @@ final class App:
     if text.nonEmpty then e.textContent = text
     e
 
-  private val countView  = el[html.Div]("div", "count", "1")
-  private val playButton = el[html.Button]("button", "play", "Play")
-  private val stopButton = el[html.Button]("button", "preset", "Stop")
+  /** The large step counter in the top right is the single play/pause toggle (StepCounterToggle): a play triangle or
+    * two pause bars before the count number. Its children are the icon and the number, so the number is written to
+    * countNumber (never textContent of the button, which would drop the icon).
+    */
+  private val countView   = el[html.Button]("button", "count")
+  private val countIcon   = el[html.Span]("span", "count-icon")
+  private val countNumber = el[html.Span]("span", "count-number", "1")
+
+  /** Writes the shown count (or "-" for a static position) and its accent (counts 1 and 5). */
+  private def showCount(text: String, accent: Boolean): Unit =
+    if countNumber.textContent != text then countNumber.textContent = text
+    countView.classList.toggle("accent", accent)
   private val bpmSlider  = el[html.Input]("input")
   private val bpmLabel   = el[html.Span]("span", "bpm")
   private val timingSel  = el[html.Select]("select")
@@ -359,9 +368,6 @@ final class App:
   private val barGroup = el[html.Div]("div", "bar-group")
   private val barLabel = el[html.Span]("span", "bar-label", "Bar")
   private val barButtons = scala.collection.mutable.ArrayBuffer.empty[html.Button]
-  private val transportPlay  = el[html.Button]("button", "play", "Play")
-  /** Small play icon in the top bar (triangle only); it clicks the same Play button as the bottom bar. */
-  private val topPlayButton  = el[html.Button]("button", "top-play")
   private val beatButtons: Vector[html.Button] =
     Vector.tabulate(Transport.Counts)(i => el[html.Button]("button", "beat", (i + 1).toString))
   private val scrubber       = el[html.Input]("input", "scrubber")
@@ -512,14 +518,14 @@ final class App:
     controls.asInstanceOf[js.Dynamic].addEventListener("start", ((_: js.Any) => {
       if cameraPreset != CameraPreset.Free then { cameraPreset = CameraPreset.Free; syncCameraRadios() }
     }): js.Function1[js.Any, Unit])
-    playButton.onclick = _ =>
-      // Play from a displayed static pose keeps it as the start pose; Play after Pause just resumes.
-      staticPosition.foreach(p => if clock.isEmpty then startFromStatic(p))
-      ui = UiState.play(ui)
-      togglePlay()
-    stopButton.onclick = _ => stop()
-    // Play, Stop and the tempo controls live in the bottom bar now; the top panel keeps timing, figure and the rest.
-    // One horizontal row (TopBar.Items): Salsa Studio, On One (timing), Position, Step (figure), play icon, Lieder (visibility).
+    countView.setAttribute("type", "button")
+    countIcon.setAttribute("aria-hidden", "true")
+    countView.append(countIcon, countNumber)
+    countView.onclick = _ => togglePlayback()
+    updatePlayToggle()
+    // The tempo controls live in the bottom bar; the top panel keeps timing, figure and the rest. Play/pause is the
+    // step counter in the top right.
+    // One horizontal row (TopBar.Items): Salsa Studio, On One (timing), Position, Step (figure), Lieder (visibility).
     // The hand plane and heel controls were only for testing and are gone; planes and heels keep their saved values.
     val topBarElements: Map[TopBar.Item, html.Element] = Map(
       TopBar.Item.Title      -> title,
@@ -529,7 +535,6 @@ final class App:
       TopBar.Item.Variation  -> variantSel,
       TopBar.Item.Figure     -> figureSel,
       TopBar.Item.Travel     -> travelSel,
-      TopBar.Item.Play       -> topPlayButton,
       TopBar.Item.Visibility -> visibilityGroup,
       TopBar.Item.Camera     -> cameraGroup,
       TopBar.Item.Edit       -> editGroup)
@@ -683,21 +688,28 @@ final class App:
     })
     renderUiBars(panel)
 
-  /** Wires the bottom bar. Play is the panel's Play button (same behaviour, resumes from the shown beat); a beat
-    * button or the scrubber pauses at that beat's exact pose (Transport).
+  /** Play/pause, as the former Play buttons did: from a displayed static pose the dance starts from it (kept as the
+    * start pose); after Pause it resumes from the shown beat.
+    */
+  private def togglePlayback(): Unit =
+    staticPosition.foreach(p => if clock.isEmpty then startFromStatic(p))
+    ui = UiState.play(ui)
+    togglePlay()
+    updatePlayToggle()
+
+  /** Shows the playback state on the step-counter toggle: play triangle while paused, two pause bars while playing. */
+  private def updatePlayToggle(): Unit =
+    val playing = clock.isDefined
+    countView.classList.toggle("playing", playing)
+    countView.setAttribute("aria-pressed", playing.toString)
+    countView.setAttribute("aria-label", StepCounterToggle.label(playing))
+    countView.title = StepCounterToggle.label(playing)
+
+  /** Wires the bottom bar. A beat button or the scrubber pauses at that beat's exact pose (Transport).
     */
   private def buildTransport(): Unit =
     transportBar.setAttribute("role", "group")
     transportBar.setAttribute("aria-label", "Playback controls")
-    transportPlay.setAttribute("type", "button")
-    transportPlay.onclick = _ => playButton.click()
-    topPlayButton.setAttribute("type", "button")
-    topPlayButton.setAttribute("aria-label", TopBar.Item.Play.label)
-    topPlayButton.title = TopBar.Item.Play.label
-    topPlayButton.onclick = _ => playButton.click() // exactly the action of the bottom Play button
-    transportBar.appendChild(transportPlay)
-    stopButton.setAttribute("type", "button")
-    transportBar.appendChild(stopButton)
     val beatGroup = el[html.Div]("div", "segmented beats")
     beatButtons.zipWithIndex.foreach { (b, i) =>
       val count = i + 1
@@ -780,9 +792,11 @@ final class App:
     pausedBeat = t.beat
     player = player.withOrigin(0.0) // a beat button / the scrubber shows the first bar: the travel starts over
 
-  /** Keeps the bottom bar in step with the dance: Play label, scrubber position, readout, highlighted count. */
+  /** Keeps the bottom bar in step with the dance: scrubber position, readout, highlighted count (and the step-counter
+    * play/pause toggle).
+    */
   private def updateTransport(): Unit =
-    if transportPlay.textContent != playButton.textContent then transportPlay.textContent = playButton.textContent
+    updatePlayToggle()
     val beat = if staticPosition.isDefined then -1.0 else currentBeat // the static pose is the closed stance: slider 0
     // leave the slider alone while it already shows this beat (beat 8 and beat 0 are the same pose)
     if Transport.sliderOfBeat(Transport.beatOfSlider(scrubber.value.toDouble)) != Transport.sliderOfBeat(beat) then
@@ -949,7 +963,6 @@ final class App:
     case Some(c) =>
       pausedBeat = currentBeat // the beat on screen, so pausing does not jump
       clock = None
-      playButton.textContent = "Play"
       band.countVoice.restart() // Pause: pending words stop now; the next Play continues with the beat it resumes on
       flushPending()
     case None =>
@@ -960,7 +973,6 @@ final class App:
       clock = Some(BeatClock.start(bpm, start, pausedBeat))
       audio.reset(start)
       barSwitch = barSwitch.started // the bars are counted from this Play's first beat; the count voice just follows the clock
-      playButton.textContent = "Pause"
 
   private def save(): Unit =
     val cam = CameraState(
@@ -1201,8 +1213,7 @@ final class App:
     // the source video and its music on the same clock, frame by frame
     videoWall.update(captureClipTime, c.controls.mirrored, clock.isDefined && !c.isFinishedAt(beat), bpm, c.binding.sourceBpm, capture.videoAudio)
     val count = c.countAt(beat)
-    countView.textContent = count.toString
-    countView.className = if count == 1 || count == 5 then "count accent" else "count"
+    showCount(count.toString, count == 1 || count == 5)
     val bar = CaptureSettings.barAt(activeBaseCapture, captureClipTime)
     val takeLabel = if capture.take == CaptureTake.CrossbodyLead then " · " + CapturedFigures.CrossbodyLeadName else ""
     val text = s"${capture.model.label}${takeLabel} · ${captureStage.state} · bar ${bar} · count ${count}" +
@@ -1414,8 +1425,7 @@ final class App:
           footWaves.hide()
           footprintView.hide() // a static position has no step sequence
           followTravel(Vec2(0, 0))
-          countView.textContent = "-"
-          countView.className = "count"
+          showCount("-", accent = false)
           (0, p.toString)
         case None =>
           tickBarSwitch() // a pending figure change switches here, at the bar boundary, before this frame's pose is computed
@@ -1433,8 +1443,7 @@ final class App:
           footWaves.show(player, pose, currentBeat, endAt)
           footprintView.show(dslFootprintsAt(currentBeat), editMode, footprintEditor.flatMap(_.active), footprintEditor.filter(_ => editMode).map(_.handles).getOrElse(Set.empty), footprintGlow) // both dancers, also a hidden one
           followTravel(player.travelAt(currentBeat, endAt)) // Adelante / Atras: camera and floor follow the couple
-          countView.textContent = pose.count.toString
-          countView.className = if pose.count == 1 || pose.count == 5 then "count accent" else "count"
+          showCount(pose.count.toString, pose.count == 1 || pose.count == 5)
           (pose.count, figure.name)
       controls.update()
       updateTopDown()

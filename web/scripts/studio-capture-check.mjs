@@ -182,7 +182,7 @@ if (present.length) {
   await setControl("capture-from", "5");
   await setControl("capture-to", "8");
   const words0 = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).length;
-  await clickSel(".transport button.play");
+  await clickSel("button.count");
   await sleep(3000);
   await clickTempo(140);                  // a tempo change while sound is scheduled
   await sleep(3000);
@@ -215,7 +215,7 @@ if (present.length) {
   check(c.finished && c.scheduledHits === hitsDone && wordsLater === wordsDone, "once: silent after the range (hits " + hitsDone + " -> " + c.scheduledHits + ", words " + wordsDone + " -> " + wordsLater + ")");
   check(c.bandLockErrors === 0 && c.voiceLockErrors === 0, "still 0 lock errors");
   await setControl("capture-once", false);
-  await clickSel(".transport button.play");    // pause
+  await clickSel("button.count");    // pause
   check((await studio()).playing === false, "paused");
   // persistence across a reload (sessionStorage)
   await sleep(800);
@@ -233,7 +233,7 @@ if (present.some((m) => m.id === "smplx")) {
   await setControl("capture-range", "1-8");
   await clickSel("#capture-bpm-entry");
   const before = await cap();
-  await clickSel(".transport button.play");
+  await clickSel("button.count");
   await sleep(2500);
   const at138 = await cap();
   await clickSel("#capture-bpm-video");
@@ -249,7 +249,7 @@ if (present.some((m) => m.id === "smplx")) {
   const recent = words.slice(-12);
   check(recent.every((w, i) => i === 0 || (w.beat - recent[i - 1].beat >= 1 && w.beat - recent[i - 1].beat <= 2)),
     "SMPL-X capture: no doubled or skipped count across the tempo change (beats " + recent.map((w) => w.beat).join(",") + ")");
-  await clickSel(".transport button.play");
+  await clickSel("button.count");
   check((await studio()).playing === false && (await cap()).state === "ready", "SMPL-X capture paused, GLB ready");
 }
 

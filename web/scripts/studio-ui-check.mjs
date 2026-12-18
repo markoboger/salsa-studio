@@ -26,6 +26,63 @@ async function compact(c, tag) {
   await c.shot(tag.toLowerCase() + "-collapsed.png");
 }
 
+// the step counter in the top right is the single play/pause toggle (replaces the two Play buttons and the Stop button)
+async function playToggle(c, tag) {
+  const state = () => c.json(`(() => {
+    const b = document.querySelector('button.count');
+    if (!b) return null;
+    const before = getComputedStyle(b, '::before'), after = getComputedStyle(b, '::after');
+    const icon = b.querySelector('.count-icon'), num = b.querySelector('.count-number');
+    const bi = getComputedStyle(icon, '::before'), ai = getComputedStyle(icon, '::after');
+    const r = b.getBoundingClientRect(), n = num.getBoundingClientRect(), i = icon.getBoundingClientRect();
+    const old = [...document.querySelectorAll('button')].filter(x => x.classList.contains('play') || x.classList.contains('top-play') || /^(Play|Pause|Stop|▶|⏸)$/.test(x.textContent.trim()));
+    return {
+      tag: b.tagName, type: b.getAttribute('type'), playing: b.classList.contains('playing'), pressed: b.getAttribute('aria-pressed'),
+      label: b.getAttribute('aria-label'), title: b.title, cursor: getComputedStyle(b).cursor,
+      number: num.textContent, iconBeforeNumber: i.right <= n.left + 1,
+      triW: parseFloat(bi.borderLeftWidth), triL: parseFloat(bi.borderTopWidth), triBg: bi.backgroundColor,
+      barBefore: bi.backgroundColor, barBeforeW: parseFloat(bi.width), barAfter: ai.content, barAfterW: parseFloat(ai.width), barAfterH: parseFloat(ai.height),
+      right: innerWidth - r.right, top: r.top, left: r.left, numRight: n.right, numLeft: n.left, width: r.width, height: r.height,
+      inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0,
+      oldButtons: old.length, oldTexts: old.map(x => x.className + ':' + x.textContent.trim()),
+      studioPlaying: !!(window.salsaStudio && window.salsaStudio.playing),
+    };
+  })()`);
+  const transparent = (col) => col === 'rgba(0, 0, 0, 0)' || col === 'transparent';
+  let st = await state();
+  check(st !== null && st.tag === 'BUTTON' && st.type === 'button', tag + ': the step counter is a button');
+  check(st.oldButtons === 0, tag + ': no Play / Pause / Stop buttons besides the step counter (' + st.oldTexts.join(', ') + ')');
+  check(!st.playing && !st.studioPlaying && st.pressed === 'false' && st.label === 'Play' && st.title === 'Play', tag + ': paused: play triangle state, aria-pressed=false, label Play (' + JSON.stringify([st.playing, st.pressed, st.label]) + ')');
+  check(st.triW > st.triL && st.iconBeforeNumber && st.cursor === 'pointer', tag + ': paused: a right-pointing triangle before the number ' + st.number + ', pointer cursor (triangle ' + st.triW + 'x' + (2 * st.triL) + ')');
+  check(st.inView, tag + ': the step-counter toggle is fully in view (top ' + st.top.toFixed(0) + ', right gap ' + st.right.toFixed(0) + ')');
+  await c.shot(tag.toLowerCase() + '-counter-paused.png');
+  const pausedBox = st;
+  await c.click('button.count'); await sleep(700);
+  st = await state();
+  check(st.studioPlaying && st.playing && st.pressed === 'true' && st.label === 'Pause' && st.title === 'Pause', tag + ': click on the step counter starts playback: pause icon state, aria-pressed=true, label Pause');
+  check(!transparent(st.barBefore) && st.barAfter !== 'none' && !transparent(st.barAfter) && Math.abs(st.barBeforeW - st.barAfterW) < 0.5 && st.barAfterH > st.barAfterW,
+    tag + ': playing: two vertical pause bars (widths ' + st.barBeforeW.toFixed(1) + ' / ' + st.barAfterW.toFixed(1) + ', height ' + st.barAfterH.toFixed(1) + ')');
+  check(Math.abs(st.numRight - pausedBox.numRight) < 0.5 && Math.abs(st.width - pausedBox.width) < 0.5, tag + ': no layout jump when switching to pause bars (number right ' + pausedBox.numRight.toFixed(1) + ' -> ' + st.numRight.toFixed(1) + ', width ' + pausedBox.width.toFixed(1) + ' -> ' + st.width.toFixed(1) + ')');
+  await c.shot(tag.toLowerCase() + '-counter-playing.png');
+  await sleep(500);
+  await c.click('button.count'); await sleep(500);
+  st = await state();
+  check(!st.studioPlaying && !st.playing && st.pressed === 'false' && st.label === 'Play', tag + ': second click on the step counter pauses');
+  check(st.triW > st.triL && (st.barAfter === 'none' || st.barAfter === 'normal'), tag + ': paused again: the play triangle is back (second bar ' + st.barAfter + ')');
+  check(Math.abs(st.numRight - pausedBox.numRight) < 0.5, tag + ': no layout jump when switching back to the play triangle');
+  // keyboard: the focused toggle reacts to Enter / Space like any button
+  await c.ev("document.querySelector('button.count').focus()");
+  await c.chrome.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+  await c.chrome.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await sleep(600); st = await state();
+  check(st.studioPlaying && st.playing, tag + ': Enter on the focused step counter starts playback');
+  await c.chrome.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' });
+  await c.chrome.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+  await sleep(600); st = await state();
+  check(!st.studioPlaying && !st.playing, tag + ': Space on the focused step counter pauses');
+  await c.ev("document.querySelector('button.count').blur()");
+}
+
 async function open(port, width, height, mobile) {
   const chrome = await launchMutedChrome({ port, width, height });
   if (mobile) await chrome.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true });
@@ -156,6 +213,7 @@ async function open(port, width, height, mobile) {
   // loop seam: pose near the end of the full clip vs the start
   await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()");
   await c.shot("ui-desktop.png");
+  await playToggle(c, "Desktop");
   await compact(c, "Desktop");
   c.chrome.proc?.kill?.();
 }
@@ -201,6 +259,7 @@ async function open(port, width, height, mobile) {
   await c.shot("iphone-camera-open.png");
   const overflow = await c.ev("document.documentElement.scrollWidth <= innerWidth");
   check(overflow, "iPhone: no horizontal overflow");
+  await playToggle(c, "iPhone");
   await compact(c, "iPhone");
 }
 
