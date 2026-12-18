@@ -28,24 +28,39 @@ class StudioMorningSpec extends AnyFunSuite with Matchers:
     FootprintStyle.outlineOpacity(fp(FootprintStatus.Planned).copy(strength = MotionFootprints.upcomingStrength(3))) should be > FootprintStyle.outlineOpacity(fp(FootprintStatus.Planned).copy(strength = MotionFootprints.upcomingStrength(6)))
   }
 
-  test("hair: short hair for the leader, long straight hair for the follower down to the shoulder blades") {
+  test("hair: low fade for the leader, long straight hair for the follower down to the shoulder blades") {
     val short = HairStyle.pieces(Dancer.Leader)
-    val crops = short.collect { case c: HairPiece.Crop => c }
-    crops should not be empty // close-fitting tapered crop shell, not a helmet or bowl cut
-    crops.foreach { c =>
-      c.hairlineFront should be < c.hairlineSide  // hairline high on the forehead
-      c.hairlineSide should be < c.hairlineBack   // sides taper above the ears, back down to the nape
+    val fades = short.collect { case f: HairPiece.LowFade => f }
+    fades should not be empty // low fade, not a helmet, bowl cut or plain crop
+    short.exists(_.isInstanceOf[HairPiece.Crop]) shouldBe false
+    fades.foreach { f =>
+      f.hairlineFront should be < f.hairlineSide  // clean hairline high on the forehead
+      f.hairlineSide should be < f.hairlineBack   // sides low above the ears, back down to the nape
+      // low fade: the sides reach lower than the temples' hairline of a crop, the fade begins well above the hairline
+      f.hairlineSide should be > 1.5
+      f.fadeStartSide should be < f.hairlineSide - 0.4
+      f.fadeStartBack should be < f.hairlineBack - 0.6
+      // colour: full hair colour on top, scalp tone at the lower sides and nape, smooth in between
+      HairStyle.fadeAt(f, 0.3, 0.0) shouldBe 0.0
+      HairStyle.fadeAt(f, 0.3, math.Pi) shouldBe 0.0
+      HairStyle.fadeAt(f, f.hairlineSide, math.Pi / 2) shouldBe 1.0 +- 1e-9
+      HairStyle.fadeAt(f, f.hairlineBack, math.Pi) shouldBe 1.0 +- 1e-9
+      val mid = HairStyle.fadeAt(f, (f.fadeStartSide + f.hairlineSide) / 2, math.Pi / 2)
+      mid should be > 0.3
+      mid should be < 0.7
+      // fuller top: extra thickness at the crown, none at the sides
+      f.topVolume should be > 0.03
+      HairStyle.topThicknessAt(f, 0.0) shouldBe f.topVolume +- 1e-9
+      HairStyle.topThicknessAt(f, f.hairlineSide) shouldBe 0.0
+      // close to the skull, within the head's width
+      (f.center.y + f.radii.y * (1 + f.topVolume)) should be > 0.14
+      f.radii.x * (1 + f.topVolume) should be < 0.12
     }
     val long = HairStyle.pieces(Dancer.Follower)
     val curtains = long.collect { case c: HairPiece.Curtain => c }
     curtains should not be empty
     curtains.map(_.bottomY).min should be <= -0.30
-    // the hair stays on the skull: top of the cap above the head joint, within the head's width
-    val caps = long.collect { case e: HairPiece.Ellipsoid => e } ++ short.collect { case e: HairPiece.Ellipsoid => e } ++ short.collect { case sh: HairPiece.Shell => HairPiece.Ellipsoid(sh.center, sh.radii) } ++ short.collect { case c: HairPiece.Crop => HairPiece.Ellipsoid(c.center, c.radii) }
-    caps.collect { case e: HairPiece.Ellipsoid => e }.foreach { e =>
-      (e.center.y + e.radii.y) should be > 0.14
-      e.radii.x should be < 0.12
-    }
+    long.exists(_.isInstanceOf[HairPiece.LowFade]) shouldBe false
     HairStyle.color(Dancer.Leader) should not be HairStyle.color(Dancer.Follower)
   }
 

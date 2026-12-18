@@ -48,6 +48,36 @@ object HairView:
       mat.asInstanceOf[js.Dynamic].side = 2
       m.position.set(c.x, c.y, c.z)
       m
+    case f @ HairPiece.LowFade(c, r, front, side, back, _, _, _, scalp) =>
+      val nPhi = 72; val nTheta = 28
+      val pos = js.Array[Double](); val col = js.Array[Double](); val idx = js.Array[Int]()
+      // vertex colours are linear in three.js: convert from sRGB
+      def lin(v: Double) = if v <= 0.04045 then v / 12.92 else math.pow((v + 0.055) / 1.055, 2.4)
+      def rgb(h: Int) = (lin(((h >> 16) & 255) / 255.0), lin(((h >> 8) & 255) / 255.0), lin((h & 255) / 255.0))
+      val (hr, hg, hb) = rgb(HairStyle.LeaderColor); val (sr, sg, sb) = rgb(scalp)
+      for j <- 0 to nTheta; i <- 0 to nPhi do
+        val phi  = 2 * math.Pi * i / nPhi // 0 = forehead (+z)
+        val edge = HairStyle.hairlineAt(front, side, back, phi)
+        val th   = edge * j / nTheta
+        val k    = 1.0 + HairStyle.topThicknessAt(f, th)
+        pos.push(k * r.x * math.sin(th) * math.sin(phi), k * r.y * math.cos(th), k * r.z * math.sin(th) * math.cos(phi))
+        val a = HairStyle.fadeAt(f, th, phi)
+        col.push(hr + (sr - hr) * a, hg + (sg - hg) * a, hb + (sb - hb) * a)
+      for j <- 0 until nTheta; i <- 0 until nPhi do
+        val a = j * (nPhi + 1) + i; val b = a + nPhi + 1
+        idx.push(a, b, a + 1, a + 1, b, b + 1)
+      val geo = BufferGeometry()
+      val gd  = geo.asInstanceOf[js.Dynamic]
+      def attr(arr: js.Array[Double]) =
+        js.Dynamic.newInstance(js.constructorOf[BufferAttribute])(js.Dynamic.newInstance(js.Dynamic.global.Float32Array)(arr), 3)
+      gd.setAttribute("position", attr(pos))
+      gd.setAttribute("color", attr(col))
+      gd.setIndex(idx)
+      geo.computeVertexNormals()
+      val fm = MeshStandardMaterial(literal(color = 0xffffff, vertexColors = true, roughness = 0.8, metalness = 0.0, side = 2))
+      val m = Mesh(geo, fm)
+      m.position.set(c.x, c.y, c.z)
+      m
     case HairPiece.Curtain(top, bottom, halfWidth, thickness, backZ) =>
       val h = top - bottom
       val m = Mesh(SphereGeometry(1.0, 24, 18), mat)
