@@ -23,8 +23,10 @@ enum CameraPreset(val label: String):
   case BehindFollower extends CameraPreset("Follower")
   /** Looks straight at the video wall, far enough away that the whole video fits the screen. */
   case Video          extends CameraPreset("Video")
-  /** Looks straight at the Leaderboard whiteboard wall to the left of the video wall. */
+  /** Looks straight at the Leaderboard whiteboard wing to the left of the video wall. */
   case Leaderboard    extends CameraPreset("Leaderboard")
+  /** Looks straight at the Followerboard whiteboard wing to the right of the video wall. */
+  case Followerboard  extends CameraPreset("Followerboard")
 
 object CameraPreset:
   /** Margin around the video in the Video view (1.0 = the video touches the screen edges). */
@@ -55,7 +57,7 @@ object CameraPreset:
   val Choices: Vector[CameraPreset] = values.toVector
 
   /** The radio buttons of the top bar, in one row (Free has none: a manual camera move deselects them all). */
-  val Radios: Vector[CameraPreset] = Vector(Front, Top, Side, BehindLeader, BehindFollower, Video, Leaderboard)
+  val Radios: Vector[CameraPreset] = Vector(Front, Top, Side, BehindLeader, BehindFollower, Video, Leaderboard, Followerboard)
 
   /** Which radio button is selected for a preset (none in the free state). */
   def selected(p: CameraPreset): Option[CameraPreset] = Some(p).filter(Radios.contains)
@@ -101,8 +103,9 @@ object CameraPreset:
         Some(CameraPose(at(leader.anchor - u * ShoulderBack + n * ShoulderSide, ShoulderHeight), at(follower.anchor, PartnerLook)))
       case BehindFollower =>
         Some(CameraPose(at(follower.anchor + u * ShoulderBack + n * ShoulderSide, ShoulderHeight), at(leader.anchor, PartnerLook)))
-      case Video       => None // see videoPose
-      case Leaderboard => None // see leaderboardPose
+      case Video         => None // see videoPose
+      case Leaderboard   => None // see leaderboardPose
+      case Followerboard => None // see leaderboardPose
 
   /** Does the camera look (almost) straight down? */
   def looksStraightDown(position: Vec3, target: Vec3): Boolean =

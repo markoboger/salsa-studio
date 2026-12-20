@@ -113,7 +113,7 @@ async function open(port, width, height, mobile) {
   // camera bar on the right
   const cam = await c.json("(() => { const b = document.getElementById('camera-bar'); const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, left: r.left, labels: [...b.querySelectorAll('button.camera-radio')].map(x => x.textContent.trim()), inTop: !!document.querySelector('.panel.topbar .camera-radios') }; })()");
   check(!cam.inTop && cam.right < 40 && cam.left > 720, "camera bar on the right side, not in the top bar (right gap " + cam.right.toFixed(0) + " px)");
-  check(cam.labels.join() === "Standard,Top,Side,Leader,Follower,Video,Leaderboard", "camera bar lists " + cam.labels.join(", "));
+  check(cam.labels.join() === "Standard,Top,Side,Leader,Follower,Video,Leaderboard,Followerboard", "camera bar lists " + cam.labels.join(", "));
   const wide = await c.bars();
   check(Object.values(wide).every((v) => v === "true"), "desktop: all bars open by default " + JSON.stringify(wide));
 
@@ -242,7 +242,7 @@ async function open(port, width, height, mobile) {
   check(lbDom.open && lbDom.tag === "INPUT" && lbDom.type === "text" && lbDom.list === "leaderboard-categories" && lbDom.dlCount >= 6, "Leaderboard category is a free-text input with datalist suggestions (" + JSON.stringify(lbDom) + ")");
   check(lbDom.camBottom <= lbDom.soundTop + 2, "Camera bar does not overlap Sound bar (camera bottom " + lbDom.camBottom + " px, sound top " + lbDom.soundTop + " px)");
   const lbW = await c.json("(() => { const s = window.salsaStudioLeaderboard(); const ed = document.getElementById('leaderboard-editor'); return { yaw: s.layout.yaw, cx: s.layout.center[0], cz: s.layout.center[2], dir: !!ed.querySelector('select.lb-direction'), turn: !!ed.querySelector('input.lb-turn'), th: [...ed.querySelectorAll('thead th')].map(t => t.textContent).join(','), bar: (ed.querySelector('.lb-bar-label') || {}).textContent, prev: !!ed.querySelector('button.lb-prev-bar'), next: !!ed.querySelector('button.lb-next-bar'), cats: s.categories }; })()");
-  check(Math.abs(lbW.yaw - Math.PI / 2) < 1e-6 && lbW.cx < -3 && Math.abs(lbW.cz) < 1e-6, "Leaderboard is the left wall, turned 90 degrees at the yellow line (" + JSON.stringify({ yaw: lbW.yaw, x: lbW.cx, z: lbW.cz }) + ")");
+  check(Math.abs(lbW.yaw - Math.PI / 4) < 1e-6 && lbW.cx < -3 && lbW.cz > -3.2 && lbW.cz < 0, "Leaderboard is the +45 deg left wing flush with Video Wall (" + JSON.stringify({ yaw: lbW.yaw, x: lbW.cx, z: lbW.cz }) + ")");
   check(lbW.dir && lbW.turn && lbW.th === "Bar,Count,Category,Foot,Direction,Turn,Rule,Exc,Status,Note" && lbW.cats.includes("Turn") && lbW.prev && lbW.next, "Leaderboard has exact column order incl. Direction & Turn (" + lbW.th + ")");
   // Type custom category + direction + turn + exception and verify 3D canvas redraws
   const drawsBefore = lb1.canvasDraws;
@@ -267,6 +267,21 @@ async function open(port, width, height, mobile) {
   await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()"); await sleep(400);
   const lbSide = await c.json("(() => { const s = window.salsaStudioLeaderboard(); const er = document.getElementById('leaderboard-editor').getBoundingClientRect(); const cr = document.getElementById('camera-bar').getBoundingClientRect(); return { open: s.editorOpen, placement: s.placement, edRight: Math.round(er.right), camLeft: Math.round(cr.left) }; })()");
   check(lbSide.open && lbSide.placement === "side-right" && lbSide.edRight <= lbSide.camLeft + 2, "Other camera docks open Leaderboard editor side-right without overlapping Camera bar (" + JSON.stringify(lbSide) + ")");
+  await c.click("#leaderboard-editor button.lb-close"); await sleep(200);
+  // Followerboard (-45 deg right wing): read-only on camera click, click 3D board -> centered, switch camera -> side-right
+  await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Followerboard').click()"); await sleep(600);
+  const fbRead = await c.json("window.salsaStudioFollowerboard()");
+  check(fbRead && fbRead.visible && fbRead.dancer === "Follower" && fbRead.editorOpen === false, "Followerboard camera preset opens in read-only mode (editor closed)");
+  check(Math.abs(fbRead.layout.yaw + Math.PI / 4) < 1e-6 && Math.abs(fbRead.layout.center[0] + lbW.cx) < 1e-4 && Math.abs(fbRead.layout.center[2] - lbW.cz) < 1e-4, "Followerboard is exact -45 deg mirror of Leaderboard (" + JSON.stringify(fbRead.layout) + ")");
+  await c.ev("(() => { const cv = document.querySelector('#app canvas'); const r = cv.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2; cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: cx, clientY: cy })); cv.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: cx, clientY: cy })); })()"); await sleep(350);
+  const fb1 = await c.json("window.salsaStudioFollowerboard()");
+  const fbDom = await c.json("(() => { const ed = document.getElementById('followerboard-editor'); return { open: ed.classList.contains('open'), centered: ed.classList.contains('centered'), th: [...ed.querySelectorAll('thead th')].map(t => t.textContent).join(',') }; })()");
+  check(fb1.editorOpen && fb1.placement === "centered" && fbDom.open && fbDom.centered && fbDom.th === "Bar,Count,Category,Foot,Direction,Turn,Rule,Exc,Status,Note", "Clicking 3D Followerboard opens centered Follower editor with exact columns (" + JSON.stringify(fbDom) + ")");
+  await c.shot("ui-followerboard-view.png");
+  await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()"); await sleep(400);
+  const fbSide = await c.json("(() => { const s = window.salsaStudioFollowerboard(); const er = document.getElementById('followerboard-editor').getBoundingClientRect(); const cr = document.getElementById('camera-bar').getBoundingClientRect(); return { open: s.editorOpen, placement: s.placement, edRight: Math.round(er.right), camLeft: Math.round(cr.left) }; })()");
+  check(fbSide.open && fbSide.placement === "side-right" && fbSide.edRight <= fbSide.camLeft + 2, "Other camera docks open Followerboard editor side-right without overlapping Camera bar (" + JSON.stringify(fbSide) + ")");
+  await c.click("#followerboard-editor button.lb-close"); await sleep(200);
   await c.click("#leaderboard-editor button.lb-close"); await sleep(200);
   check(!(await c.json("window.salsaStudioLeaderboard()")).editorOpen, "Leaderboard close button closes editor");
   // hair + footprints screenshot on BasicStep clothed
@@ -336,7 +351,7 @@ async function open(port, width, height, mobile) {
   await c.click('[data-bar="Camera"]');
   b2 = await c.bars();
   const labels = await c.json("[...document.querySelectorAll('#camera-bar button.camera-radio')].map(x => x.textContent.trim())");
-  check(b2.Camera === "true" && b2.Steps === "false" && labels.length === 7, "iPhone: Camera opens on the right with " + labels.join(", ") + ", Steps closed");
+  check(b2.Camera === "true" && b2.Steps === "false" && labels.length === 8, "iPhone: Camera opens on the right with " + labels.join(", ") + ", Steps closed");
   await c.shot("iphone-camera-open.png");
   const overflow = await c.ev("document.documentElement.scrollWidth <= innerWidth");
   check(overflow, "iPhone: no horizontal overflow");
@@ -362,10 +377,10 @@ async function open(port, width, height, mobile) {
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   let prev = await view();
   const seen = {};
-  for (const name of ["Top", "Standard", "Side", "Standard", "Leader", "Follower", "Standard", "Video", "Leaderboard", "Standard", "Top", "Video", "Standard"]) {
+  for (const name of ["Top", "Standard", "Side", "Standard", "Leader", "Follower", "Standard", "Video", "Leaderboard", "Followerboard", "Standard", "Top", "Video", "Standard"]) {
     const v = await press(name);
     const moved = dist(v.cam, prev.cam) > 0.05 || dist(v.tgt, prev.tgt) > 0.05;
-    const modelsOk = name === "Top" || name === "Video" || name === "Leaderboard" ? v.vis[0] === false && v.vis[1] === false : v.vis[0] === true && v.vis[1] === true;
+    const modelsOk = name === "Top" || name === "Video" || name === "Leaderboard" || name === "Followerboard" ? v.vis[0] === false && v.vis[1] === false : v.vis[0] === true && v.vis[1] === true;
     check(moved && modelsOk && (name === 'Standard' ? ['Standard','Front'].includes(v.preset) : (name === 'Leader' || name === 'Follower' ? v.preset === 'Behind' + name : v.preset === name)), "after reload, camera '" + name + "': camera/target moved " + JSON.stringify(prev.cam) + " -> " + JSON.stringify(v.cam) + ", preset " + v.preset + ", models " + JSON.stringify(v.vis));
     seen[name] = v.cam;
     prev = v;

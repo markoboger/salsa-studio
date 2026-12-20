@@ -19,15 +19,16 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
       board.bottom shouldBe (LeaderboardLayout.DefaultBottom +- 1e-9)
   }
 
-  test("CameraPreset.leaderboardPose frames the whiteboard straight-on for desktop and mobile aspects") {
-    val board = LeaderboardLayout.Default
-    for aspect <- Seq(16.0 / 10.0, 16.0 / 9.0, 390.0 / 844.0) do
+  test("CameraPreset.leaderboardPose frames both 45-deg wings straight-on for desktop and mobile aspects") {
+    for board <- Seq(LeaderboardLayout.Default, LeaderboardLayout.FollowerDefault); aspect <- Seq(16.0 / 10.0, 16.0 / 9.0, 390.0 / 844.0) do
       val pose = CameraPreset.leaderboardPose(board, fovDegrees = 45.0, aspect = aspect)
       pose.target shouldBe board.center
-      pose.position.z shouldBe (board.center.z +- 1e-9)
       pose.position.y shouldBe (board.center.y +- 1e-9)
-      val dist = pose.position.x - board.center.x
+      val diff = pose.position - board.center
+      val dist = diff.length
       dist should be > 0.5
+      (diff * (1.0 / dist)).x shouldBe (board.normal.x +- 1e-9)
+      (diff * (1.0 / dist)).z shouldBe (board.normal.z +- 1e-9)
       val vHalf = math.toRadians(45.0) / 2
       val hHalf = math.atan(math.tan(vHalf) * aspect)
       (board.height / 2) should be < dist * math.tan(vHalf)
@@ -141,8 +142,7 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
 
 
   test("the Leaderboard is a second wall on the left: turned 90 degrees at the left end of the yellow slot line") {
-    val b = LeaderboardLayout.Default
-    b shouldBe LeaderboardLayout.onLeftWall()
+    val b = LeaderboardLayout.onLeftWall()
     b.yaw shouldBe (math.Pi / 2 +- 1e-12)
     b.normal.x shouldBe (1.0 +- 1e-9)
     b.normal.z shouldBe (0.0 +- 1e-9)
@@ -157,7 +157,7 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
   }
 
   test("the Leaderboard camera looks straight at the left wall from inside the room") {
-    val b = LeaderboardLayout.Default
+    val b = LeaderboardLayout.onLeftWall()
     for aspect <- Seq(16.0 / 9.0, 390.0 / 844.0) do
       val p = CameraPreset.leaderboardPose(b, 45.0, aspect)
       p.target shouldBe b.center
@@ -288,4 +288,84 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
     LeaderboardEditorPlacement.of(CameraPreset.Leaderboard) shouldBe LeaderboardEditorPlacement.Centered
     for p <- CameraPreset.Choices.filterNot(_ == CameraPreset.Leaderboard) do
       LeaderboardEditorPlacement.of(p) shouldBe LeaderboardEditorPlacement.SideRight
+  }
+
+  test("45-degree Triptych: Leaderboard (+45 deg left wing) and Followerboard (-45 deg right wing) align flush with Video Wall and mirror across x = 0") {
+    val vw = VideoWallLayout.Default
+    val lb = LeaderboardLayout.Default
+    val fb = LeaderboardLayout.FollowerDefault
+
+    // Angles & inward-facing normals
+    lb.yaw shouldBe (math.Pi / 4 +- 1e-9)
+    fb.yaw shouldBe (-math.Pi / 4 +- 1e-9)
+    val s2 = math.sqrt(2.0) / 2.0
+    lb.normal.x shouldBe (s2 +- 1e-9)
+    lb.normal.z shouldBe (s2 +- 1e-9)
+    fb.normal.x shouldBe (-s2 +- 1e-9)
+    fb.normal.z shouldBe (s2 +- 1e-9)
+
+    // Vertical alignment with Video Wall
+    lb.center.y shouldBe (vw.center.y +- 1e-9)
+    fb.center.y shouldBe (vw.center.y +- 1e-9)
+
+    // Flush inner edges with clean seam gap, angling forward into the studio (z > vw.center.z)
+    val vwLeftX  = vw.center.x - vw.width / 2
+    val vwRightX = vw.center.x + vw.width / 2
+    lb.rightEdge.x shouldBe (vwLeftX - LeaderboardLayout.WingGap +- 1e-9)
+    lb.rightEdge.z shouldBe (vw.center.z +- 1e-9)
+    lb.leftEdge.z should be > vw.center.z
+    fb.leftEdge.x shouldBe (vwRightX + LeaderboardLayout.WingGap +- 1e-9)
+    fb.leftEdge.z shouldBe (vw.center.z +- 1e-9)
+    fb.rightEdge.z should be > vw.center.z
+
+    // Exact mirror symmetry across x = 0
+    fb.center.x shouldBe (-lb.center.x +- 1e-9)
+    fb.center.y shouldBe (lb.center.y +- 1e-9)
+    fb.center.z shouldBe (lb.center.z +- 1e-9)
+    fb.leftEdge.x shouldBe (-lb.rightEdge.x +- 1e-9)
+    fb.rightEdge.x shouldBe (-lb.leftEdge.x +- 1e-9)
+  }
+
+  test("Followerboard: builds Follower-only DSL and captured tables with Follower FootstepRule, separate storage key, edits, and placement") {
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val ft = LeaderboardTable.fromTimeline(tl, dancer = Dancer.Follower)
+    ft.dancer shouldBe Dancer.Follower
+    ft.rows.map(_.footLabel) shouldBe Vector("R", "L", "R", "—", "L", "R", "L", "—")
+    ft.rows.map(_.expectedFootLabel) shouldBe Vector("R", "L", "R", "—", "L", "R", "L", "—")
+    ft.rows.foreach(_.ruleStatus shouldBe LeaderboardRuleStatus.Valid)
+    // Follower BasicStep directions mirror Leader: count 1 Backward, count 3 Forward, count 5 Forward, count 7 Backward
+    ft.rows(0).direction shouldBe Some(LeaderboardDirection.Backward)
+    ft.rows(2).direction shouldBe Some(LeaderboardDirection.Forward)
+    ft.rows(4).direction shouldBe Some(LeaderboardDirection.Forward)
+    ft.rows(6).direction shouldBe Some(LeaderboardDirection.Backward)
+
+    // Captured Follower steps ignore Leader steps and evaluate against Dancer.Follower
+    val fPrint = Footprint(Dancer.Follower, Foot.Right, Vector(1), Vector(0), Vec2(0, 0), 0.0, FootContact.Whole, FootprintStatus.Completed, Vector.empty)
+    val lPrint = Footprint(Dancer.Leader, Foot.Right, Vector(2), Vector(1), Vec2(0, 0), 0.0, FootContact.Whole, FootprintStatus.Completed, Vector.empty)
+    val fCap = LeaderboardTable.fromCaptured("Crossbody Lead", 16, Vector(fPrint, lPrint), Vector.empty, dancer = Dancer.Follower)
+    fCap.dancer shouldBe Dancer.Follower
+    fCap.barCount shouldBe 2
+    fCap.rows(0).foot shouldBe Some(Foot.Right)
+    fCap.rows(0).ruleStatus shouldBe LeaderboardRuleStatus.Valid
+    fCap.rows(1).foot shouldBe None
+
+    // Separate persistence key & independent exception predicate for Follower
+    LeaderboardEdits.storageKey(Dancer.Leader) shouldBe LeaderboardEdits.StorageKey
+    LeaderboardEdits.storageKey(Dancer.Follower) shouldBe LeaderboardEdits.FollowerStorageKey
+    LeaderboardEdits.FollowerStorageKey should not be LeaderboardEdits.StorageKey
+
+    val fEdits = LeaderboardEdits.Empty.set("BasicStep", LeaderboardRowKey(1, 1), LeaderboardRowEdit(foot = Some(Some(Foot.Left)), exception = Some(true), turn = Some(Some(90.0))))
+    val fTableEdited = LeaderboardTable.fromTimeline(tl, fEdits, dancer = Dancer.Follower)
+    fTableEdited.rows(0).ruleStatus shouldBe LeaderboardRuleStatus.Exception
+    fTableEdited.rows(0).turn shouldBe Some(90.0)
+    val excPred = fEdits.exceptionPredicate("BasicStep", FootstepReview.NoExceptions, Dancer.Follower)
+    excPred(Dancer.Follower, 1) shouldBe true
+    excPred(Dancer.Leader, 1) shouldBe false
+
+    // Placement: Followerboard is Centered only in Followerboard camera, SideRight everywhere else
+    LeaderboardEditorPlacement.of(CameraPreset.Followerboard, Dancer.Follower) shouldBe LeaderboardEditorPlacement.Centered
+    LeaderboardEditorPlacement.of(CameraPreset.Leaderboard, Dancer.Follower) shouldBe LeaderboardEditorPlacement.SideRight
+    LeaderboardEditorPlacement.of(CameraPreset.Front, Dancer.Follower) shouldBe LeaderboardEditorPlacement.SideRight
+    LeaderboardEditorPlacement.of(CameraPreset.Leaderboard, Dancer.Leader) shouldBe LeaderboardEditorPlacement.Centered
+    LeaderboardEditorPlacement.of(CameraPreset.Followerboard, Dancer.Leader) shouldBe LeaderboardEditorPlacement.SideRight
   }

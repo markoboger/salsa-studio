@@ -103,7 +103,8 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 .camera-bar button.camera-radio.on { background: #34405c; border-color: #f5c542; color: #fff; }
 .camera-bar button.camera-radio.on::before { background: #f5c542; box-shadow: 0 0 4px #f5c542; }
 .camera-bar.collapsed > :not(button.bar-toggle) { display: none; }
-.instrument-strip { top: 344px !important; }
+.instrument-strip { top: 376px !important; }
+@media (max-width: 700px) { .instrument-strip { top: auto !important; bottom: 120px; } }
 
 /* collapsed Menu, Video and Steps bars shrink to their toggle button only (no wide strip), like Camera and Sound */
 .panel.topbar.collapsed, .capture-bar.collapsed, .transport.collapsed { right: auto; width: max-content; background: transparent; padding: 0; box-shadow: none; }
@@ -332,7 +333,10 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 
 /* Leaderboard editor placement: centered (Leaderboard camera) vs side-right (other cameras, dancers stay visible) */
 .leaderboard-editor.centered { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); }
-.leaderboard-editor.side-right { left: auto; right: 122px; top: 52%; transform: translateY(-50%); width: min(740px, calc(100vw - 150px)); }
+.leaderboard-editor.side-right { left: auto; right: 138px; top: 52%; transform: translateY(-50%); width: min(740px, calc(100vw - 166px)); }
+.leaderboard-editor.follower .lb-header { border-bottom-color: #fb7185; }
+.leaderboard-editor.follower .lb-figure { color: #fb7185; }
+.leaderboard-editor.follower .lb-role-badge { background: #4c1d3d; color: #fda4af; }
 .leaderboard-editor select.lb-direction { padding: 4px 6px; font-size: 12px; font-weight: 600; background: #ffffff; color: #0f766e; border: 1px solid #cbd5e1; border-radius: 5px; }
 @media (max-width: 680px) {
   .leaderboard-editor.side-right { left: 8px; right: 8px; width: calc(100vw - 16px); transform: translateY(-50%); }

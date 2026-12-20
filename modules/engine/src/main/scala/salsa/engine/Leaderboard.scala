@@ -49,7 +49,47 @@ object LeaderboardLayout:
       slotHalfLength: Double = SlotHalfLength, gap: Double = LeftWallGap): LeaderboardLayout =
     LeaderboardLayout(Vec3(-slotHalfLength - gap, bottom + height / 2, 0.0), math.Pi / 2, width, height)
 
-  val Default: LeaderboardLayout = onLeftWall()
+  /** Triptych wing angle (45 degrees) so Leaderboard (left) and Followerboard (right) angle forward from the Video Wall. */
+  val WingAngle: Double = math.Pi / 4
+  /** Small clean seam gap (m) between the Video Wall edge and each angled wing's inner edge so frames never clip. */
+  val WingGap: Double = 0.22
+
+  /** Left triptych wing: angled +45 deg from the Video Wall so its inner (right) edge closes flush against the Video
+    * Wall's left edge (with a small seam gap), angling forward into the studio and facing (+cos 45, 0, +sin 45).
+    */
+  def leftWingOf(
+      videoWall: VideoWallLayout,
+      width: Double = DefaultWidth,
+      height: Double = DefaultHeight,
+      angle: Double = WingAngle,
+      gap: Double = WingGap
+  ): LeaderboardLayout =
+    val yaw       = videoWall.yaw + angle
+    val wingEdge  = Vec3(math.cos(yaw), 0, -math.sin(yaw))
+    val vwLeft    = videoWall.center - videoWall.edge * (videoWall.width / 2)
+    val innerEdge = vwLeft - videoWall.edge * gap
+    val c         = innerEdge - wingEdge * (width / 2)
+    LeaderboardLayout(Vec3(c.x, videoWall.center.y, c.z), yaw, width, height)
+
+  /** Right triptych wing (Followerboard): symmetric mirror of leftWingOf across the Video Wall centre, angled -45 deg
+    * so its inner (left) edge closes flush against the Video Wall's right edge, angling forward into the studio.
+    */
+  def rightWingOf(
+      videoWall: VideoWallLayout,
+      width: Double = DefaultWidth,
+      height: Double = DefaultHeight,
+      angle: Double = WingAngle,
+      gap: Double = WingGap
+  ): LeaderboardLayout =
+    val yaw       = videoWall.yaw - angle
+    val wingEdge  = Vec3(math.cos(yaw), 0, -math.sin(yaw))
+    val vwRight   = videoWall.center + videoWall.edge * (videoWall.width / 2)
+    val innerEdge = vwRight + videoWall.edge * gap
+    val c         = innerEdge + wingEdge * (width / 2)
+    LeaderboardLayout(Vec3(c.x, videoWall.center.y, c.z), yaw, width, height)
+
+  val Default: LeaderboardLayout         = leftWingOf(VideoWallLayout.Default)
+  val FollowerDefault: LeaderboardLayout = rightWingOf(VideoWallLayout.Default)
 
 /** How a Leader step row on the Leaderboard compares to the default FootstepRule (odd footsteps Leader left, even
   * reversed; counts 4 and 8 are pauses).
@@ -169,7 +209,8 @@ final case class LeaderboardTable(
     rows: Vector[LeaderboardRow],
     activeBar: Int = 1,
     activeCount: Int = 0,
-    customCategories: Vector[String] = Vector.empty
+    customCategories: Vector[String] = Vector.empty,
+    dancer: Dancer = Dancer.Leader
 ):
   def exceptions: Vector[LeaderboardRow] = rows.filter(_.ruleStatus.isExceptionOrFlagged)
   def flaggedCount: Int                  = rows.count(_.ruleStatus.isFlagged)
@@ -182,8 +223,8 @@ final case class LeaderboardTable(
     LeaderboardCategory.suggestions(rows.map(_.category) ++ customCategories)
 
 object LeaderboardTable:
-  /** Evaluates a Leader row against FootstepRule. */
-  def statusOf(count: Int, foot: Option[Foot], exception: Boolean): LeaderboardRuleStatus =
+  /** Evaluates a dancer's row against FootstepRule (Leader by default, or Follower for Followerboard). */
+  def statusOf(count: Int, foot: Option[Foot], exception: Boolean, dancer: Dancer = Dancer.Leader): LeaderboardRuleStatus =
     foot match
       case None =>
         if exception then LeaderboardRuleStatus.Exception else LeaderboardRuleStatus.Valid
@@ -192,29 +233,31 @@ object LeaderboardTable:
           case None =>
             if exception then LeaderboardRuleStatus.Exception else LeaderboardRuleStatus.FlaggedPauseCount
           case Some(n) =>
-            val expected = FootstepRule.expectedFoot(Dancer.Leader, n)
+            val expected = FootstepRule.expectedFoot(dancer, n)
             if exception then LeaderboardRuleStatus.Exception
             else if f == expected then LeaderboardRuleStatus.Valid
             else LeaderboardRuleStatus.FlaggedOtherFoot
 
-  /** Builds the Leader-only Leaderboard table from a compiled DSL Timeline. */
+  /** Builds a dancer's whiteboard table from a compiled DSL Timeline (Leader for Leaderboard, Follower for Followerboard). */
   def fromTimeline(
       timeline: Timeline,
       edits: LeaderboardEdits = LeaderboardEdits.Empty,
-      activeBeat: Option[Int] = None
+      activeBeat: Option[Int] = None,
+      dancer: Dancer = Dancer.Leader
   ): LeaderboardTable =
     val figName = timeline.figureName
     val rows = timeline.frames.map { frame =>
       val bar      = (frame.beat / 8) + 1
       val count    = frame.count
       val key      = LeaderboardRowKey(bar, count)
-      val step     = frame.leader.step
-      val defCat   = LeaderboardCategory.defaultFor(step, frame.leader.contact)
+      val state    = if dancer == Dancer.Leader then frame.leader else frame.follower
+      val step     = state.step
+      val defCat   = LeaderboardCategory.defaultFor(step, state.contact)
       val defFoot  = step.map(_.foot)
       val defExc   = step.exists(_.exception)
       val defNote  = LeaderboardCategory.defaultNoteFor(step)
       val stepNum  = FootstepRule.numberOfCount(count)
-      val expected = stepNum.map(n => FootstepRule.expectedFoot(Dancer.Leader, n))
+      val expected = stepNum.map(n => FootstepRule.expectedFoot(dancer, n))
       val edit     = edits.get(figName, key)
 
       val category  = edit.flatMap(_.category).getOrElse(defCat)
@@ -224,7 +267,7 @@ object LeaderboardTable:
       val edited    = edit.exists(!_.isEmpty)
       val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => 0.0))
       val direction = edit.flatMap(_.direction).getOrElse(LeaderboardDirection.defaultFor(step))
-      val status    = statusOf(count, foot, exception)
+      val status    = statusOf(count, foot, exception, dancer)
 
       LeaderboardRow(
         bar = bar,
@@ -248,10 +291,10 @@ object LeaderboardTable:
         val f   = timeline.frames(idx)
         ((f.beat / 8) + 1, f.count)
       case _ => (1, 0)
-    LeaderboardTable(figName, rows, aBar, aCount, edits.customCategories)
+    LeaderboardTable(figName, rows, aBar, aCount, edits.customCategories, dancer)
 
-  /** Builds the Leader-only Leaderboard table for a captured figure (e.g. Crossbody Lead), combining valid Leader
-    * footprints and any FootstepReview flags so exceptions are immediately visible.
+  /** Builds a dancer's whiteboard table for a captured figure (e.g. Crossbody Lead), combining valid footprints and
+    * any FootstepReview flags for that dancer so exceptions are immediately visible.
     */
   def fromCaptured(
       figureName: String,
@@ -261,16 +304,17 @@ object LeaderboardTable:
       dslExceptions: FootstepReview.Exceptions = FootstepReview.NoExceptions,
       edits: LeaderboardEdits = LeaderboardEdits.Empty,
       activeBeat: Option[Int] = None,
-      directionsByBeat: Map[Int, LeaderboardDirection] = Map.empty
+      directionsByBeat: Map[Int, LeaderboardDirection] = Map.empty,
+      dancer: Dancer = Dancer.Leader
   ): LeaderboardTable =
-    val leaderPrints  = prints.filter(p => p.dancer == Dancer.Leader && !p.stance)
-    val leaderReviews = reviews.filter(_.dancer == Dancer.Leader)
+    val dancerPrints  = prints.filter(p => p.dancer == dancer && !p.stance)
+    val dancerReviews = reviews.filter(_.dancer == dancer)
 
     val footByBeat = scala.collection.mutable.Map.empty[Int, Foot]
-    for p <- leaderPrints; b <- p.beats do footByBeat.getOrElseUpdate(b, p.foot)
-    for r <- leaderReviews do footByBeat.getOrElseUpdate(r.beat, r.foot)
+    for p <- dancerPrints; b <- p.beats do footByBeat.getOrElseUpdate(b, p.foot)
+    for r <- dancerReviews do footByBeat.getOrElseUpdate(r.beat, r.foot)
 
-    val reviewByBeat = leaderReviews.map(r => r.beat -> r).toMap
+    val reviewByBeat = dancerReviews.map(r => r.beat -> r).toMap
     val countTotal   = math.max(8, totalCounts)
 
     val rows = (0 until countTotal).toVector.map { beat =>
@@ -279,14 +323,14 @@ object LeaderboardTable:
       val key      = LeaderboardRowKey(bar, count)
       val defFoot  = footByBeat.get(beat)
       val defCat   = if defFoot.isDefined then "Step" else "Pause"
-      val defExc   = dslExceptions(Dancer.Leader, count)
+      val defExc   = dslExceptions(dancer, count)
       val defNote  = reviewByBeat.get(beat).map { r =>
         r.reason match
           case FootstepReviewReason.PauseCount => "captured on pause"
           case FootstepReviewReason.OtherFoot  => "captured " + (if r.foot == Foot.Left then "L" else "R")
       }.getOrElse("")
       val stepNum  = FootstepRule.numberOfCount(count)
-      val expected = stepNum.map(n => FootstepRule.expectedFoot(Dancer.Leader, n))
+      val expected = stepNum.map(n => FootstepRule.expectedFoot(dancer, n))
       val edit     = edits.get(figureName, key)
 
       val category  = edit.flatMap(_.category).getOrElse(defCat)
@@ -296,7 +340,7 @@ object LeaderboardTable:
       val edited    = edit.exists(!_.isEmpty)
       val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => 0.0))
       val direction = edit.flatMap(_.direction).getOrElse(directionsByBeat.get(beat))
-      val status    = statusOf(count, foot, exception)
+      val status    = statusOf(count, foot, exception, dancer)
 
       LeaderboardRow(
         bar = bar,
@@ -321,7 +365,7 @@ object LeaderboardTable:
         ((clamped / 8) + 1, MotionFootprints.countOf(clamped))
       case _ => (1, 0)
 
-    LeaderboardTable(figureName, rows, aBar, aCount, edits.customCategories)
+    LeaderboardTable(figureName, rows, aBar, aCount, edits.customCategories, dancer)
 
 /** Persistent user edits for the Leaderboard across figures. */
 final case class LeaderboardEdits(byFigure: Map[String, Map[LeaderboardRowKey, LeaderboardRowEdit]] = Map.empty):
@@ -354,10 +398,14 @@ final case class LeaderboardEdits(byFigure: Map[String, Map[LeaderboardRowKey, L
   /** Exception predicate for FootstepReview reflecting Leader exception toggles on the Leaderboard.
     * Falls back to baseExceptions when the user has not explicitly overridden a count.
     */
-  def exceptionPredicate(figureName: String, baseExceptions: FootstepReview.Exceptions = FootstepReview.NoExceptions): FootstepReview.Exceptions =
+  def exceptionPredicate(
+      figureName: String,
+      baseExceptions: FootstepReview.Exceptions = FootstepReview.NoExceptions,
+      targetDancer: Dancer = Dancer.Leader
+  ): FootstepReview.Exceptions =
     val figMap = byFigure.getOrElse(figureName, Map.empty)
     (dancer: Dancer, count: Int) =>
-      if dancer != Dancer.Leader then baseExceptions(dancer, count)
+      if dancer != targetDancer then baseExceptions(dancer, count)
       else
         val overrides = figMap.collect { case (k, e) if k.count == count && e.exception.isDefined => e.exception.get }
         if overrides.nonEmpty then overrides.exists(identity)
@@ -365,7 +413,10 @@ final case class LeaderboardEdits(byFigure: Map[String, Map[LeaderboardRowKey, L
 
 object LeaderboardEdits:
   val Empty: LeaderboardEdits = LeaderboardEdits()
-  val StorageKey: String = "salsa-studio.leaderboard.edits.v1"
+    val StorageKey: String         = "salsa-studio.leaderboard.edits.v1"
+  val FollowerStorageKey: String = "salsa-studio.followerboard.edits.v1"
+  def storageKey(dancer: Dancer): String =
+    if dancer == Dancer.Leader then StorageKey else FollowerStorageKey
 
   private def esc(s: String): String =
     s.replace("%", "%25").replace("\n", "%0A").replace("\t", "%09").replace("|", "%7C").replace("=", "%3D")
@@ -550,5 +601,6 @@ enum LeaderboardEditorPlacement(val cssClass: String):
   case SideRight extends LeaderboardEditorPlacement("side-right")
 
 object LeaderboardEditorPlacement:
-  def of(preset: CameraPreset): LeaderboardEditorPlacement =
-    if preset == CameraPreset.Leaderboard then Centered else SideRight
+  def of(preset: CameraPreset, dancer: Dancer = Dancer.Leader): LeaderboardEditorPlacement =
+    val ownPreset = if dancer == Dancer.Leader then CameraPreset.Leaderboard else CameraPreset.Followerboard
+    if preset == ownPreset then Centered else SideRight

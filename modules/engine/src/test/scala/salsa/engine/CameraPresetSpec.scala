@@ -14,15 +14,15 @@ class CameraPresetSpec extends AnyFunSuite with Matchers:
   private def near(a: Vec2, b: Vec2, eps: Double = 1e-9) = (a - b).length shouldBe 0.0 +- eps
 
   test("the radio buttons in one row: Standard, Top, Side, Leader, Follower; the free state selects none") {
-    CameraPreset.Radios.map(_.label) shouldBe Vector("Standard", "Top", "Side", "Leader", "Follower", "Video", "Leaderboard")
-    CameraPreset.Radios shouldBe Vector(CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower, CameraPreset.Video, CameraPreset.Leaderboard)
+    CameraPreset.Radios.map(_.label) shouldBe Vector("Standard", "Top", "Side", "Leader", "Follower", "Video", "Leaderboard", "Followerboard")
+    CameraPreset.Radios shouldBe Vector(CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower, CameraPreset.Video, CameraPreset.Leaderboard, CameraPreset.Followerboard)
     CameraPreset.selected(CameraPreset.Free) shouldBe None
     CameraPreset.Radios.foreach(p => CameraPreset.selected(p) shouldBe Some(p))
   }
 
   test("the presets in order; Free has no pose; values round trip") {
-    CameraPreset.Choices shouldBe Vector(CameraPreset.Free, CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower, CameraPreset.Video, CameraPreset.Leaderboard)
-    CameraPreset.Choices.map(_.label) shouldBe Vector("Free", "Standard", "Top", "Side", "Leader", "Follower", "Video", "Leaderboard")
+    CameraPreset.Choices shouldBe Vector(CameraPreset.Free, CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower, CameraPreset.Video, CameraPreset.Leaderboard, CameraPreset.Followerboard)
+    CameraPreset.Choices.map(_.label) shouldBe Vector("Free", "Standard", "Top", "Side", "Leader", "Follower", "Video", "Leaderboard", "Followerboard")
     CameraPreset.pose(CameraPreset.Free, L, F) shouldBe None
     CameraPreset.Choices.foreach(p => CameraPreset.parse(p.toString) shouldBe Some(p))
     CameraPreset.parse("nope") shouldBe None
@@ -80,7 +80,7 @@ class CameraPresetSpec extends AnyFunSuite with Matchers:
   test("the presets frame the couple wherever it is: a moved couple moves every preset by the same offset") {
     val d  = Vec2(1.2, -0.7)
     val L2 = L.copy(anchor = L.anchor + d); val F2 = F.copy(anchor = F.anchor + d)
-    for p <- CameraPreset.Choices.filterNot(p => p == CameraPreset.Free || p == CameraPreset.Video || p == CameraPreset.Leaderboard) do
+    for p <- CameraPreset.Choices.filterNot(p => p == CameraPreset.Free || p == CameraPreset.Video || p == CameraPreset.Leaderboard || p == CameraPreset.Followerboard) do
       val a = CameraPreset.pose(p, L, F).get; val b = CameraPreset.pose(p, L2, F2).get
       near(flat(b.position) - flat(a.position), d)
       near(flat(b.target) - flat(a.target), d)
@@ -110,4 +110,18 @@ class CameraPresetSpec extends AnyFunSuite with Matchers:
       // and it fills the screen: one of the two directions uses at least 90 % of the view
       math.max((wall.height / 2) / (dist * math.tan(vHalf)), (wall.width / 2) / (dist * math.tan(hHalf))) should be >= 0.9
     CameraPreset.pose(CameraPreset.Video, L, F) shouldBe None
+  }
+
+  test("Followerboard camera preset frames the -45 deg right wing straight-on along its normal") {
+    val board = LeaderboardLayout.FollowerDefault
+    val p     = CameraPreset.leaderboardPose(board, fovDegrees = 45.0, aspect = 16.0 / 9.0)
+    p.target shouldBe board.center
+    val diff = p.position - board.center
+    val dist = diff.length
+    dist should be > 1.0
+    (diff * (1.0 / dist)).x shouldBe (board.normal.x +- 1e-9)
+    (diff * (1.0 / dist)).y shouldBe (0.0 +- 1e-9)
+    (diff * (1.0 / dist)).z shouldBe (board.normal.z +- 1e-9)
+    CameraPreset.parse("Followerboard") shouldBe Some(CameraPreset.Followerboard)
+    CameraPreset.pose(CameraPreset.Followerboard, L, F) shouldBe None
   }

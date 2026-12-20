@@ -2,7 +2,7 @@ package salsa.web
 
 import org.scalajs.dom
 import org.scalajs.dom.html
-import salsa.dsl.Foot
+import salsa.dsl.{Dancer, Foot}
 import salsa.engine.{LeaderboardCategory, LeaderboardDirection, LeaderboardEditorPlacement, LeaderboardLayout, LeaderboardNav, LeaderboardTurn, LeaderboardViewport, LeaderboardRow, LeaderboardRowEdit, LeaderboardRowKey, LeaderboardRuleStatus, LeaderboardTable}
 import salsa.web.three.*
 import scala.scalajs.js
@@ -21,8 +21,19 @@ final class LeaderboardStage(
     onReset: String => Unit,
     onSeekBeat: Int => Unit,
     onBarStep: Int => Unit,
-    onClose: () => Unit
+    onClose: () => Unit,
+    val dancer: Dancer = Dancer.Leader
 ):
+  private val isLeader: Boolean = dancer == Dancer.Leader
+  private val boardName: String = if isLeader then "Leaderboard" else "Followerboard"
+  private val boardTitleUpper: String = if isLeader then "LEADERBOARD" else "FOLLOWERBOARD"
+  private val roleLabel: String = if isLeader then "Leader" else "Follower"
+  private val rolePillText: String = if isLeader then "LEADER ONLY" else "FOLLOWER ONLY"
+  private val accentHex: String = if isLeader then "#f5c542" else "#fb7185"
+  private val rolePillBg: String = if isLeader then "#1e3a5f" else "#4c1d3d"
+  private val rolePillFg: String = if isLeader then "#93c5fd" else "#fda4af"
+  private val datalistId: String = if isLeader then "leaderboard-categories" else "followerboard-categories"
+
   private val CanvasW = 1600
   private val CanvasH = 1040
 
@@ -35,7 +46,7 @@ final class LeaderboardStage(
   texture.asInstanceOf[js.Dynamic].colorSpace = "srgb"
   private val surfaceMat = MeshBasicMaterial(literal(map = texture, side = 2 /* THREE.DoubleSide */, toneMapped = false))
   private val surfaceMesh = Mesh(PlaneGeometry(1, 1), surfaceMat)
-  surfaceMesh.name = "LeaderboardSurface"
+  surfaceMesh.name = boardName + "Surface"
 
   private val frameMat = MeshStandardMaterial(literal(color = 0xcbd5e1, roughness = 0.35, metalness = 0.55))
   private val trayMat  = MeshStandardMaterial(literal(color = 0x94a3b8, roughness = 0.35, metalness = 0.6))
@@ -50,12 +61,12 @@ final class LeaderboardStage(
   private val markerDark = Mesh(BoxGeometry(0.14, 0.018, 0.018), MeshStandardMaterial(literal(color = 0x0f172a, roughness = 0.4)))
 
   private val group = Group()
-  group.name = "LeaderboardWall"
+  group.name = boardName + "Wall"
   group.add(backing, surfaceMesh, topRail, bottomRail, leftRail, rightRail, markerTray, markerBlue, markerRed, markerDark)
   scene.add(group)
 
-  private var currentLayout: LeaderboardLayout = LeaderboardLayout.Default
-  private var currentTable: LeaderboardTable   = LeaderboardTable("", Vector.empty)
+  private var currentLayout: LeaderboardLayout = if isLeader then LeaderboardLayout.Default else LeaderboardLayout.FollowerDefault
+  private var currentTable: LeaderboardTable   = LeaderboardTable("", Vector.empty, dancer = dancer)
   private var lastRenderKey: String            = ""
   private var canvasDraws: Int                 = 0
   private var editorVisible: Boolean           = false
@@ -66,10 +77,10 @@ final class LeaderboardStage(
 
   // ---- Interactive HTML Editor Overlay (shown when CameraPreset.Leaderboard is active) ----
   private val overlay = dom.document.createElement("div").asInstanceOf[html.Div]
-  overlay.id = "leaderboard-editor"
-  overlay.className = "leaderboard-editor centered"
+  overlay.id = if isLeader then "leaderboard-editor" else "followerboard-editor"
+  overlay.className = "leaderboard-editor " + (if isLeader then "leader" else "follower") + " centered"
   overlay.setAttribute("role", "region")
-  overlay.setAttribute("aria-label", "Leaderboard editor")
+  overlay.setAttribute("aria-label", boardName + " editor")
 
   private val headerEl   = dom.document.createElement("div").asInstanceOf[html.Div]
   headerEl.className = "lb-header"
@@ -77,12 +88,12 @@ final class LeaderboardStage(
   titleWrap.className = "lb-title-wrap"
   private val titleEl    = dom.document.createElement("span").asInstanceOf[html.Span]
   titleEl.className = "lb-title"
-  titleEl.textContent = "Leaderboard"
+  titleEl.textContent = boardName
   private val figureEl   = dom.document.createElement("span").asInstanceOf[html.Span]
   figureEl.className = "lb-figure"
   private val roleEl     = dom.document.createElement("span").asInstanceOf[html.Span]
   roleEl.className = "lb-role-badge"
-  roleEl.textContent = "Leader"
+  roleEl.textContent = roleLabel
   private val summaryEl  = dom.document.createElement("span").asInstanceOf[html.Span]
   summaryEl.className = "lb-summary"
   titleWrap.append(titleEl, figureEl, roleEl, summaryEl)
@@ -93,14 +104,14 @@ final class LeaderboardStage(
   resetBtn.setAttribute("type", "button")
   resetBtn.className = "lb-reset"
   resetBtn.textContent = "Reset"
-  resetBtn.title = "Reset Leaderboard edits for this figure"
+  resetBtn.title = "Reset " + boardName + " edits for this figure"
   resetBtn.onclick = _ => onReset(currentTable.figureName)
   private val closeBtn   = dom.document.createElement("button").asInstanceOf[html.Button]
   closeBtn.setAttribute("type", "button")
   closeBtn.className = "lb-close"
   closeBtn.textContent = "\u00d7"
-  closeBtn.title = "Close Leaderboard editor"
-  closeBtn.setAttribute("aria-label", "Close Leaderboard editor")
+  closeBtn.title = "Close " + boardName + " editor"
+  closeBtn.setAttribute("aria-label", "Close " + boardName + " editor")
   closeBtn.onclick = _ => onClose()
   private val barNav = dom.document.createElement("div").asInstanceOf[html.Div]
   barNav.className = "lb-bar-nav"
@@ -128,7 +139,7 @@ final class LeaderboardStage(
   headerEl.append(titleWrap, actionsEl)
 
   private val datalist = dom.document.createElement("datalist").asInstanceOf[dom.HTMLDataListElement]
-  datalist.id = "leaderboard-categories"
+  datalist.id = datalistId
 
   private val tableWrap = dom.document.createElement("div").asInstanceOf[html.Div]
   tableWrap.className = "lb-table-wrap"
@@ -329,7 +340,7 @@ final class LeaderboardStage(
       val tdCat = dom.document.createElement("td").asInstanceOf[html.TableCell]
       val catInput = dom.document.createElement("input").asInstanceOf[html.Input]
       catInput.setAttribute("type", "text")
-      catInput.setAttribute("list", "leaderboard-categories")
+      catInput.setAttribute("list", datalistId)
       catInput.setAttribute("autocomplete", "off")
       catInput.className = "lb-category"
       catInput.value = row.category
@@ -513,24 +524,26 @@ final class LeaderboardStage(
 
     g.fillStyle = "#0f172a"
     g.fillRect(0, 0, CanvasW, 104)
-    g.fillStyle = "#f5c542"
+    g.fillStyle = accentHex
     g.fillRect(0, 100, CanvasW, 4)
 
     g.textBaseline = "middle"
     g.textAlign = "left"
     g.fillStyle = "#ffffff"
     g.font = "700 42px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    g.fillText("LEADERBOARD", 36, 52)
+    g.fillText(boardTitleUpper, 36, 52)
 
     val figText = if table.figureName.nonEmpty then table.figureName else "Salsa Studio"
-    g.fillStyle = "#f5c542"
+    g.fillStyle = accentHex
     g.font = "600 32px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    g.fillText(figText, 385, 53)
+    g.fillText(figText, if isLeader then 385 else 435, 53)
 
     val win = LeaderboardViewport.window(table.barCount, viewportTopBar)
+    val roleW = if isLeader then 172 else 196
+    val roleX = CanvasW - 258 - roleW
     if win.totalBars > 1 then
-      drawPill(g, CanvasW - 635, 30, 190, 44, "#334155", "#f8fafc", win.label.toUpperCase, 18)
-    drawPill(g, CanvasW - 430, 30, 172, 44, "#1e3a5f", "#93c5fd", "LEADER ONLY", 18)
+      drawPill(g, roleX - 204, 30, 190, 44, "#334155", "#f8fafc", win.label.toUpperCase, 18)
+    drawPill(g, roleX, 30, roleW, 44, rolePillBg, rolePillFg, rolePillText, 18)
 
     val (sumBg, sumFg, sumTxt) =
       if table.flaggedCount > 0 then ("#7f1d1d", "#fecaca", s"${table.flaggedCount} FLAGGED")
@@ -686,6 +699,7 @@ final class LeaderboardStage(
         val w = LeaderboardViewport.window(currentTable.barCount, viewportTopBar)
         literal(topBar = w.topBar, startBar = w.startBar, endBar = w.endBar, totalBars = w.totalBars, scrollable = w.scrollable, label = w.label)
       },
+      dancer = roleLabel,
       figure = currentTable.figureName,
       hasEdits = currentTable.hasEdits,
       flaggedCount = currentTable.flaggedCount,
