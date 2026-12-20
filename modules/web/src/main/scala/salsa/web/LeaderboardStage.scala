@@ -3,7 +3,7 @@ package salsa.web
 import org.scalajs.dom
 import org.scalajs.dom.html
 import salsa.dsl.{Dancer, Foot}
-import salsa.engine.{LeaderboardCategory, LeaderboardDirection, LeaderboardEditorPlacement, LeaderboardLayout, LeaderboardNav, LeaderboardTurn, LeaderboardViewport, LeaderboardRow, LeaderboardRowEdit, LeaderboardRowKey, LeaderboardRuleStatus, LeaderboardTable}
+import salsa.engine.{LeaderboardBarMove, LeaderboardCategory, LeaderboardDirection, LeaderboardEditorPlacement, LeaderboardLayout, LeaderboardNav, LeaderboardTurn, LeaderboardViewport, LeaderboardRow, LeaderboardRowEdit, LeaderboardRowKey, LeaderboardRuleStatus, LeaderboardTable}
 import salsa.web.three.*
 import scala.scalajs.js
 import scala.scalajs.js.annotation.JSImport
@@ -22,7 +22,8 @@ final class LeaderboardStage(
     onSeekBeat: Int => Unit,
     onBarStep: Int => Unit,
     onClose: () => Unit,
-    val dancer: Dancer = Dancer.Leader
+    val dancer: Dancer = Dancer.Leader,
+    onMoveEdit: (String, Int, Option[String]) => Unit = (_, _, _) => ()
 ):
   private val isLeader: Boolean = dancer == Dancer.Leader
   private val boardName: String = if isLeader then "Leaderboard" else "Followerboard"
@@ -155,10 +156,15 @@ final class LeaderboardStage(
   hintEl.className = "lb-hint"
   hintEl.textContent = "Leader steps only \u00b7 Type any new category to add it to suggestions \u00b7 Click a count to jump"
 
-  overlay.append(headerEl, datalist, tableWrap, hintEl)
+  overlay.append(headerEl, datalist, movesList, tableWrap, hintEl)
   container.appendChild(overlay)
 
   private var builtStructureKey: String = ""
+  private var moveInputs: Map[Int, html.Input] = Map.empty
+  private val movesListId: String = datalistId + "-moves"
+  private val movesList = dom.document.createElement("datalist").asInstanceOf[dom.HTMLDataListElement]
+  movesList.id = movesListId
+  LeaderboardBarMove.Suggestions.foreach { m => val o = dom.document.createElement("option").asInstanceOf[html.Option]; o.value = m; movesList.appendChild(o) }
   private var turnInputs: Map[LeaderboardRowKey, html.Input] = Map.empty
   private var dirSelects: Map[LeaderboardRowKey, html.Select] = Map.empty
   private var builtCategories: Vector[String] = Vector.empty
@@ -263,7 +269,7 @@ final class LeaderboardStage(
 
   private def renderKeyOf(t: LeaderboardTable): String =
     val sb = new StringBuilder()
-    sb.append(t.figureName).append('|').append(t.activeBar).append(':').append(t.activeCount).append('@').append(viewportTopBar).append('|')
+    sb.append(t.figureName).append('|').append(t.activeBar).append(':').append(t.activeCount).append('@').append(viewportTopBar).append('|').append(t.barMoves.toVector.sortBy(_._1).mkString(",")).append('|')
     t.rows.foreach { r =>
       sb.append(r.bar).append(',').append(r.count).append(',').append(r.category).append(',')
         .append(r.footLabel).append(',').append(r.directionShortLabel).append(',').append(r.exception).append(',').append(r.ruleStatus.ordinal)
@@ -298,6 +304,7 @@ final class LeaderboardStage(
       else "lb-summary ok"
     syncCategories(table.categorySuggestions)
     syncBarNav(table)
+    moveInputs.foreach { (b, in) => if dom.document.activeElement != in && in.value != table.moveOf(b) then in.value = table.moveOf(b) }
 
     val structKey = table.figureName + "#" + table.rows.map(r => s"${r.bar}:${r.count}").mkString(",")
     if structKey != builtStructureKey then
@@ -317,7 +324,35 @@ final class LeaderboardStage(
     val turns = Map.newBuilder[LeaderboardRowKey, html.Input]
     val dirs  = Map.newBuilder[LeaderboardRowKey, html.Select]
     val built = Vector.newBuilder[(LeaderboardRowKey, html.TableRow, html.Input, html.Select, html.Span, html.Input, html.Span, html.Input)]
+    val moves = Map.newBuilder[Int, html.Input]
+    var seenBars = Set.empty[Int]
     table.rows.foreach { row =>
+      if !seenBars.contains(row.bar) then
+        seenBars += row.bar
+        val dtr = dom.document.createElement("tr").asInstanceOf[html.TableRow]
+        dtr.className = "lb-bar-divider"
+        dtr.setAttribute("data-lb-divider", row.bar.toString)
+        val td = dom.document.createElement("td").asInstanceOf[html.TableCell]
+        td.setAttribute("colspan", "10")
+        val lbl = dom.document.createElement("span").asInstanceOf[html.Span]
+        lbl.className = "lb-bar-divider-label"
+        lbl.textContent = "Bar " + row.bar
+        val mv = dom.document.createElement("input").asInstanceOf[html.Input]
+        mv.setAttribute("type", "text")
+        mv.setAttribute("list", movesListId)
+        mv.setAttribute("autocomplete", "off")
+        mv.className = "lb-move"
+        mv.placeholder = "Move…"
+        mv.value = table.moveOf(row.bar)
+        mv.setAttribute("aria-label", "Move for bar " + row.bar)
+        val bar = row.bar
+        val commitMove = () => onMoveEdit(currentTable.figureName, bar, Some(mv.value))
+        mv.oninput = _ => commitMove()
+        mv.onchange = _ => commitMove()
+        td.append(lbl, mv)
+        dtr.appendChild(td)
+        tbody.appendChild(dtr)
+        moves += (row.bar -> mv)
       val tr = dom.document.createElement("tr").asInstanceOf[html.TableRow]
       tr.setAttribute("data-lb-bar", row.bar.toString)
       tr.setAttribute("data-count", row.count.toString)
@@ -334,7 +369,7 @@ final class LeaderboardStage(
       countBtn.className = if row.count == 1 || row.count == 5 then "lb-count-btn accent" else "lb-count-btn"
       countBtn.textContent = row.count.toString
       countBtn.title = s"Jump to Bar ${row.bar}, Count ${row.count}"
-      countBtn.onclick = _ => onSeekBeat(row.beat)
+      countBtn.onclick = _ => { onSeekBeat(row.beat); countBtn.blur() }
       tdCount.appendChild(countBtn)
 
       val tdCat = dom.document.createElement("td").asInstanceOf[html.TableCell]
@@ -452,6 +487,7 @@ final class LeaderboardStage(
       built += ((row.key, tr, catInput, footSel, expSpan, excInput, statusSpan, noteInput))
     }
     rowEls = built.result()
+    moveInputs = moves.result()
     turnInputs = turns.result()
     dirSelects = dirs.result()
 
@@ -580,11 +616,27 @@ final class LeaderboardStage(
     val bodyTop = colY + colH + 8
     val bodyH   = CanvasH - bodyTop - 44
     if visibleRows.nonEmpty then
-      val rowH      = math.min(82.0, math.max(46.0, bodyH.toDouble / visibleRows.size))
+      val visBars   = visibleRows.map(_.bar).distinct
+      val divH      = 44.0
+      val rowH      = math.min(82.0, math.max(40.0, (bodyH.toDouble - visBars.size * divH) / visibleRows.size))
       val fontSize  = if rowH >= 64 then 30 else 25
       val smallFont = if rowH >= 64 then 25 else 22
       visibleRows.zipWithIndex.foreach { (row, idx) =>
-        val y = bodyTop + idx * rowH
+        val barIdx = visBars.indexOf(row.bar)
+        val y = bodyTop + idx * rowH + (barIdx + 1) * divH
+        if idx == 0 || row.bar != visibleRows(idx - 1).bar then
+          val dy = y - divH
+          g.fillStyle = "#1e293b"
+          g.fillRect(24, dy + 3, contentW, divH - 6)
+          g.fillStyle = accentHex
+          g.fillRect(24, dy + 3, 8, divH - 6)
+          g.textAlign = "left"
+          g.fillStyle = "#ffffff"
+          g.font = "800 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+          g.fillText("BAR " + row.bar, 44, dy + divH / 2)
+          g.fillStyle = accentHex
+          g.font = "700 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+          g.fillText(truncate(table.moveOf(row.bar), 40), 192, dy + divH / 2)
         val active = table.isActive(row)
         val bg =
           if active then "#fef3c7"
@@ -708,6 +760,7 @@ final class LeaderboardStage(
       activeBar = currentTable.activeBar,
       activeCount = currentTable.activeCount,
       barCount = currentTable.barCount,
+      barMoves = js.Dictionary(currentTable.bars.map(b => b.toString -> currentTable.moveOf(b))*),
       layout = literal(
         center = js.Array(currentLayout.center.x, currentLayout.center.y, currentLayout.center.z),
         width = currentLayout.width,

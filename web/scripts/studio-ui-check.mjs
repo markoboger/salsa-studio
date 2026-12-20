@@ -246,7 +246,7 @@ async function open(port, width, height, mobile) {
   check(lbW.dir && lbW.turn && lbW.th === "Bar,Count,Category,Foot,Direction,Turn,Rule,Exc,Status,Note" && lbW.cats.includes("Turn") && lbW.prev && lbW.next, "Leaderboard has exact column order incl. Direction & Turn (" + lbW.th + ")");
   // Type custom category + direction + turn + exception and verify 3D canvas redraws
   const drawsBefore = lb1.canvasDraws;
-  await c.ev("(() => { const inp = document.querySelector('#leaderboard-editor tbody tr:nth-child(2) input.lb-category'); inp.value = 'Heel Twist'; inp.dispatchEvent(new Event('input', { bubbles: true })); const dir = document.querySelector('#leaderboard-editor tbody tr:nth-child(2) select.lb-direction'); dir.value = 'L'; dir.dispatchEvent(new Event('change', { bubbles: true })); const t = document.querySelector('#leaderboard-editor tbody tr:nth-child(5) input.lb-turn'); t.value = '-90'; t.dispatchEvent(new Event('input', { bubbles: true })); const exc = document.querySelector('#leaderboard-editor tbody tr:nth-child(1) input.lb-exception'); exc.checked = true; exc.dispatchEvent(new Event('change', { bubbles: true })); })()"); await sleep(350);
+  await c.ev("(() => { const inp = document.querySelector('#leaderboard-editor tbody tr:nth-child(3) input.lb-category'); inp.value = 'Heel Twist'; inp.dispatchEvent(new Event('input', { bubbles: true })); const dir = document.querySelector('#leaderboard-editor tbody tr:nth-child(3) select.lb-direction'); dir.value = 'L'; dir.dispatchEvent(new Event('change', { bubbles: true })); const t = document.querySelector('#leaderboard-editor tbody tr:nth-child(6) input.lb-turn'); t.value = '-90'; t.dispatchEvent(new Event('input', { bubbles: true })); const exc = document.querySelector('#leaderboard-editor tbody tr:nth-child(2) input.lb-exception'); exc.checked = true; exc.dispatchEvent(new Event('change', { bubbles: true })); })()"); await sleep(350);
   const lb2 = await c.json("window.salsaStudioLeaderboard()");
   check(lb2.hasEdits && lb2.rows[1].category === "Heel Twist" && lb2.rows[1].direction === "Left" && lb2.rows[4].turn === -90 && lb2.categories.includes("Heel Twist") && lb2.rows[0].exception === true && lb2.rows[0].status === "Exception" && lb2.canvasDraws > drawsBefore, "Leaderboard edits update Category, Direction, Turn, Exception and 3D canvas");
   await c.shot("ui-leaderboard-view.png");
@@ -267,6 +267,8 @@ async function open(port, width, height, mobile) {
   await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()"); await sleep(400);
   const lbSide = await c.json("(() => { const s = window.salsaStudioLeaderboard(); const er = document.getElementById('leaderboard-editor').getBoundingClientRect(); const cr = document.getElementById('camera-bar').getBoundingClientRect(); return { open: s.editorOpen, placement: s.placement, edRight: Math.round(er.right), camLeft: Math.round(cr.left) }; })()");
   check(lbSide.open && lbSide.placement === "side-right" && lbSide.edRight <= lbSide.camLeft + 2, "Other camera docks open Leaderboard editor side-right without overlapping Camera bar (" + JSON.stringify(lbSide) + ")");
+  await countThenArrows(c, "leaderboard", 1, 5, "Leaderboard (desktop figure)");
+  await countThenArrows(c, "followerboard", 1, 3, "Followerboard (desktop figure)");
   await c.click("#leaderboard-editor button.lb-close"); await sleep(200);
   // Followerboard (-45 deg right wing): read-only on camera click, click 3D board -> centered, switch camera -> side-right
   await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Followerboard').click()"); await sleep(600);
@@ -310,6 +312,24 @@ async function open(port, width, height, mobile) {
   await playToggle(c, "Desktop");
   await compact(c, "Desktop");
   c.chrome.proc?.kill?.();
+}
+
+
+// click a count button on a board, then step with arrow keys on the page (focus must not stay in the board)
+async function countThenArrows(c, board, bar, count, tag) {
+  const api = board === "leaderboard" ? "salsaStudioLeaderboard" : "salsaStudioFollowerboard";
+  const act = async () => { await sleep(450); const s = await c.json("window." + api + "()"); return [s.activeBar, s.activeCount]; };
+  const key = (k) => c.ev("(() => { const t = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body; t.dispatchEvent(new KeyboardEvent('keydown', { key: '" + k + "', code: '" + k + "', bubbles: true, cancelable: true })); })()");
+  await c.ev("document.querySelector('#" + board + "-editor tr[data-lb-bar=\"" + bar + "\"][data-count=\"" + count + "\"] button.lb-count-btn').click()");
+  const a0 = await act();
+  const focusOnBtn = await c.ev("!!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('lb-count-btn'))");
+  check(a0[0] === bar && a0[1] === count && !focusOnBtn, tag + ": count click jumps to bar " + bar + " count " + count + " (" + a0 + "), focus released");
+  await key("ArrowRight"); const a1 = await act();
+  const nb = count === 8 ? bar + 1 : bar, nc = count === 8 ? 1 : count + 1;
+  check(a1[0] === nb && a1[1] === nc, tag + ": ArrowRight steps on from the clicked count to " + nb + "/" + nc + " (" + a1 + ")");
+  await key("ArrowLeft"); await key("ArrowLeft"); const a2 = await act();
+  const pb = count === 1 ? bar - 1 : bar, pc = count === 1 ? 8 : count - 1;
+  check(a2[0] === pb && a2[1] === pc, tag + ": ArrowLeft x2 steps back from there to " + pb + "/" + pc + " (" + a2 + ")");
 }
 
 // ---------- iPhone viewport (390 x 844) ----------
@@ -400,6 +420,22 @@ async function open(port, width, height, mobile) {
   const cb2 = await c.json("window.salsaStudioLeaderboard()");
   check(cb2.viewport.startBar === 1 && cb2.viewport.endBar === 2, "Crossbody Lead Leaderboard: Prev Bar shifts viewport back to 1-2 (" + JSON.stringify(cb2.viewport) + ")");
   await c.shot("ui-leaderboard-crossbody.png");
+  // bar dividers with the bar's Move (Crossbody Lead: Basic Step / Crossbody Lead alternating), edit, Reset
+  const divs = await c.json("[...document.querySelectorAll('#leaderboard-editor tr.lb-bar-divider input.lb-move')].map(i => i.value)");
+  check(divs.join("|") === "Basic Step|Crossbody Lead|Basic Step|Crossbody Lead", "Leaderboard: bar divider rows with default Moves (" + divs.join(", ") + ")");
+  const fdivs = await c.json("[...document.querySelectorAll('#followerboard-editor tr.lb-bar-divider input.lb-move')].map(i => i.value)");
+  check(fdivs.length === 4, "Followerboard: bar divider rows (" + fdivs.join(", ") + ")");
+  await c.ev("(() => { const i = document.querySelector('#leaderboard-editor tr.lb-bar-divider[data-lb-divider=\"3\"] input.lb-move'); i.value = 'Right Turn'; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); })()"); await sleep(400);
+  const mv = await c.json("(() => { const s = window.salsaStudioLeaderboard(); return { m: s.barMoves, edits: s.hasEdits, stored: (localStorage.getItem('salsa-studio.leaderboard.edits.v1') || '').includes('m=Right Turn') }; })()");
+  check(mv.m["3"] === "Right Turn" && mv.edits && mv.stored, "Leaderboard: Move of bar 3 edited and stored (" + JSON.stringify(mv) + ")");
+  await c.ev("document.querySelector('#leaderboard-editor button.lb-reset').click()"); await sleep(400);
+  const mv2 = await c.json("window.salsaStudioLeaderboard().barMoves");
+  check(mv2["3"] === "Basic Step", "Leaderboard: Reset restores the default Move of bar 3 (" + mv2["3"] + ")");
+  const autoCb = await c.json("(() => { const r = window.salsaStudioLeaderboard().rows; return { dirs: r.filter(x => x.direction !== '\u2014').length, turns: r.filter(x => typeof x.turn === 'number' && x.turn !== 0).length }; })()");
+  check(autoCb.dirs > 0 && autoCb.turns > 0, "Crossbody Lead Leaderboard: automatic Direction and Turn analysis (" + JSON.stringify(autoCb) + ")");
+  // count click then arrow keys continue from the clicked count (Leaderboard and Followerboard, multi-bar capture)
+  await countThenArrows(c, "leaderboard", 2, 5, "Crossbody Lead Leaderboard");
+  await countThenArrows(c, "followerboard", 3, 2, "Crossbody Lead Followerboard");
   c.chrome.proc?.kill?.();
 }
 

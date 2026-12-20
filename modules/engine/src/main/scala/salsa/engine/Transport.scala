@@ -32,8 +32,8 @@ final case class Transport(playing: Boolean = false, beat: Double = 0.0, endAt: 
   def toggle(currentBeat: Double): Transport = if playing then pauseAt(currentBeat) else play
 
   /** Arrow-key stepping (Transport.stepBeat): pauses at the stepped beat. */
-  def stepFrom(currentBeat: Double, step: Transport.BeatStep): Transport =
-    copy(playing = false, beat = Transport.stepBeat(currentBeat, step), endAt = None)
+  def stepFrom(currentBeat: Double, step: Transport.BeatStep, loopCounts: Double = Transport.Counts.toDouble): Transport =
+    copy(playing = false, beat = Transport.stepBeat(currentBeat, step, loopCounts), endAt = None)
 
   /** A beat button (count 1 to 8): pauses exactly on that count's pose. */
   def goToCount(count: Int): Transport = copy(playing = false, beat = Transport.beatOfCount(count), endAt = None)
@@ -162,22 +162,23 @@ object Transport:
   /** One step on a grid of size g within the 8-count, wrapping (beat 8 is beat 0; back from 0 is the end of the
     * 8-count). From the lead-in (beat < 0): forward goes on in the lead-in up to beat 0, back wraps to the end.
     */
-  def stepBeat(beat: Double, step: BeatStep): Double =
+  def stepBeat(beat: Double, step: BeatStep, loopCounts: Double = Counts.toDouble): Double =
     val eps = 1e-9
+    val L = math.max(1.0, loopCounts)
     val (g, dir) = step match
       case BeatStep.NextBeat       => (1.0, 1)
       case BeatStep.PreviousBeat   => (1.0, -1)
       case BeatStep.QuarterForward => (0.25, 1)
       case BeatStep.QuarterBack    => (0.25, -1)
-    def wrap(b: Double) = { val w = ((b % Counts) + Counts) % Counts; if w > Counts - eps then 0.0 else w }
+    def wrap(b: Double) = { val w = ((b % L) + L) % L; if w > L - eps then 0.0 else w }
     val b = if beat.isNaN then -LeadInBeats else beat
     val next =
       if dir > 0 then (math.floor(b / g + eps) + 1) * g
       else (math.ceil(b / g - eps) - 1) * g
     if b < 0 then
       if dir > 0 then math.min(0.0, next) // through the lead-in to count 1
-      else wrap(Counts - g)               // back from the lead-in: the end of the 8-count
-    else if next < 0 then wrap(Counts - g)
+      else wrap(L - g)                    // back from the lead-in: the end of the loop
+    else if next < 0 then wrap(L - g)
     else wrap(next)
 
   /** The step of an arrow key: Right / Down forward one beat, Left / Up back one beat; with Shift, Left / Right are

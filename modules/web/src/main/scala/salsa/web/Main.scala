@@ -938,7 +938,9 @@ final class App:
       if !inForm && !e.ctrlKey && !e.altKey && !e.metaKey && !e.defaultPrevented then
         Transport.stepForKey(e.key, e.shiftKey).foreach { step =>
           val from = if staticPosition.isDefined then -Transport.LeadInBeats else currentBeat
-          goToBeat(Transport().stepFrom(from, step))
+          // step within the whole loop (all selected bars of a capture / every bar of the figure), not only the first
+          // 8-count: a count picked on the Leaderboard in bar 2-4 steps on from there instead of wrapping to bar 1
+          goToBeat(Transport().stepFrom(from, step, stepLoopCounts))
           e.preventDefault()
         }
     })
@@ -975,6 +977,11 @@ final class App:
   /** Applies a paused transport position: shows that beat's pose. A pending Stop ending is cancelled (press Stop again),
     * and from a displayed static position the dance starts from it, paused, as Play would start it.
     */
+  /** The length (counts) arrow-key steps wrap at: the selected bar range of a capture, else the figure's beats. */
+  private def stepLoopCounts: Double =
+    if captured.isDefined then ((barRange.to - barRange.from + 1) * BarButton.CountsPerBar).toDouble
+    else math.max(Transport.Counts, dancePlayer.timeline.beats).toDouble
+
   private def goToBeat(t: Transport): Unit =
     endAt = None
     staticPosition.foreach(p => startFromStatic(p))
@@ -1273,7 +1280,8 @@ final class App:
     onSeekBeat = b => seekLeaderboardBeat(b),
     onBarStep = d => leaderboard.stepViewport(d),
     onClose = () => leaderboard.setEditorOpen(false),
-    dancer = Dancer.Leader
+    dancer = Dancer.Leader,
+    onMoveEdit = (fig, bar, m) => saveLeaderboardEdits(leaderboardEdits.setMove(fig, bar, m))
   )
   /** The 3D "Followerboard" (-45 deg right wing) whiteboard wall + interactive editable table overlay. */
   private lazy val followerboard: LeaderboardStage = LeaderboardStage(
@@ -1290,7 +1298,8 @@ final class App:
     onSeekBeat = b => seekLeaderboardBeat(b),
     onBarStep = d => followerboard.stepViewport(d),
     onClose = () => followerboard.setEditorOpen(false),
-    dancer = Dancer.Follower
+    dancer = Dancer.Follower,
+    onMoveEdit = (fig, bar, m) => saveFollowerboardEdits(followerboardEdits.setMove(fig, bar, m))
   )
   private def updateLeaderboard(beat: Double): Unit =
     val vw = videoWall.wallLayout

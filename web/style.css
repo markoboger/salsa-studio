@@ -341,3 +341,9 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 @media (max-width: 680px) {
   .leaderboard-editor.side-right { left: 8px; right: 8px; width: calc(100vw - 16px); transform: translateY(-50%); }
 }
+
+/* per-bar section divider with the bar's Move */
+.leaderboard-editor tr.lb-bar-divider td { background: #1e293b; color: #f8fafc; padding: 6px 8px; border-top: 2px solid #f5c542; }
+.leaderboard-editor.follower tr.lb-bar-divider td { border-top-color: #fb7185; }
+.leaderboard-editor .lb-bar-divider-label { font-weight: 800; margin-right: 10px; letter-spacing: 0.03em; }
+.leaderboard-editor input.lb-move { width: 200px; padding: 4px 8px; font-size: 13px; font-weight: 700; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 5px; }

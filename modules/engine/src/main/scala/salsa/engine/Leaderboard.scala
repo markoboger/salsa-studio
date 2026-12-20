@@ -1,6 +1,6 @@
 package salsa.engine
 
-import salsa.dsl.{Dancer, Foot, FootContact, FootstepRule, Move, Step, Timeline}
+import salsa.dsl.{Dancer, Foot, FootContact, FootstepRule, Move, Step, Timeline, Vec2}
 
 /** Where the Leaderboard whiteboard wall stands in the 3D studio: a vertical dry-erase board mounted to the left of the
   * Video Wall (along -videoWall.edge, facing the same normal toward the dancers and default camera), never overlapping
@@ -210,12 +210,15 @@ final case class LeaderboardTable(
     activeBar: Int = 1,
     activeCount: Int = 0,
     customCategories: Vector[String] = Vector.empty,
-    dancer: Dancer = Dancer.Leader
+    dancer: Dancer = Dancer.Leader,
+    barMoves: Map[Int, String] = Map.empty,
+    editedBarMoves: Set[Int] = Set.empty
 ):
+  def moveOf(bar: Int): String = barMoves.getOrElse(bar, LeaderboardBarMove.defaultFor(figureName, bar))
   def exceptions: Vector[LeaderboardRow] = rows.filter(_.ruleStatus.isExceptionOrFlagged)
   def flaggedCount: Int                  = rows.count(_.ruleStatus.isFlagged)
   def exceptionCount: Int                = rows.count(_.ruleStatus == LeaderboardRuleStatus.Exception)
-  def hasEdits: Boolean                  = rows.exists(_.edited)
+  def hasEdits: Boolean                  = rows.exists(_.edited) || editedBarMoves.nonEmpty
   def barCount: Int                      = rows.map(_.bar).maxOption.getOrElse(1)
   def bars: Vector[Int]                  = rows.map(_.bar).distinct
   def isActive(row: LeaderboardRow): Boolean = row.bar == activeBar && row.count == activeCount
@@ -223,8 +226,17 @@ final case class LeaderboardTable(
     LeaderboardCategory.suggestions(rows.map(_.category) ++ customCategories)
 
 object LeaderboardTable:
+  /** Fills the per-bar Move names: user edits over the figure's defaults. */
+  def withMoves(t: LeaderboardTable, edits: LeaderboardEdits): LeaderboardTable =
+    val own = edits.barMoves.getOrElse(t.figureName, Map.empty)
+    val moves = t.bars.map(b => b -> own.getOrElse(b, LeaderboardBarMove.defaultFor(t.figureName, b))).toMap
+    t.copy(barMoves = moves, editedBarMoves = own.keySet.filter(t.bars.contains))
+
   /** Evaluates a dancer's row against FootstepRule (Leader by default, or Follower for Followerboard). */
-  def statusOf(count: Int, foot: Option[Foot], exception: Boolean, dancer: Dancer = Dancer.Leader): LeaderboardRuleStatus =
+  def statusOf(count: Int, foot: Option[Foot], exception: Boolean, dancer: Dancer = Dancer.Leader, category: String = ""): LeaderboardRuleStatus =
+    // a Turn pivots on the standing foot: it is not a new step, so it never breaks FootstepRule
+    if category.trim.equalsIgnoreCase("Turn") && foot.isDefined then
+      return if exception then LeaderboardRuleStatus.Exception else LeaderboardRuleStatus.Valid
     foot match
       case None =>
         if exception then LeaderboardRuleStatus.Exception else LeaderboardRuleStatus.Valid
@@ -267,7 +279,7 @@ object LeaderboardTable:
       val edited    = edit.exists(!_.isEmpty)
       val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => 0.0))
       val direction = edit.flatMap(_.direction).getOrElse(LeaderboardDirection.defaultFor(step))
-      val status    = statusOf(count, foot, exception, dancer)
+      val status    = statusOf(count, foot, exception, dancer, category)
 
       LeaderboardRow(
         bar = bar,
@@ -291,7 +303,7 @@ object LeaderboardTable:
         val f   = timeline.frames(idx)
         ((f.beat / 8) + 1, f.count)
       case _ => (1, 0)
-    LeaderboardTable(figName, rows, aBar, aCount, edits.customCategories, dancer)
+    LeaderboardTable.withMoves(LeaderboardTable(figName, rows, aBar, aCount, edits.customCategories, dancer), edits)
 
   /** Builds a dancer's whiteboard table for a captured figure (e.g. Crossbody Lead), combining valid footprints and
     * any FootstepReview flags for that dancer so exceptions are immediately visible.
@@ -310,11 +322,18 @@ object LeaderboardTable:
     val dancerPrints  = prints.filter(p => p.dancer == dancer && !p.stance)
     val dancerReviews = reviews.filter(_.dancer == dancer)
 
-    val footByBeat = scala.collection.mutable.Map.empty[Int, Foot]
-    for p <- dancerPrints; b <- p.beats do footByBeat.getOrElseUpdate(b, p.foot)
-    for r <- dancerReviews do footByBeat.getOrElseUpdate(r.beat, r.foot)
+    // the foot of each beat; when both feet are marked on one beat, the foot this dancer's FootstepRule expects wins
+    // (Follower mirrored: R-L-R / L-R-L), so the Followerboard is not read with Leader-oriented defaults
+    val feetByBeat = scala.collection.mutable.Map.empty[Int, Vector[Foot]]
+    for p <- dancerPrints; b <- p.beats do feetByBeat.update(b, feetByBeat.getOrElse(b, Vector.empty) :+ p.foot)
+    for r <- dancerReviews if !feetByBeat.contains(r.beat) do feetByBeat.update(r.beat, Vector(r.foot))
+    val footByBeat: Map[Int, Foot] = feetByBeat.toMap.map { (b, feet) =>
+      val exp = FootstepRule.numberOfCount(MotionFootprints.countOf(b)).map(n => FootstepRule.expectedFoot(dancer, n))
+      b -> exp.filter(feet.contains).getOrElse(feet.head)
+    }
 
     val reviewByBeat = dancerReviews.map(r => r.beat -> r).toMap
+    val auto = CapturedStepAnalysis.analyze(dancerPrints)
     val countTotal   = math.max(8, totalCounts)
 
     val rows = (0 until countTotal).toVector.map { beat =>
@@ -322,7 +341,8 @@ object LeaderboardTable:
       val count    = MotionFootprints.countOf(beat)
       val key      = LeaderboardRowKey(bar, count)
       val defFoot  = footByBeat.get(beat)
-      val defCat   = if defFoot.isDefined then "Step" else "Pause"
+      val autoStep0 = auto.get(beat)
+      val defCat   = CapturedStepAnalysis.categoryOf(dancer, count, defFoot, autoStep0)
       val defExc   = dslExceptions(dancer, count)
       val defNote  = reviewByBeat.get(beat).map { r =>
         r.reason match
@@ -338,9 +358,11 @@ object LeaderboardTable:
       val exception = edit.flatMap(_.exception).getOrElse(defExc)
       val note      = edit.flatMap(_.note).getOrElse(defNote)
       val edited    = edit.exists(!_.isEmpty)
-      val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => 0.0))
-      val direction = edit.flatMap(_.direction).getOrElse(directionsByBeat.get(beat))
-      val status    = statusOf(count, foot, exception, dancer)
+      val autoStep  = auto.get(beat)
+      val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => autoStep.fold(0.0)(_.turn)))
+      val autoDir   = if defCat == "Rock" || defCat == "Turn" then None else autoStep.flatMap(_.direction)
+      val direction = edit.flatMap(_.direction).getOrElse(directionsByBeat.get(beat).orElse(autoDir))
+      val status    = statusOf(count, foot, exception, dancer, category)
 
       LeaderboardRow(
         bar = bar,
@@ -365,24 +387,33 @@ object LeaderboardTable:
         ((clamped / 8) + 1, MotionFootprints.countOf(clamped))
       case _ => (1, 0)
 
-    LeaderboardTable(figureName, rows, aBar, aCount, edits.customCategories, dancer)
+    LeaderboardTable.withMoves(LeaderboardTable(figureName, rows, aBar, aCount, edits.customCategories, dancer), edits)
 
 /** Persistent user edits for the Leaderboard across figures. */
-final case class LeaderboardEdits(byFigure: Map[String, Map[LeaderboardRowKey, LeaderboardRowEdit]] = Map.empty):
+final case class LeaderboardEdits(
+    byFigure: Map[String, Map[LeaderboardRowKey, LeaderboardRowEdit]] = Map.empty,
+    barMoves: Map[String, Map[Int, String]] = Map.empty
+):
+  /** Sets (or with None clears) the Move name of a bar. */
+  def setMove(figureName: String, bar: Int, move: Option[String]): LeaderboardEdits =
+    val cur = barMoves.getOrElse(figureName, Map.empty)
+    val upd = move.fold(cur - bar)(m => cur.updated(bar, m))
+    copy(barMoves = if upd.isEmpty then barMoves - figureName else barMoves.updated(figureName, upd))
+  def moveOf(figureName: String, bar: Int): Option[String] = barMoves.get(figureName).flatMap(_.get(bar))
   def get(figureName: String, key: LeaderboardRowKey): Option[LeaderboardRowEdit] =
     byFigure.get(figureName).flatMap(_.get(key))
 
   def set(figureName: String, key: LeaderboardRowKey, edit: LeaderboardRowEdit): LeaderboardEdits =
     val current = byFigure.getOrElse(figureName, Map.empty)
     val updated = if edit.isEmpty then current - key else current.updated(key, edit)
-    if updated.isEmpty then LeaderboardEdits(byFigure - figureName)
-    else LeaderboardEdits(byFigure.updated(figureName, updated))
+    if updated.isEmpty then copy(byFigure = byFigure - figureName)
+    else copy(byFigure = byFigure.updated(figureName, updated))
 
   def resetFigure(figureName: String): LeaderboardEdits =
-    LeaderboardEdits(byFigure - figureName)
+    LeaderboardEdits(byFigure - figureName, barMoves - figureName)
 
   def hasEdits(figureName: String): Boolean =
-    byFigure.get(figureName).exists(_.values.exists(!_.isEmpty))
+    byFigure.get(figureName).exists(_.values.exists(!_.isEmpty)) || barMoves.get(figureName).exists(_.nonEmpty)
 
   /** All custom categories entered by the user across all figures. */
   def customCategories: Vector[String] =
@@ -450,6 +481,9 @@ object LeaderboardEdits:
       e.turn.foreach(t => fields += ("t=" + t.fold("-")(_.toString)))
       e.direction.foreach(d => fields += ("d=" + LeaderboardDirection.encode(d)))
       lines += (esc(fig) + "\t" + key.bar + "\t" + key.count + "\t" + fields.result().mkString("|"))
+    // per-bar Move names: count 0 marks a bar line (older decoders skip it)
+    for (fig, moves) <- edits.barMoves.toVector.sortBy(_._1); (bar, m) <- moves.toVector.sortBy(_._1) do
+      lines += (esc(fig) + "\t" + bar + "\t0\tm=" + esc(m))
     lines.result().mkString("\n")
 
   def decode(raw: String): LeaderboardEdits =
@@ -462,6 +496,8 @@ object LeaderboardEdits:
           line.split("\t", 4) match
             case Array(figRaw, barRaw, countRaw, fieldsRaw) =>
               (barRaw.toIntOption, countRaw.toIntOption) match
+                case (Some(bar), Some(0)) if bar >= 1 && fieldsRaw.startsWith("m=") =>
+                  acc.setMove(unesc(figRaw), bar, Some(unesc(fieldsRaw.drop(2))))
                 case (Some(bar), Some(count)) if bar >= 1 && count >= 1 && count <= 8 =>
                   val kv = fieldsRaw.split("\\|").flatMap { part =>
                     part.split("=", 2) match
@@ -604,3 +640,72 @@ object LeaderboardEditorPlacement:
   def of(preset: CameraPreset, dancer: Dancer = Dancer.Leader): LeaderboardEditorPlacement =
     val ownPreset = if dancer == Dancer.Leader then CameraPreset.Leaderboard else CameraPreset.Followerboard
     if preset == ownPreset then Centered else SideRight
+
+
+/** The Move of each bar (a section header row on the boards), e.g. Basic Step / Crossbody Lead. */
+object LeaderboardBarMove:
+  val Suggestions: Vector[String] = Vector("Basic Step", "Crossbody Lead", "Cucaracha", "Guapea", "Right Turn", "Left Turn")
+
+  /** Defaults: the Crossbody Lead capture alternates Basic Step (bars 1, 3) and Crossbody Lead (bars 2, 4); BasicStep is
+    * the Basic Step; any other figure defaults to its own name.
+    */
+  def defaultFor(figureName: String, bar: Int): String =
+    val f = figureName.trim
+    if f.equalsIgnoreCase("Crossbody Lead") then (if bar % 2 == 1 then "Basic Step" else "Crossbody Lead")
+    else if f.equalsIgnoreCase("BasicStep") || f.equalsIgnoreCase("Basic Step") then "Basic Step"
+    else f
+
+  def suggestions(custom: Iterable[String]): Vector[String] =
+    (Suggestions ++ custom.map(_.trim).filter(_.nonEmpty)).distinct
+
+/** Automatic Direction and Turn of captured steps: each placed foot is compared with the previous print of the same foot.
+  * Direction: the displacement in the dancer's frame (forward = (0, 1) rotated by the dancer's yaw, right = (-f.z, f.x))
+  * above MinStep metres, classified by its larger component. Turn: the wrapped yaw change of the foot in degrees
+  * (+ = counter-clockwise from above), tracking noise below NoiseDegrees snapped to 0, rounded to RoundDegrees.
+  */
+object CapturedStepAnalysis:
+  final case class Auto(direction: Option[LeaderboardDirection], turn: Double, moved: Double = 1.0)
+  val MinStep: Double      = 0.09
+  val NoiseDegrees: Double = 8.0
+  val RoundDegrees: Double = 5.0
+
+  def wrapDegrees(d: Double): Double =
+    val w = ((d + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+    if w == -180.0 then 180.0 else w
+
+  def turnOf(prevYaw: Double, yaw: Double): Double =
+    val d = wrapDegrees(math.toDegrees(yaw - prevYaw))
+    if math.abs(d) < NoiseDegrees then 0.0 else math.round(d / RoundDegrees) * RoundDegrees
+
+  def directionOf(delta: Vec2, dancerYaw: Double): Option[LeaderboardDirection] =
+    if delta.length < MinStep then None
+    else
+      val f  = Vec2(0, 1).rotated(dancerYaw)
+      val r  = Vec2(-f.z, f.x)
+      val fw = delta.x * f.x + delta.z * f.z
+      val rt = delta.x * r.x + delta.z * r.z
+      if math.abs(fw) >= math.abs(rt) then Some(if fw > 0 then LeaderboardDirection.Forward else LeaderboardDirection.Backward)
+      else Some(if rt > 0 then LeaderboardDirection.Right else LeaderboardDirection.Left)
+
+  /** Category of a captured count by the dancer's own FootstepRule: no foot = Pause; the foot turning on the spot =
+    * Turn; the rule's rock counts (2 and 6: Leader R / L, Follower L / R) with the expected foot = Rock; else Step.
+    */
+  def categoryOf(dancer: Dancer, count: Int, foot: Option[Foot], auto: Option[Auto]): String = foot match
+    case None => "Pause"
+    case Some(f) =>
+      val onSpot = auto.exists(a => a.moved < MinStep && a.turn != 0.0)
+      val rockCount = (count == 2 || count == 6) &&
+        FootstepRule.numberOfCount(count).exists(n => FootstepRule.expectedFoot(dancer, n) == f)
+      if onSpot then "Turn" else if rockCount then "Rock" else "Step"
+
+  /** Auto values per beat for one dancer's (non-stance) prints. */
+  def analyze(prints: Vector[Footprint]): Map[Int, Auto] =
+    val byBeat = prints.flatMap(p => p.beats.map(b => b -> p)).sortBy(_._1)
+    var last = Map.empty[Foot, Footprint]
+    val out  = Map.newBuilder[Int, Auto]
+    for (b, p) <- byBeat do
+      last.get(p.foot) match
+        case Some(prev) => out += b -> Auto(directionOf(p.center - prev.center, prev.dancerYaw), turnOf(prev.yaw, p.yaw), (p.center - prev.center).length)
+        case None       => out += b -> Auto(None, 0.0)
+      last = last.updated(p.foot, p)
+    out.result()

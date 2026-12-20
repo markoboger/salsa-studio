@@ -369,3 +369,132 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
     LeaderboardEditorPlacement.of(CameraPreset.Leaderboard, Dancer.Leader) shouldBe LeaderboardEditorPlacement.Centered
     LeaderboardEditorPlacement.of(CameraPreset.Followerboard, Dancer.Leader) shouldBe LeaderboardEditorPlacement.SideRight
   }
+
+  test("arrow-key stepping wraps at the whole loop: from Bar 2 Count 5 / Bar 3 Count 2 it steps on, not back to bar 1") {
+    import Transport.BeatStep.*
+    // 4-bar capture range (32 counts): Bar 2 Count 5 = beat 12
+    Transport.stepBeat(12.0, NextBeat, 32) shouldBe 13.0
+    Transport.stepBeat(12.0, PreviousBeat, 32) shouldBe 11.0
+    Transport.stepBeat(17.0, NextBeat, 32) shouldBe 18.0 // Bar 3 Count 2 -> Count 3
+    Transport.stepBeat(31.0, NextBeat, 32) shouldBe 0.0  // wraps at the end of the range
+    Transport.stepBeat(0.0, PreviousBeat, 32) shouldBe 31.0
+    Transport().stepFrom(12.0, NextBeat, 32).beat shouldBe 13.0
+    // the old 8-count default is unchanged for one-bar figures
+    Transport.stepBeat(7.0, NextBeat) shouldBe 0.0
+    Transport.stepBeat(4.0, NextBeat) shouldBe 5.0
+  }
+
+  test("bar Move names: Crossbody Lead defaults, BasicStep default, edit, persistence (backwards-compatible) and reset") {
+    def fp(beat: Int, foot: Foot) = Footprint(Dancer.Leader, foot, Vector(MotionFootprints.countOf(beat)), Vector(beat), Vec2(0, 0), 0.0,
+      FootContact.Whole, FootprintStatus.Completed, Vector.empty)
+    val cb = LeaderboardTable.fromCaptured("Crossbody Lead", 32, Vector(fp(0, Foot.Left)), Vector.empty)
+    (1 to 4).map(cb.moveOf) shouldBe Vector("Basic Step", "Crossbody Lead", "Basic Step", "Crossbody Lead")
+    cb.hasEdits shouldBe false
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    LeaderboardTable.fromTimeline(tl).moveOf(1) shouldBe "Basic Step"
+    LeaderboardBarMove.defaultFor("Guapea", 1) shouldBe "Guapea"
+    LeaderboardBarMove.Suggestions should contain allOf ("Basic Step", "Crossbody Lead", "Cucaracha", "Guapea", "Right Turn", "Left Turn")
+
+    val e = LeaderboardEdits.Empty.setMove("Crossbody Lead", 3, Some("Right Turn"))
+      .set("Crossbody Lead", LeaderboardRowKey(1, 1), LeaderboardRowEdit(note = Some("x")))
+    val d = LeaderboardEdits.decode(LeaderboardEdits.encode(e))
+    d shouldBe e
+    val t = LeaderboardTable.fromCaptured("Crossbody Lead", 32, Vector(fp(0, Foot.Left)), Vector.empty, edits = d)
+    t.moveOf(3) shouldBe "Right Turn"
+    t.moveOf(2) shouldBe "Crossbody Lead"
+    t.hasEdits shouldBe true
+    d.hasEdits("Crossbody Lead") shouldBe true
+    val r = d.resetFigure("Crossbody Lead")
+    r.barMoves shouldBe empty
+    LeaderboardTable.fromCaptured("Crossbody Lead", 32, Vector.empty, Vector.empty, edits = r).moveOf(3) shouldBe "Basic Step"
+    // old saved edits (no bar lines) still decode
+    LeaderboardEdits.decode("lb1\nBasicStep\t1\t2\tc=Rock").barMoves shouldBe empty
+  }
+
+  test("Turn on the standing foot: category Turn with a foot and degrees is valid on any count and persists") {
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val e = LeaderboardEdits.Empty.set("BasicStep", LeaderboardRowKey(1, 4),
+      LeaderboardRowEdit(category = Some("Turn"), foot = Some(Some(Foot.Left)), turn = Some(Some(45.0))))
+    val t = LeaderboardTable.fromTimeline(tl, LeaderboardEdits.decode(LeaderboardEdits.encode(e)))
+    t.rows(3).category shouldBe "Turn"
+    t.rows(3).foot shouldBe Some(Foot.Left)
+    t.rows(3).turn shouldBe Some(45.0)
+    t.rows(3).ruleStatus shouldBe LeaderboardRuleStatus.Valid
+    LeaderboardTable.statusOf(4, Some(Foot.Left), false) shouldBe LeaderboardRuleStatus.FlaggedPauseCount
+  }
+
+  test("captured steps: automatic Direction and Turn from consecutive prints of the same foot") {
+    def fp(beat: Int, foot: Foot, x: Double, z: Double, yawDeg: Double, dancer: Dancer = Dancer.Leader, dancerYaw: Double = 0.0) =
+      Footprint(dancer, foot, Vector(MotionFootprints.countOf(beat)), Vector(beat), Vec2(x, z), math.toRadians(yawDeg),
+        FootContact.Whole, FootprintStatus.Completed, Vector.empty, dancerYaw = dancerYaw)
+    // dancer faces +z (yaw 0): forward +z, right -x
+    CapturedStepAnalysis.directionOf(Vec2(0, 0.3), 0.0) shouldBe Some(LeaderboardDirection.Forward)
+    CapturedStepAnalysis.directionOf(Vec2(0, -0.3), 0.0) shouldBe Some(LeaderboardDirection.Backward)
+    CapturedStepAnalysis.directionOf(Vec2(-0.3, 0.02), 0.0) shouldBe Some(LeaderboardDirection.Right)
+    CapturedStepAnalysis.directionOf(Vec2(0.3, 0.02), 0.0) shouldBe Some(LeaderboardDirection.Left)
+    CapturedStepAnalysis.directionOf(Vec2(0.03, 0.04), 0.0) shouldBe None
+    CapturedStepAnalysis.turnOf(0.0, math.toRadians(5.0)) shouldBe 0.0
+    CapturedStepAnalysis.turnOf(0.0, math.toRadians(-6.9)) shouldBe 0.0
+    CapturedStepAnalysis.turnOf(0.0, math.toRadians(46.5)) shouldBe 45.0
+    CapturedStepAnalysis.turnOf(math.toRadians(170.0), math.toRadians(-170.0)) shouldBe 20.0 // wraps across 180
+    CapturedStepAnalysis.turnOf(0.0, math.toRadians(-31.0)) shouldBe -30.0
+
+    val prints = Vector(
+      fp(0, Foot.Left, 0, 0, 0), fp(1, Foot.Right, 0.2, 0, 0),
+      fp(2, Foot.Left, 0, 0.35, 2),      // forward, noise turn
+      fp(4, Foot.Right, 0.2, -0.3, 0),   // backward
+      fp(6, Foot.Left, 0.02, 0.36, 46.5) // pivot on the spot: no direction, +45
+    )
+    val t = LeaderboardTable.fromCaptured("Crossbody Lead", 8, prints, Vector.empty)
+    t.rows(2).direction shouldBe Some(LeaderboardDirection.Forward)
+    t.rows(2).turn shouldBe Some(0.0)
+    t.rows(4).direction shouldBe Some(LeaderboardDirection.Backward)
+    t.rows(6).direction shouldBe None
+    t.rows(6).turn shouldBe Some(45.0)
+    // Follower gets its own analysis
+    val ft = LeaderboardTable.fromCaptured("Crossbody Lead", 8,
+      Vector(fp(0, Foot.Right, 0, 0, 0, Dancer.Follower), fp(2, Foot.Right, 0, -0.3, -90, Dancer.Follower)), Vector.empty, dancer = Dancer.Follower)
+    ft.rows(2).direction shouldBe Some(LeaderboardDirection.Backward)
+    ft.rows(2).turn shouldBe Some(-90.0)
+    // user edits override, Reset restores the analysis
+    val e = LeaderboardEdits.Empty.set("Crossbody Lead", LeaderboardRowKey(1, 7),
+      LeaderboardRowEdit(turn = Some(Some(90.0)), direction = Some(Some(LeaderboardDirection.Left))))
+    val te = LeaderboardTable.fromCaptured("Crossbody Lead", 8, prints, Vector.empty, edits = e)
+    te.rows(6).turn shouldBe Some(90.0)
+    te.rows(6).direction shouldBe Some(LeaderboardDirection.Left)
+    LeaderboardTable.fromCaptured("Crossbody Lead", 8, prints, Vector.empty, edits = e.resetFigure("Crossbody Lead")).rows(6).turn shouldBe Some(45.0)
+  }
+
+  test("Followerboard categorization follows the Follower's mirrored rules on BasicStep and on a captured bar") {
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val ft = LeaderboardTable.fromTimeline(tl, dancer = Dancer.Follower)
+    ft.rows.map(_.footLabel) shouldBe Vector("R", "L", "R", "\u2014", "L", "R", "L", "\u2014")
+    ft.rows.map(_.category) shouldBe Vector("Step", "Rock", "Step", "Pause", "Step", "Rock", "Step", "Pause")
+    ft.rows.foreach(_.ruleStatus shouldBe LeaderboardRuleStatus.Valid)
+    // captured Follower basic facing -z (towards the leader at +z... yaw = pi): forward is -z
+    val yaw = math.Pi
+    def fp(beat: Int, foot: Foot, x: Double, z: Double) =
+      Footprint(Dancer.Follower, foot, Vector(MotionFootprints.countOf(beat)), Vector(beat), Vec2(x, z), yaw,
+        FootContact.Whole, FootprintStatus.Completed, Vector.empty, dancerYaw = yaw)
+    val prints = Vector(
+      fp(0, Foot.Right, -0.1, 0.0), fp(0, Foot.Left, 0.1, 0.0), // both feet on count 1: the rule's R wins
+      fp(1, Foot.Left, 0.1, 0.02),                               // rock L in place
+      fp(2, Foot.Right, -0.1, -0.3),                             // R forward (towards -z)
+      fp(4, Foot.Left, 0.1, -0.3),                               // L forward
+      fp(5, Foot.Right, -0.1, -0.28),                            // rock R
+      fp(6, Foot.Left, 0.1, 0.0)                                 // L back
+    )
+    val t = LeaderboardTable.fromCaptured("Crossbody Lead", 8, prints, Vector.empty, dancer = Dancer.Follower)
+    t.rows.map(_.footLabel) shouldBe Vector("R", "L", "R", "\u2014", "L", "R", "L", "\u2014")
+    t.rows.map(_.category) shouldBe Vector("Step", "Rock", "Step", "Pause", "Step", "Rock", "Step", "Pause")
+    t.rows.foreach(_.ruleStatus shouldBe LeaderboardRuleStatus.Valid)
+    t.rows(2).direction shouldBe Some(LeaderboardDirection.Forward)
+    t.rows(6).direction shouldBe Some(LeaderboardDirection.Backward)
+    t.rows(1).direction shouldBe None
+    // the Leader board reads the same counts with the Leader's rule (rock on R at count 2)
+    CapturedStepAnalysis.categoryOf(Dancer.Leader, 2, Some(Foot.Right), None) shouldBe "Rock"
+    CapturedStepAnalysis.categoryOf(Dancer.Follower, 2, Some(Foot.Right), None) shouldBe "Step"
+    CapturedStepAnalysis.categoryOf(Dancer.Follower, 4, None, None) shouldBe "Pause"
+    CapturedStepAnalysis.categoryOf(Dancer.Follower, 7, Some(Foot.Left), Some(CapturedStepAnalysis.Auto(None, 45.0, 0.02))) shouldBe "Turn"
+  }
+
