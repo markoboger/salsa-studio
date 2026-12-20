@@ -260,6 +260,9 @@ final class App:
   private lazy val dancerAlignView = DancerAlignView(scene)
   private var dancerAlignEditor: Option[DancerAlignEditor] = None
 
+  private var alignGizmo: AlignGizmoToggle = AlignGizmoToggle.Off
+  private val editAlignToggle = el[html.Button]("button", "edit-align-switch", "Figur verschieben: Aus")
+  private val editAlignControls = el[html.Span]("span", "edit-align-controls")
   private val editAlignBar            = el[html.Div]("div", "edit-align-bar")
   private val editAlignLeaderBtn      = el[html.Button]("button", "edit-align-chip leader active", "Leader 0.0 / 0.0 cm")
   private val editAlignLeaderReset    = el[html.Button]("button", "edit-align-reset", "\u21ba")
@@ -310,6 +313,10 @@ final class App:
   private def syncEditAlignUi(): Unit =
     val show = editMode && capture.active
     editAlignBar.style.display = if show then "" else "none"
+    editAlignToggle.textContent = if alignGizmo.on then "Figur verschieben: An" else "Figur verschieben: Aus"
+    editAlignToggle.className = if alignGizmo.on then "edit-align-switch active" else "edit-align-switch"
+    editAlignToggle.setAttribute("aria-pressed", alignGizmo.on.toString)
+    editAlignControls.style.display = if alignGizmo.on then "" else "none"
     if show then
       val a = currentCaptureAlignment
       editAlignLeaderBtn.textContent = "Leader " + fmtCm(a.leader.dx) + " / " + fmtCm(a.leader.dz) + " cm"
@@ -437,6 +444,7 @@ final class App:
   /** Switches the footprint edit mode; a running dance pauses so the footprints hold still. */
   private def setEditMode(on: Boolean): Unit =
     editMode = on
+    alignGizmo = alignGizmo.onEditModeChange
     if on && clock.isDefined then pauseHere()
     editButton.className = if on then "edit-toggle active" else "edit-toggle"
     editButton.setAttribute("aria-pressed", on.toString)
@@ -494,7 +502,6 @@ final class App:
     editPivotBtns.foreach(editPivotBar.append(_))
     editPivotBar.append(editPivotInput, editPivotClear)
     editAlignBar.id = "edit-align-bar"
-    val alignLbl = el[html.Span]("span", "edit-align-label", "Figur verschieben:")
     editAlignLeaderBtn.id = "edit-align-leader"
     editAlignLeaderBtn.setAttribute("type", "button")
     editAlignLeaderBtn.onclick = _ => { selectedAlignDancer = Dancer.Leader; syncEditAlignUi() }
@@ -519,9 +526,14 @@ final class App:
       btn.title = dir.label + " (5 cm, Shift: 1 cm)"
       btn.onclick = (e: dom.MouseEvent) => nudgeCaptureDancer(selectedAlignDancer, dir, e.shiftKey)
     }
-    editAlignBar.append(alignLbl, editAlignLeaderBtn, editAlignLeaderReset, editAlignFollowerBtn, editAlignFollowerReset)
-    editAlignNudgeBtns.foreach(p => editAlignBar.append(p._2))
-    editAlignBar.append(editAlignResetBoth)
+    editAlignToggle.id = "edit-align-toggle"
+    editAlignToggle.setAttribute("type", "button")
+    editAlignToggle.title = "Boden-Ring + Pfeile zum Verschieben von Leader/Follower ein-/ausblenden"
+    editAlignToggle.onclick = _ => { alignGizmo = alignGizmo.toggled; syncEditAlignUi() }
+    editAlignControls.append(editAlignLeaderBtn, editAlignLeaderReset, editAlignFollowerBtn, editAlignFollowerReset)
+    editAlignNudgeBtns.foreach(p => editAlignControls.append(p._2))
+    editAlignControls.append(editAlignResetBoth)
+    editAlignBar.append(editAlignToggle, editAlignControls)
 
     val help = el[html.Div]("div", "edit-help",
       "Fu\u00dfspur ziehen: verschieben \u00b7 Bodenring/Pfeile um Figur: ganze Figur + Fu\u00dfspuren verschieben \u00b7 Griff ziehen: drehen \u00b7 Doppelklick: Step/Tap/Tipp \u00b7 danach Learn klicken")
@@ -531,7 +543,7 @@ final class App:
     dancerAlignEditor = Some(DancerAlignEditor(
       renderer.domElement, camera, controls, dancerAlignView,
       editMode = () => editMode,
-      captureActive = () => capture.active,
+      captureActive = () => alignGizmo.gizmoActive(editMode, capture.active),
       beforeEdit = () => if clock.isDefined then pauseHere(),
       shiftBy = (d, delta) => shiftCaptureDancer(d, delta),
       onSelectDancer = d => { selectedAlignDancer = d; syncEditAlignUi() }
@@ -560,6 +572,7 @@ final class App:
           editMode = editMode,
           captureActive = capture.active,
           visible = dancerAlignView.root.visible,
+          gizmoOn = alignGizmo.on,
           selectedDancer = selectedAlignDancer.toString,
           leader = js.Dynamic.literal(dx = a.leader.dx, dz = a.leader.dz,
             hipX = lHip.map(_.x).getOrElse(Double.NaN), hipZ = lHip.map(_.z).getOrElse(Double.NaN)),
@@ -2291,7 +2304,7 @@ final class App:
       footprintView.faceCamera(camera.position, controls.target)
       updateTransport()
       updateLeaderboard(currentBeat)
-      val showAlignGizmo = editMode && capture.active && !videoView && !boardView && captureStage.ready
+      val showAlignGizmo = alignGizmo.gizmoActive(editMode, capture.active) && !videoView && !boardView && captureStage.ready
       if showAlignGizmo then
         val poses = captureStage.dancerGizmoPoses(visibility.shows(Dancer.Leader), visibility.shows(Dancer.Follower))
         dancerAlignView.update(poses, visible = true,

@@ -116,9 +116,9 @@ final class DancerAlignView(parent: Scene):
     )
     ShapeGeometry(polygon(pts), 1)
 
-  private val ringOutlineGeo = RingGeometry(RingRadius - RingHalfWidth - 0.007, RingRadius + RingHalfWidth + 0.007, 64)
+  private val ringOutlineGeo = RingGeometry(RingRadius - RingHalfWidth - 0.004, RingRadius + RingHalfWidth + 0.004, 64)
   private val ringFillGeo    = RingGeometry(RingRadius - RingHalfWidth, RingRadius + RingHalfWidth, 64)
-  private val arrowOutlines  = AlignDirection.values.map(d => d -> arrowShape(d, 0.007)).toMap
+  private val arrowOutlines  = AlignDirection.values.map(d => d -> arrowShape(d, 0.004)).toMap
   private val arrowFills     = AlignDirection.values.map(d => d -> arrowShape(d, 0.0)).toMap
 
   private def buildDancerGizmo(pose: DancerGizmoPose, hovered: Option[GizmoHit], active: Option[GizmoHit]): Group =
@@ -131,9 +131,9 @@ final class DancerAlignView(parent: Scene):
     val ringActive = active.contains(GizmoHit.Ring(pose.dancer))
     val ringHover  = hovered.contains(GizmoHit.Ring(pose.dancer))
     val ringColor  = if ringActive || ringHover then Highlight else baseColor
-    val ringAlpha  = if ringActive then 0.98 else if ringHover then 0.92 else 0.72
+    val ringAlpha  = if ringActive then 0.9 else if ringHover then 0.8 else 0.45
 
-    g.add(flat(ringOutlineGeo, material(DarkOutline, 0.65), 0.0, 24))
+    g.add(flat(ringOutlineGeo, material(DarkOutline, 0.35), 0.0, 24))
     g.add(flat(ringFillGeo, material(ringColor, ringAlpha), Lift, 25))
 
     for dir <- AlignDirection.values do
@@ -141,8 +141,8 @@ final class DancerAlignView(parent: Scene):
       val isAct = active.contains(hit)
       val isHov = hovered.contains(hit)
       val col   = if isAct || isHov then Highlight else baseColor
-      val alpha = if isAct then 0.99 else if isHov then 0.95 else 0.88
-      g.add(flat(arrowOutlines(dir), material(DarkOutline, 0.78), 2 * Lift, 26))
+      val alpha = if isAct then 0.95 else if isHov then 0.88 else 0.62
+      g.add(flat(arrowOutlines(dir), material(DarkOutline, 0.45), 2 * Lift, 26))
       g.add(flat(arrowFills(dir), material(col, alpha), 3 * Lift, 27))
     g
 

@@ -154,13 +154,13 @@ object DancerAlignmentCodec:
   */
 object DancerAlignGizmo:
   val RingRadius: Double          = 0.50
-  val RingHalfWidth: Double       = 0.022
+  val RingHalfWidth: Double       = 0.012
   val RingHitTolerance: Double    = 0.075
   val ArrowStartRadius: Double    = 0.53
-  val ArrowTipRadius: Double      = 0.80
-  val ArrowShaftHalfWidth: Double = 0.026
-  val ArrowHeadLength: Double     = 0.11
-  val ArrowHeadHalfWidth: Double  = 0.068
+  val ArrowTipRadius: Double      = 0.74
+  val ArrowShaftHalfWidth: Double = 0.016
+  val ArrowHeadLength: Double     = 0.085
+  val ArrowHeadHalfWidth: Double  = 0.048
   val NudgeStepMeters: Double     = 0.05
   val FineNudgeStepMeters: Double = 0.01
 
@@ -223,3 +223,20 @@ object DancerAlignGizmo:
       ringHits.minByOption(_._1).map(_._2)
     }
 
+
+/** The Edit-HUD on/off switch of the alignment gizmo: OFF by default and on every entry into Edit mode, so the
+  * footprints stay unobstructed. The switch only shows/hides and enables the gizmo handles; the stored alignment
+  * offsets stay applied to the dancers and footprints either way.
+  */
+final case class AlignGizmoToggle(on: Boolean = AlignGizmoToggle.DefaultOn):
+  def toggled: AlignGizmoToggle = copy(on = !on)
+  /** Entering (or leaving) Edit mode always switches the gizmo off. */
+  def onEditModeChange: AlignGizmoToggle = AlignGizmoToggle.Off
+  /** The gizmo is drawn and hit-tested only in Edit mode, on a capture, with the switch on. */
+  def gizmoActive(editMode: Boolean, captureActive: Boolean): Boolean = on && editMode && captureActive
+  /** The alignment offsets applied to the scene do not depend on the switch. */
+  def appliedAlignment(a: CaptureAlignment): CaptureAlignment = a
+
+object AlignGizmoToggle:
+  val DefaultOn: Boolean = false
+  val Off: AlignGizmoToggle = AlignGizmoToggle(false)

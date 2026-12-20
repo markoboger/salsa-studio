@@ -275,6 +275,20 @@ if (existsSync(fileURLToPath(new URL("../public/mocap/salsa_spot_turn_gvhmr_smpl
 
   const alignStatus = () => ev("JSON.stringify(window.salsaDancerAlign.status())").then(JSON.parse);
   const fpsNow = () => ev("JSON.stringify(window.salsaFootprintsScreen())").then(JSON.parse);
+  // Default OFF: no rings/arrows, footprints directly clickable
+  const aOff = await alignStatus();
+  const fpOff = (await fpsNow()).find((f) => f.dancer === "Leader") || (await fpsNow())[0];
+  await ev("(() => { const cv = document.querySelector('#app canvas');" +
+    " cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 6, clientX: " + fpOff.x + ", clientY: " + fpOff.y + " }));" +
+    " window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 6, clientX: " + fpOff.x + ", clientY: " + fpOff.y + " })); })()");
+  await sleep(250);
+  const selOff = await ev("JSON.stringify(window.salsaFootprintEdit.status())").then(JSON.parse);
+  const aOff2 = await alignStatus();
+  check(aOff.gizmoOn === false && aOff.visible === false && aOff.gizmos.length === 0 && selOff.selectedLabel !== "" &&
+    aOff2.leader.dx === 0 && aOff2.leader.dz === 0,
+    "Edit mode starts with alignment gizmo OFF (hidden, no hit-test); footprint " + selOff.selectedLabel + " directly selectable");
+  await clickSel("#edit-align-toggle");
+  await sleep(300);
   const clickCanvas = async (x, y) => {
     await ev("(() => { const cv = document.querySelector('#app canvas');" +
       " cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, clientX: " + x + ", clientY: " + y + " }));" +
@@ -338,6 +352,12 @@ if (existsSync(fileURLToPath(new URL("../public/mocap/salsa_spot_turn_gvhmr_smpl
   await clickSel("button.edit-toggle");
   await sleep(300);
   const aReload = await alignStatus();
+  check(aReload.gizmoOn === false && aReload.visible === false && aReload.gizmos.length === 0 &&
+    Math.abs((aReload.leader.hipX - a0.leader.hipX) - aReload.leader.dx) < 0.01 && Math.abs((aReload.follower.hipZ - a0.follower.hipZ) - aReload.follower.dz) < 0.01,
+    "Gizmo OFF after reload hides rings/arrows while the alignment offsets stay applied to both dancers");
+  await clickSel("#edit-align-toggle");
+  await sleep(300);
+  check((await alignStatus()).visible === true, "Toggle ON shows the Leader/Follower rings + arrows again");
   check(Math.abs(aReload.leader.dx - a2.leader.dx) < 1e-4 && Math.abs(aReload.leader.dz - a2.leader.dz) < 1e-4 &&
     Math.abs(aReload.follower.dx - a2.follower.dx) < 1e-4 && Math.abs(aReload.follower.dz - a2.follower.dz) < 1e-4,
     "Spot Turn dancer alignments persist across page reload (Leader " + aReload.leader.dx + "/" + aReload.leader.dz + ", Follower " + aReload.follower.dx + "/" + aReload.follower.dz + ")");

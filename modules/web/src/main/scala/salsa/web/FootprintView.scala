@@ -569,7 +569,7 @@ final class FootprintEditor(
           selected = Some(fp.keys)
           onSelect(Some(fp))
           controls.asInstanceOf[js.Dynamic].enabled = false
-          canvas.setPointerCapture(e.pointerId)
+          try canvas.setPointerCapture(e.pointerId) catch case _: Throwable => ()
           canvas.style.cursor = if rotate then "crosshair" else "grabbing"
           swallow(e)
         case None =>

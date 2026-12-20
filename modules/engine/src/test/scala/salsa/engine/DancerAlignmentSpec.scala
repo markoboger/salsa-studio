@@ -146,3 +146,25 @@ class DancerAlignmentSpec extends AnyFunSuite with Matchers:
     proj.z shouldBe (0.12 +- 1e-9)
   }
 
+
+  test("AlignGizmoToggle defaults to OFF, resets to OFF on Edit-mode change, and never changes the applied offsets") {
+    AlignGizmoToggle().on shouldBe false
+    AlignGizmoToggle.DefaultOn shouldBe false
+    val on = AlignGizmoToggle().toggled
+    on.on shouldBe true
+    on.toggled.on shouldBe false
+    on.onEditModeChange.on shouldBe false
+    AlignGizmoToggle().gizmoActive(editMode = true, captureActive = true) shouldBe false
+    on.gizmoActive(editMode = true, captureActive = true) shouldBe true
+    on.gizmoActive(editMode = false, captureActive = true) shouldBe false
+    on.gizmoActive(editMode = true, captureActive = false) shouldBe false
+    val a = CaptureAlignment(DancerShift(0.1, -0.2), DancerShift(-0.05, 0.3))
+    AlignGizmoToggle().appliedAlignment(a) shouldBe a
+    on.appliedAlignment(a) shouldBe a
+  }
+
+  test("slimmer gizmo keeps arrows outside the ring and hit-testable") {
+    DancerAlignGizmo.ArrowStartRadius should be > (DancerAlignGizmo.RingRadius + DancerAlignGizmo.RingHalfWidth)
+    DancerAlignGizmo.ArrowTipRadius - DancerAlignGizmo.ArrowHeadLength should be > DancerAlignGizmo.ArrowStartRadius
+    DancerAlignGizmo.RingHalfWidth should be < 0.02
+  }
