@@ -58,6 +58,21 @@ final case class Footprint(
     val size  = FootprintShape.of(dancer)
     math.abs(local.x) <= size.width / 2 + margin && math.abs(local.z) <= size.length / 2 + margin
 
+  /** World floor coordinates of the center of the ball of this footprint (the pivot point). */
+  def ballCenter: Vec2 = center + ShoeOutline.ballCenterLocal(dancer, foot).rotated(yaw)
+
+  /** Rotates this footprint by deltaYaw (radians, Three.js rotation.y) around the center of the ball of the foot,
+    * keeping ballCenter invariant in world coordinates.
+    */
+  def pivotedAroundBall(deltaYaw: Double): Footprint =
+    if math.abs(deltaYaw) < 1e-9 then this
+    else
+      val ballLocal = ShoeOutline.ballCenterLocal(dancer, foot)
+      val ballWorld = center + ballLocal.rotated(yaw)
+      val newYaw    = yaw + deltaYaw
+      val newCenter = ballWorld - ballLocal.rotated(newYaw)
+      copy(center = newCenter, yaw = newYaw)
+
 /** The outline sizes of a footprint (metres): the leader's foot is longer and wider with a large heel; the follower's is
   * daintier, with a small heel (the heel tip of her dance shoe).
   */
@@ -364,8 +379,10 @@ object FootprintEdits:
   val Empty: FootprintEdits = FootprintEdits()
 
 
-/** A circular-arc arrow drawn on the floor around a weighted supporting footprint to visualize its Pivot rotation
-  * (pivotDeg > 0 = counter-clockwise / left, < 0 = clockwise / right).
+/** A stationary circular-arc arrow drawn on the floor around a weighted supporting footprint's ball-of-foot pivot
+  * center to visualize its Pivot rotation (pivotDeg > 0 = counter-clockwise / left, < 0 = clockwise / right).
+  * The arc itself stays fixed in world position and orientation across the count while progress advances from 0 to 1
+  * to drive the in-arc progress indicator and the footprint's ball-of-foot rotation.
   */
 final case class PivotArc(
     dancer: Dancer,
@@ -373,11 +390,16 @@ final case class PivotArc(
     center: Vec2,
     startYaw: Double,
     pivotDeg: Double,
-    radius: Double
+    radius: Double,
+    progress: Double = 0.0
 ):
+  /** Clamped pivot progress in [0, 1] across the active count. */
+  def clampedProgress: Double = math.max(0.0, math.min(1.0, progress))
   /** Swept angle in radians, clamped to +/- 330 deg so an arrow arc never collapses into an ambiguous full circle. */
   def sweepRad: Double = math.toRadians(math.max(-330.0, math.min(330.0, pivotDeg)))
   def endYaw: Double   = startYaw + sweepRad
+  /** Current yaw along the pivot arc at the current progress in [0, 1]. */
+  def currentYaw: Double = startYaw + sweepRad * clampedProgress
   def label: String    =
     val r   = math.rint(pivotDeg)
     val num = if math.abs(pivotDeg - r) < 1e-6 then r.toLong.toString else f"$pivotDeg%.1f"
@@ -386,35 +408,89 @@ final case class PivotArc(
 object PivotArc:
   /** Minimum absolute pivot angle (degrees) that draws a floor arc arrow. */
   val MinDegrees: Double = 1.0
-  /** Radial clearance (m) beyond half the shoe length so the arc rings cleanly outside the footprint outline. */
-  val Clearance: Double = 0.045
+  /** Radial clearance (m) beyond the ball-to-heel distance so the rotating shoe stays cleanly inside the arc. */
+  val Clearance: Double = 0.035
 
-  def radiusFor(dancer: Dancer): Double = FootprintShape.of(dancer).length * 0.5 + Clearance
+  /** Radius around the ball-of-foot pivot center (ball is at v = +0.17, heel at v = -0.50 -> 0.67 * length + clearance). */
+  def radiusFor(dancer: Dancer): Double = FootprintShape.of(dancer).length * 0.67 + Clearance
 
   private def otherFoot(f: Foot): Foot = if f == Foot.Left then Foot.Right else Foot.Left
 
-  /** Builds the active floor PivotArcs for Leader and/or Follower from their current board rows and shown footprints. */
+  /** Builds the active stationary floor PivotArcs for Leader and/or Follower from their current board rows and
+    * un-rotated base footprints.
+    *
+    * Rules:
+    * - Only rows with an actual Pivot (|pivotDeg| >= MinDegrees) produce an arc; non-pivot / aerial Steps (even with
+    *   non-zero Turn) never produce an arc.
+    * - The arc is anchored strictly on the weighted supporting foot (opposite the stepping foot on Step counts, or the
+    *   stance foot on Pause counts) — never on an aerial stepping foot.
+    * - The arc center is the supporting foot's ball-of-foot center, and its anchor depends only on stationary
+    *   integer-beat footprints / soles so the arc stays fixed while progress advances from 0 to 1.
+    */
   def activeArcs(
       tables: Seq[LeaderboardTable],
       prints: Vector[Footprint],
-      fallbackSole: (Dancer, Foot) => Option[SoleMark] = (_, _) => None
+      startSole: (Dancer, Foot, Int) => Option[SoleMark] = (_, _, _) => None,
+      progress: Double = 0.0
   ): Vector[PivotArc] =
+    val clamped = math.max(0.0, math.min(1.0, progress))
     tables.toVector.flatMap { table =>
       table.rows.find(table.isActive).flatMap { row =>
         row.pivot.filter(d => math.abs(d) >= MinDegrees).flatMap { deg =>
           val dPrints = prints.filter(_.dancer == table.dancer)
-          val supportFoot: Option[Foot] = row.foot.map(otherFoot).orElse(dPrints.find(_.stance).map(_.foot))
+          val supportFoot: Option[Foot] = row.foot match
+            case Some(stepping) => Some(otherFoot(stepping))
+            case None           => dPrints.find(_.stance).map(_.foot)
           supportFoot.flatMap { sf =>
-            val anchor: Option[(Vec2, Double)] =
-              dPrints.find(p => p.foot == sf && p.stance).map(p => (p.center, p.yaw))
-                .orElse(dPrints.find(p => p.foot == sf && p.beats.contains(row.beat)).map(p => (p.center, p.yaw)))
-                .orElse(fallbackSole(table.dancer, sf).map(s => (s.center, s.yaw)))
-                .orElse(dPrints.filter(p => p.foot == sf && p.beats.exists(_ <= row.beat)).sortBy(p => -p.beats.filter(_ <= row.beat).max).headOption.map(p => (p.center, p.yaw)))
-                .orElse(dPrints.find(_.foot == sf).map(p => (p.center, p.yaw)))
-            anchor.map { (c, yaw) =>
-              PivotArc(table.dancer, sf, c, yaw, deg, radiusFor(table.dancer))
+            val supportPrint: Option[Footprint] =
+              dPrints.find(p => p.foot == sf && p.stance)
+                .orElse(dPrints.filter(p => p.foot == sf && p.beats.exists(_ <= row.beat))
+                  .sortBy(p => -p.beats.filter(_ <= row.beat).max).headOption)
+                .orElse(dPrints.find(_.foot == sf))
+            val anchor: Option[(Vec2, Double)] = supportPrint match
+              case Some(fp) =>
+                val ballWorld = fp.ballCenter
+                val startYaw =
+                  if row.beat > 0 && fp.beats.forall(_ < row.beat - 1) then
+                    startSole(table.dancer, sf, row.beat - 1).map(_.yaw).getOrElse(fp.yaw)
+                  else fp.yaw
+                Some((ballWorld, startYaw))
+              case None =>
+                val soleBeat = math.max(0, row.beat - 1)
+                startSole(table.dancer, sf, soleBeat)
+                  .orElse(startSole(table.dancer, sf, row.beat))
+                  .map { s =>
+                    val ballWorld = s.center + ShoeOutline.ballCenterLocal(table.dancer, sf).rotated(s.yaw)
+                    (ballWorld, s.yaw)
+                  }
+            anchor.map { (ballWorld, startYaw) =>
+              PivotArc(table.dancer, sf, ballWorld, startYaw, deg, radiusFor(table.dancer), clamped)
             }
           }
         }
       }
     }
+
+  /** Rotates each active pivoting supporting footprint around the center of its ball of the foot according to the
+    * matching PivotArc's current progress (0 -> 1). Non-pivoting and aerial stepping footprints are returned unchanged.
+    */
+  def applyToFootprints(prints: Vector[Footprint], arcs: Vector[PivotArc]): Vector[Footprint] =
+    if arcs.isEmpty then prints
+    else
+      val arcByFoot = arcs.map(a => (a.dancer, a.foot) -> a).toMap
+      val targetIndex: Map[(Dancer, Foot), Int] = arcs.flatMap { arc =>
+        val candidates = prints.zipWithIndex.filter { (fp, _) => fp.dancer == arc.dancer && fp.foot == arc.foot }
+        val chosen =
+          candidates.find(_._1.stance)
+            .orElse(candidates.minByOption { (fp, _) => (fp.ballCenter - arc.center).length })
+        chosen.map { (_, idx) => (arc.dancer, arc.foot) -> idx }
+      }.toMap
+      prints.zipWithIndex.map { (fp, idx) =>
+        targetIndex.get((fp.dancer, fp.foot)) match
+          case Some(i) if i == idx =>
+            val arc       = arcByFoot((fp.dancer, fp.foot))
+            val baseDelta = Footprints.angleDelta(fp.yaw, arc.startYaw)
+            val deltaYaw  = baseDelta + arc.sweepRad * arc.clampedProgress
+            fp.pivotedAroundBall(deltaYaw)
+          case _ => fp
+      }

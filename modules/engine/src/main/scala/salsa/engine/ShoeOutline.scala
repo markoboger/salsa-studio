@@ -41,6 +41,17 @@ object ShoeOutline:
   def ballRange(d: Dancer): (Double, Double) = if d == Dancer.Leader then (0.02, 0.32) else (0.03, 0.31)
   def toeRange(d: Dancer): (Double, Double)  = if d == Dancer.Leader then (0.36, 0.50) else (0.35, 0.50)
 
+  /** Center of the ball of the foot in the shoe's local frame (metres, relative to footprint center):
+    * x across (+ = dancer's left), z along (+ = toward toe). Used as the pivot center during a Pivot.
+    */
+  def ballCenterLocal(d: Dancer, f: Foot): Vec2 =
+    val (v0, v1)       = ballRange(d)
+    val v              = (v0 + v1) * 0.5
+    val (outer, inner) = edgeAt(soleKeys(d), v)
+    val u              = (outer + inner) * 0.5 * (if f == Foot.Left then 1.0 else -1.0)
+    val s              = FootprintShape.of(d)
+    Vec2(u * s.width, v * s.length)
+
   /** The follower's heel tip: a small oval (centre v, radii across u and along v, in widths / lengths). */
   val FollowerHeel: (Double, Double, Double) = (-0.425, 0.10, 0.042)
 

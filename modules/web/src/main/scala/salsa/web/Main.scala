@@ -1388,9 +1388,12 @@ final class App:
         )
     leaderboard.update(leaderTable)
     followerboard.update(followerTable)
+    val pivotProgress = if beat < 0 then 0.0 else math.max(0.0, math.min(1.0, beat - math.floor(beat)))
+    val stationarySole: (Dancer, Foot, Int) => Option[SoleMark] = (d, f, k) =>
+      capturedSoles.get((d, f, k)).orElse(motionSoles(k.toDouble).flatMap(_.get((d, f))))
     val arcs =
       if videoView || boardView || staticPosition.isDefined then Vector.empty
-      else PivotArc.activeArcs(Seq(leaderTable, followerTable), footprintView.current, (d, f) => motionSoles(beat).flatMap(_.get((d, f))))
+      else PivotArc.activeArcs(Seq(leaderTable, followerTable), footprintView.baseCurrent, stationarySole, pivotProgress)
     footprintView.setPivotArcs(arcs)
   private val videoWallBox = el[html.Input]("input", "capture-video-wall")
   /** The video's own music (the take's audio) with the wall: on = audible, off = muted. */
@@ -1545,7 +1548,8 @@ final class App:
       pivotArcs = () =>
         js.Array(footprintView.currentPivotArcs.map(a => js.Dynamic.literal(
           dancer = a.dancer.toString, foot = a.foot.toString, wx = a.center.x, wz = a.center.z,
-          startYaw = a.startYaw, pivotDeg = a.pivotDeg, radius = a.radius, label = a.label
+          startYaw = a.startYaw, endYaw = a.endYaw, currentYaw = a.currentYaw,
+          pivotDeg = a.pivotDeg, radius = a.radius, progress = a.clampedProgress, label = a.label
         ))*),
       // footsteps of the video-driven analysis flagged for review (not drawn): dancer, foot, footstep number, count, beat
       review = () =>

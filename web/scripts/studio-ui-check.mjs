@@ -433,11 +433,43 @@ async function countThenArrows(c, board, bar, count, tag) {
   check(mv2["3"] === "Basic Step", "Leaderboard: Reset restores the default Move of bar 3 (" + mv2["3"] + ")");
   const autoCb = await c.json("(() => { const lr = window.salsaStudioLeaderboard().rows; const fr = window.salsaStudioFollowerboard().rows; return { dirs: lr.filter(x => x.direction !== '\u2014').length, turns: lr.filter(x => typeof x.turn === 'number' && x.turn !== 0).length, lPivots: lr.filter(x => typeof x.pivot === 'number' && x.pivot !== 0).length, fPivots: fr.filter(x => typeof x.pivot === 'number' && x.pivot !== 0).length, lBars: [...new Set(lr.filter(x => x.foot !== '\u2014').map(x => x.bar))].length, fBars: [...new Set(fr.filter(x => x.foot !== '\u2014').map(x => x.bar))].length }; })()");
   check(autoCb.dirs > 0 && autoCb.turns > 0 && autoCb.lPivots > 0 && autoCb.fPivots > 0 && autoCb.lBars === 4 && autoCb.fBars === 4, "Crossbody Lead: immediate 4-bar automatic Direction, Turn & Pivot analysis on both boards (" + JSON.stringify(autoCb) + ")");
-  // Check 3D PivotArc on floor in Standard camera at Bar 2 Count 6 (beat 13)
+  // Check 3D PivotArc on floor in Standard camera at Bar 2 Count 6 (beat 13):
+  // stationary arc, monotonic progress indicator, ball-of-foot footprint rotation, and no arrow on non-pivot counts
   await press("Standard");
-  await c.ev("window.salsaStudioCapture.seek(13)"); await sleep(350);
-  const pArcs = await c.json("window.salsaStudioFootMarkers.pivotArcs()");
-  check(pArcs.length >= 1 && pArcs.some(a => a.dancer === "Leader" && a.pivotDeg !== 0), "Crossbody Lead Bar 2 Count 6: 3D circular-arc Pivot arrow rendered on floor (" + JSON.stringify(pArcs) + ")");
+  const pivotSnaps = [];
+  for (const frac of [0.0, 0.25, 0.5, 0.75]) {
+    await c.ev("window.salsaStudioCapture.seek(" + (13 + frac) + ")"); await sleep(250);
+    const arcs = await c.json("window.salsaStudioFootMarkers.pivotArcs()");
+    const fps  = await c.json("window.salsaFootprints ? window.salsaFootprints.items : []");
+    pivotSnaps.push({ frac, arcs, fps });
+  }
+  const pArcs = pivotSnaps[0].arcs;
+  const lArc0 = pArcs.find(a => a.dancer === "Leader" && a.pivotDeg !== 0);
+  check(pArcs.length >= 1 && !!lArc0, "Crossbody Lead Bar 2 Count 6: 3D circular-arc Pivot arrow rendered on floor (" + JSON.stringify(pArcs) + ")");
+  if (lArc0) {
+    const lArcs = pivotSnaps.map(s => s.arcs.find(a => a.dancer === "Leader" && a.foot === lArc0.foot));
+    const stationary = lArcs.every(a => a &&
+      Math.abs(a.wx - lArc0.wx) < 1e-6 &&
+      Math.abs(a.wz - lArc0.wz) < 1e-6 &&
+      Math.abs(a.startYaw - lArc0.startYaw) < 1e-6 &&
+      Math.abs(a.endYaw - lArc0.endYaw) < 1e-6 &&
+      Math.abs(a.radius - lArc0.radius) < 1e-6);
+    check(stationary, "PivotArc stays completely stationary across beat 13.0 -> 13.75 (" + JSON.stringify(lArcs.map(a => ({ wx: a?.wx, wz: a?.wz, s: a?.startYaw, p: a?.progress }))) + ")");
+    const progs = lArcs.map(a => a?.progress ?? -1);
+    const monoProg = progs.every((v, i) => i === 0 || v > progs[i - 1]) && Math.abs(progs[0]) < 0.02 && Math.abs(progs[3] - 0.75) < 0.05;
+    check(monoProg, "PivotArc progress indicator advances monotonically (" + JSON.stringify(progs) + ")");
+    // Verify supporting footprint rotates around its ball of foot (ballX/ballZ invariant, yaw tracks currentYaw)
+    const fpSnaps = pivotSnaps.map(s => s.fps.find(fp => fp.dancer === "Leader" && fp.foot === lArc0.foot &&
+      Math.hypot(fp.ballX - lArc0.wx, fp.ballZ - lArc0.wz) < 0.02));
+    const ballStable = fpSnaps.every((fp, i) => fp &&
+      Math.hypot(fp.ballX - fpSnaps[0].ballX, fp.ballZ - fpSnaps[0].ballZ) < 1e-5 &&
+      Math.abs(fp.yaw - lArcs[i].currentYaw) < 1e-4);
+    check(ballStable, "Supporting footprint rotates around ball-of-foot center in sync with PivotArc progress");
+  }
+  // Verify no PivotArc is shown on a non-pivot count (beat 0, Bar 1 Count 1)
+  await c.ev("window.salsaStudioCapture.seek(0)"); await sleep(250);
+  const beat0Arcs = await c.json("window.salsaStudioFootMarkers.pivotArcs()");
+  check(beat0Arcs.length === 0, "Non-pivot aerial Step (beat 0): no PivotArc arrow rendered (" + JSON.stringify(beat0Arcs) + ")");
   await press("Leaderboard");
   // count click then arrow keys continue from the clicked count (Leaderboard and Followerboard, multi-bar capture)
   await countThenArrows(c, "leaderboard", 2, 5, "Crossbody Lead Leaderboard");

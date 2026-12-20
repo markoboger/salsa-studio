@@ -561,10 +561,86 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
     arcs.size shouldBe 1
     arcs.head.dancer shouldBe Dancer.Leader
     arcs.head.foot shouldBe Foot.Right
-    arcs.head.center shouldBe Vec2(-0.1, 0.0)
+    (arcs.head.center - fpR.ballCenter).length should be < 1e-9
     arcs.head.pivotDeg shouldBe 45.0
     arcs.head.label shouldBe "+45°"
     arcs.head.radius shouldBe PivotArc.radiusFor(Dancer.Leader)
+  }
+
+  test("PivotArc stays stationary while progress advances monotonically and footprint rotates around ball of foot") {
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val edits = LeaderboardEdits.Empty.set("BasicStep", LeaderboardRowKey(1, 1), LeaderboardRowEdit(pivot = Some(Some(90.0))))
+    val t1 = LeaderboardTable.fromTimeline(tl, edits, activeBeat = Some(0), dancer = Dancer.Leader)
+    val fpL = Footprint(Dancer.Leader, Foot.Left, Vector(1), Vector(0), Vec2(0.1, 0.2), 0.3, FootContact.Whole, FootprintStatus.Completed, Vector.empty)
+    val fpR = Footprint(Dancer.Leader, Foot.Right, Vector(2), Vector(1), Vec2(-0.1, 0.0), 0.5, FootContact.Whole, FootprintStatus.Completed, Vector.empty, stance = true)
+    val basePrints = Vector(fpL, fpR)
+    val expectedBall = fpR.ballCenter
+
+    val progresses = Seq(0.0, 0.25, 0.5, 0.75, 1.0)
+    val snapshots = progresses.map { p =>
+      val arcs = PivotArc.activeArcs(Seq(t1), basePrints, progress = p)
+      arcs.size shouldBe 1
+      val rotated = PivotArc.applyToFootprints(basePrints, arcs)
+      (arcs.head, rotated)
+    }
+
+    // Stationary arc: world position, orientation, sweep, and radius are invariant across the count
+    val firstArc = snapshots.head._1
+    snapshots.foreach { (arc, _) =>
+      (arc.center - firstArc.center).length should be < 1e-9
+      arc.startYaw shouldBe firstArc.startYaw +- 1e-9
+      arc.endYaw shouldBe firstArc.endYaw +- 1e-9
+      arc.radius shouldBe firstArc.radius +- 1e-9
+      arc.pivotDeg shouldBe 90.0
+    }
+
+    // Progress indicator advances monotonically from startYaw to endYaw
+    val yaws = snapshots.map(_._1.currentYaw)
+    yaws.zip(yaws.tail).foreach { (a, b) => b should be > a }
+    yaws.head shouldBe firstArc.startYaw +- 1e-9
+    yaws.last shouldBe firstArc.endYaw +- 1e-9
+
+    // Supporting footprint rotates around the ball of the foot (ballCenter invariant, center orbits, yaw matches currentYaw)
+    // Aerial stepping footprint (fpL) stays completely untouched
+    snapshots.foreach { (arc, rotated) =>
+      val outL = rotated.find(_.foot == Foot.Left).get
+      val outR = rotated.find(_.foot == Foot.Right).get
+      outL shouldBe fpL
+      (outR.ballCenter - expectedBall).length should be < 1e-9
+      outR.yaw shouldBe arc.currentYaw +- 1e-9
+    }
+    // At progress = 1.0 (90 deg rotation), the footprint center itself moved while ballCenter stayed fixed
+    val endR = snapshots.last._2.find(_.foot == Foot.Right).get
+    (endR.center - fpR.center).length should be > 0.04
+    (endR.ballCenter - expectedBall).length should be < 1e-9
+
+    // Negative (clockwise) pivot also advances monotonically downward and clamps progress to [0, 1]
+    val cwArc0 = PivotArc(Dancer.Follower, Foot.Left, Vec2(0, 0), 1.0, -180.0, PivotArc.radiusFor(Dancer.Follower), progress = -0.5)
+    val cwArc1 = cwArc0.copy(progress = 0.5)
+    val cwArc2 = cwArc0.copy(progress = 1.5)
+    cwArc0.clampedProgress shouldBe 0.0
+    cwArc2.clampedProgress shouldBe 1.0
+    cwArc0.currentYaw shouldBe 1.0 +- 1e-9
+    cwArc1.currentYaw shouldBe (1.0 - math.Pi / 2) +- 1e-9
+    cwArc2.currentYaw shouldBe (1.0 - math.Pi) +- 1e-9
+  }
+
+  test("No PivotArc is drawn for non-pivot aerial Steps even when Turn != 0") {
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    // Step count 1 has Turn = +90 deg (aerial stepping foot turns) but Pivot = 0 / None -> must produce NO arc
+    val turnOnlyEdits = LeaderboardEdits.Empty
+      .set("BasicStep", LeaderboardRowKey(1, 1), LeaderboardRowEdit(turn = Some(Some(90.0)), pivot = Some(Some(0.0))))
+      .set("BasicStep", LeaderboardRowKey(1, 2), LeaderboardRowEdit(turn = Some(Some(-180.0)), pivot = Some(None)))
+    val fpL = Footprint(Dancer.Leader, Foot.Left, Vector(1), Vector(0), Vec2(0.1, 0.2), 0.3, FootContact.Whole, FootprintStatus.Completed, Vector.empty)
+    val fpR = Footprint(Dancer.Leader, Foot.Right, Vector(2), Vector(1), Vec2(-0.1, 0.0), 0.5, FootContact.Whole, FootprintStatus.Completed, Vector.empty, stance = true)
+
+    val tBeat0 = LeaderboardTable.fromTimeline(tl, turnOnlyEdits, activeBeat = Some(0), dancer = Dancer.Leader)
+    tBeat0.rows(0).turn shouldBe Some(90.0)
+    PivotArc.activeArcs(Seq(tBeat0), Vector(fpL, fpR), progress = 0.5) shouldBe empty
+
+    val tBeat1 = LeaderboardTable.fromTimeline(tl, turnOnlyEdits, activeBeat = Some(1), dancer = Dancer.Leader)
+    tBeat1.rows(1).turn shouldBe Some(-180.0)
+    PivotArc.activeArcs(Seq(tBeat1), Vector(fpL, fpR), progress = 0.5) shouldBe empty
   }
 
   test("default per-bar Move names for Spot Turn and She Goes, He Goes, She Goes") {

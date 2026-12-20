@@ -84,9 +84,16 @@ final class FootprintView(parent: Group):
   parent.add(pivotRoot)
   private val labelGroups = mutable.ArrayBuffer.empty[Group]
   private val pivotLabelGroups = mutable.ArrayBuffer.empty[Group]
+  private var basePrints: Vector[Footprint] = Vector.empty
+  private var lastEditMode: Boolean = false
+  private var lastActive: Option[Seq[FootprintKey]] = None
+  private var lastHandles: Set[FootprintKey] = Set.empty
+  private var lastGlowOn: FootprintGlow = FootprintGlow.Default
   private var shown: Vector[Footprint] = Vector.empty
   private var shownKey: Any = null
   private var shownPivotArcs: Vector[PivotArc] = Vector.empty
+  private var shownStationaryKey: Any = null
+  private val pivotProgressGroups = mutable.ArrayBuffer.empty[Group]
 
   private def side(f: Foot): Double = if f == Foot.Left then 1.0 else -1.0
 
@@ -263,91 +270,136 @@ final class FootprintView(parent: Group):
 
   /** Shows the footprints of both dancers, also of a hidden dancer (rebuilt only when they or the edit state change). */
   def show(prints: Vector[Footprint], editMode: Boolean, active: Option[Seq[FootprintKey]], handles: Set[FootprintKey] = Set.empty, glowOn: FootprintGlow = FootprintGlow.Default): Unit =
-    val visible = prints
-    val key     = (visible, editMode, active, handles, glowOn)
+    basePrints = prints
+    lastEditMode = editMode
+    lastActive = active
+    lastHandles = handles
+    lastGlowOn = glowOn
     root.visible = true
+    renderFootprints()
+
+  private def renderFootprints(): Unit =
+    val visible = if lastEditMode then basePrints else PivotArc.applyToFootprints(basePrints, shownPivotArcs)
+    val key     = (visible, lastEditMode, lastActive, lastHandles, lastGlowOn)
     if key != shownKey then
       shownKey = key
       shown = visible
       root.asInstanceOf[js.Dynamic].clear()
       labelGroups.clear()
       visible.foreach { fp =>
-        val isActive = active.exists(_.exists(fp.keys.contains))
-        root.add(mark(fp, isActive, editMode, editMode && fp.keys.exists(handles.contains), glowOn))
+        val isActive = lastActive.exists(_.exists(fp.keys.contains))
+        root.add(mark(fp, isActive, lastEditMode, lastEditMode && fp.keys.exists(lastHandles.contains), lastGlowOn))
         val l = numbers(fp); labelGroups += l; root.add(l)
       }
-      publish(visible, editMode)
+      publish(visible, lastEditMode)
 
   def hide(): Unit =
     root.visible = false
     pivotRoot.visible = false
+    basePrints = Vector.empty
+    shownPivotArcs = Vector.empty
+    shownStationaryKey = null
     if shownKey != null then
       shownKey = null
       shown = Vector.empty
       publish(Vector.empty, false)
 
-  /** Draws circular-arc arrows (partial circles with arrowheads) around weighted supporting footprints with Pivot != 0. */
+  private def stationaryKey(arcs: Vector[PivotArc]): Vector[(Dancer, Foot, Vec2, Double, Double, Double)] =
+    arcs.map(a => (a.dancer, a.foot, a.center, a.startYaw, a.pivotDeg, a.radius))
+
+  /** Draws stationary circular-arc arrows around weighted supporting footprints with Pivot != 0, updates only their
+    * in-arc progress bar/pointer when progress advances, and rotates the supporting footprint around its ball of foot.
+    */
   def setPivotArcs(arcs: Vector[PivotArc]): Unit =
     pivotRoot.visible = root.visible && arcs.nonEmpty
-    if arcs != shownPivotArcs then
-      shownPivotArcs = arcs
+    val sKey = stationaryKey(arcs)
+    if sKey != shownStationaryKey then
+      shownStationaryKey = sKey
       pivotRoot.asInstanceOf[js.Dynamic].clear()
       pivotLabelGroups.clear()
+      pivotProgressGroups.clear()
       arcs.foreach { arc =>
-        val (g, lbl) = buildPivotArc(arc)
-        pivotRoot.add(g)
+        val (stationary, prog, lbl) = buildStationaryPivotArc(arc)
+        pivotRoot.add(stationary)
+        pivotRoot.add(prog)
+        pivotProgressGroups += prog
         pivotLabelGroups += lbl
         pivotRoot.add(lbl)
       }
+    if arcs != shownPivotArcs then
+      shownPivotArcs = arcs
+      arcs.zipWithIndex.foreach { (arc, idx) =>
+        if idx < pivotProgressGroups.size then updatePivotProgress(pivotProgressGroups(idx), arc)
+      }
+      if root.visible then renderFootprints()
 
   def currentPivotArcs: Vector[PivotArc] = if pivotRoot.visible then shownPivotArcs else Vector.empty
 
-  private def buildPivotArc(arc: PivotArc): (Group, Group) =
-    val g = Group()
-    g.position.set(arc.center.x, Height + 2.5 * Lift, arc.center.z)
-    val sweep = arc.sweepRad
-    val dir   = if sweep >= 0 then 1.0 else -1.0
-    val r     = arc.radius
-    val halfW = 0.013
-    val headLen = 0.056
-    val headHalfW = 0.030
-    val headAngle = math.min(math.abs(sweep) * 0.45, headLen / r)
-    val bodySweep = sweep - dir * headAngle
-    val steps = math.max(12, math.ceil(math.abs(bodySweep) / (math.Pi / 24)).toInt)
-
-    // Ribbon arc polygon in local XZ (Shape (x, y) -> flat (x, 0, y) where x = r*sin(a), y = r*cos(a))
+  private def arcRibbon(startYaw: Double, sweep: Double, r: Double, halfW: Double): BufferGeometry =
+    val steps = math.max(12, math.ceil(math.abs(sweep) / (math.Pi / 24)).toInt)
     val outer = (0 to steps).map { i =>
-      val a = arc.startYaw + bodySweep * (i.toDouble / steps)
+      val a = startYaw + sweep * (i.toDouble / steps)
       Vec2((r + halfW) * math.sin(a), (r + halfW) * math.cos(a))
     }.toVector
     val inner = (steps to 0 by -1).map { i =>
-      val a = arc.startYaw + bodySweep * (i.toDouble / steps)
+      val a = startYaw + sweep * (i.toDouble / steps)
       Vec2((r - halfW) * math.sin(a), (r - halfW) * math.cos(a))
     }.toVector
-    val arcGeo = ShapeGeometry(polygon(outer ++ inner), 1)
+    ShapeGeometry(polygon(outer ++ inner), 1)
 
-    // Arrowhead triangle at endYaw pointing along the rotation tangent
-    val tipA  = arc.endYaw
-    val baseA = arc.startYaw + bodySweep
-    val tipPt = Vec2(r * math.sin(tipA), r * math.cos(tipA))
-    val bOut  = Vec2((r + headHalfW) * math.sin(baseA), (r + headHalfW) * math.cos(baseA))
-    val bIn   = Vec2((r - headHalfW) * math.sin(baseA), (r - headHalfW) * math.cos(baseA))
+  private def radialTick(angle: Double, rInner: Double, rOuter: Double, halfThick: Double): BufferGeometry =
+    val ux = math.sin(angle); val uz = math.cos(angle)
+    val tx = math.cos(angle); val tz = -math.sin(angle)
+    val pts = Vector(
+      Vec2(rInner * ux - halfThick * tx, rInner * uz - halfThick * tz),
+      Vec2(rOuter * ux - halfThick * tx, rOuter * uz - halfThick * tz),
+      Vec2(rOuter * ux + halfThick * tx, rOuter * uz + halfThick * tz),
+      Vec2(rInner * ux + halfThick * tx, rInner * uz + halfThick * tz)
+    )
+    ShapeGeometry(polygon(pts), 1)
+
+  private def buildStationaryPivotArc(arc: PivotArc): (Group, Group, Group) =
+    val g = Group()
+    g.position.set(arc.center.x, Height + 2.5 * Lift, arc.center.z)
+    val sweep     = arc.sweepRad
+    val dir       = if sweep >= 0 then 1.0 else -1.0
+    val r         = arc.radius
+    val halfW     = 0.014
+    val headLen   = 0.056
+    val headHalfW = 0.030
+    val headAngle = math.min(math.abs(sweep) * 0.45, headLen / r)
+    val bodySweep = sweep - dir * headAngle
+
+    // Stationary outer track bar + muted guide fill
+    val trackGeo = arcRibbon(arc.startYaw, bodySweep, r, halfW + 0.003)
+    val guideGeo = arcRibbon(arc.startYaw, bodySweep, r, halfW)
+    val startTick = radialTick(arc.startYaw, r - halfW - 0.002, r + halfW + 0.002, 0.003)
+
+    // Stationary arrowhead triangle at endYaw pointing along the rotation tangent
+    val tipA    = arc.endYaw
+    val baseA   = arc.startYaw + bodySweep
+    val tipPt   = Vec2(r * math.sin(tipA), r * math.cos(tipA))
+    val bOut    = Vec2((r + headHalfW) * math.sin(baseA), (r + headHalfW) * math.cos(baseA))
+    val bIn     = Vec2((r - headHalfW) * math.sin(baseA), (r - headHalfW) * math.cos(baseA))
     val headGeo = ShapeGeometry(polygon(Vector(tipPt, bOut, bIn)), 1)
 
-    val cNeon = FootprintColors.neon(arc.dancer, arc.foot)
-    val cFill = FootprintColors.of(arc.dancer, arc.foot)
-    val darkMat = material(0x0f172a, 0.72, overlay = true)
-    val haloMat = glow(cNeon, 0.42, additive = true)
-    val fillMat = material(cNeon, 0.98, overlay = true)
-    val rimMat  = material(cFill, 0.90, overlay = true)
-    g.add(flat(arcGeo, darkMat, 0.0, OrderLabel - 1))
-    g.add(flat(arcGeo, haloMat, Lift * 0.25, OrderLabel - 1))
-    g.add(flat(arcGeo, fillMat, Lift * 0.5, OrderLabel))
-    g.add(flat(headGeo, darkMat, Lift * 0.1, OrderLabel - 1))
-    g.add(flat(headGeo, rimMat, Lift * 0.4, OrderLabel))
-    g.add(flat(headGeo, fillMat, Lift * 0.6, OrderLabel))
+    val cFill    = FootprintColors.of(arc.dancer, arc.foot)
+    val darkMat  = material(0x0f172a, 0.68, overlay = true)
+    val guideMat = material(cFill, 0.34, overlay = true)
+    val headMat  = material(cFill, 0.60, overlay = true)
+    val tickMat  = material(0xffffff, 0.75, overlay = true)
+    g.add(flat(trackGeo, darkMat, 0.0, OrderLabel - 1))
+    g.add(flat(guideGeo, guideMat, Lift * 0.2, OrderLabel - 1))
+    g.add(flat(startTick, tickMat, Lift * 0.3, OrderLabel))
+    g.add(flat(headGeo, darkMat, Lift * 0.05, OrderLabel - 1))
+    g.add(flat(headGeo, headMat, Lift * 0.25, OrderLabel - 1))
 
-    // Degree label just outside the midpoint of the arc
+    // Dynamic progress container (shares stationary arc center; only its inner fill + pointer update)
+    val prog = Group()
+    prog.position.set(arc.center.x, Height + 2.5 * Lift, arc.center.z)
+    updatePivotProgress(prog, arc)
+
+    // Stationary degree label just outside the midpoint of the arc
     val midA = arc.startYaw + sweep * 0.5
     val lr   = r + 0.068
     val lg   = Group()
@@ -362,10 +414,57 @@ final class FootprintView(parent: Group):
     m.rotation.x = -math.Pi / 2
     m.asInstanceOf[js.Dynamic].renderOrder = OrderLabel + 1
     lg.add(m)
-    (g, lg)
+    (g, prog, lg)
 
-  /** The footprints on screen now (for picking in the edit mode). */
+  /** Updates the in-arc progress fill and bright radial progress pointer inside the stationary Pivot arc bar. */
+  private def updatePivotProgress(prog: Group, arc: PivotArc): Unit =
+    prog.asInstanceOf[js.Dynamic].clear()
+    val p         = arc.clampedProgress
+    val sweep     = arc.sweepRad
+    val dir       = if sweep >= 0 then 1.0 else -1.0
+    val r         = arc.radius
+    val halfW     = 0.014
+    val headLen   = 0.056
+    val headHalfW = 0.030
+    val headAngle = math.min(math.abs(sweep) * 0.45, headLen / r)
+    val bodySweep = sweep - dir * headAngle
+    val progSweep = sweep * p
+    val cNeon     = FootprintColors.neon(arc.dancer, arc.foot)
+    val fillMat   = material(cNeon, 0.98, overlay = true)
+    val haloMat   = glow(cNeon, 0.42, additive = true)
+
+    // Filled neon progress bar inside the stationary arc track
+    val filledBody =
+      if dir >= 0 then math.min(progSweep, bodySweep) else math.max(progSweep, bodySweep)
+    if math.abs(filledBody) > 0.008 then
+      val fillGeo = arcRibbon(arc.startYaw, filledBody, r, halfW * 0.78)
+      prog.add(flat(fillGeo, haloMat, Lift * 0.40, OrderLabel))
+      prog.add(flat(fillGeo, fillMat, Lift * 0.55, OrderLabel))
+
+    // Highlight arrowhead once progress enters the arrowhead zone
+    if math.abs(progSweep) >= math.abs(bodySweep) - 1e-4 && p > 0.01 then
+      val tipA    = arc.endYaw
+      val baseA   = arc.startYaw + bodySweep
+      val tipPt   = Vec2(r * math.sin(tipA), r * math.cos(tipA))
+      val bOut    = Vec2((r + headHalfW) * math.sin(baseA), (r + headHalfW) * math.cos(baseA))
+      val bIn     = Vec2((r - headHalfW) * math.sin(baseA), (r - headHalfW) * math.cos(baseA))
+      val headGeo = ShapeGeometry(polygon(Vector(tipPt, bOut, bIn)), 1)
+      prog.add(flat(headGeo, fillMat, Lift * 0.60, OrderLabel))
+
+    // Crisp radial progress pointer ("Fortschrittszeiger") inside/across the stationary arc bar at currentYaw
+    val curA     = arc.currentYaw
+    val rimGeo   = radialTick(curA, r - halfW * 1.25, r + halfW * 1.25, 0.0055)
+    val ptrGeo   = radialTick(curA, r - halfW * 1.10, r + halfW * 1.10, 0.0032)
+    val rimMat   = material(0x0f172a, 0.92, overlay = true)
+    val ptrMat   = material(0xffffff, 0.98, overlay = true)
+    prog.add(flat(rimGeo, rimMat, Lift * 0.70, OrderLabel + 1))
+    prog.add(flat(ptrGeo, ptrMat, Lift * 0.80, OrderLabel + 1))
+
+  /** The footprints on screen now (including any active ball-of-foot pivot rotation; for picking in the edit mode). */
   def current: Vector[Footprint] = if root.visible then shown else Vector.empty
+
+  /** The un-rotated base footprints on screen (used as the stationary anchor for PivotArcs). */
+  def baseCurrent: Vector[Footprint] = if root.visible then basePrints else Vector.empty
 
   /** Turns the labels so their text reads upright from the camera (they stay flat on the floor). */
   def faceCamera(camera: Vector3, target: Vector3): Unit =
@@ -379,6 +478,7 @@ final class FootprintView(parent: Group):
       js.Dynamic.literal(
         dancer = fp.dancer.toString, foot = fp.foot.toString, label = fp.label, counts = js.Array(fp.counts*),
         contact = Footprints.contactLabel(fp.contact), status = fp.status.label, x = fp.center.x, z = fp.center.z,
+        ballX = fp.ballCenter.x, ballZ = fp.ballCenter.z,
         yaw = fp.yaw, edited = fp.edited, strength = math.round(fp.strength * 1000) / 1000.0,
         stance = fp.stance, next = fp.next, previous = fp.previous, numbers = fp.numbers)
     }
