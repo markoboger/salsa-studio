@@ -650,3 +650,11 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
       Vector("Basic Step", "She Goes", "He Goes, She Goes", "Basic Step")
     LeaderboardBarMove.Suggestions should contain allOf ("Spot Turn", "She Goes", "He Goes, She Goes")
   }
+
+  test("default per-bar Move names for Behind-the-Back Hand Change, Spot Turn and Inside Turn") {
+    (1 to 4).map(b => LeaderboardBarMove.defaultFor("Behind-the-Back Hand Change, Spot Turn", b)) shouldBe
+      Vector("Basic Step", "Behind-the-Back Hand Change", "Spot Turn", "Basic Step")
+    (1 to 4).map(b => LeaderboardBarMove.defaultFor("Inside Turn", b)) shouldBe
+      Vector("Basic Step", "Inside Turn", "Basic Step", "Inside Turn")
+    LeaderboardBarMove.Suggestions should contain allOf ("Behind-the-Back Hand Change", "Inside Turn")
+  }

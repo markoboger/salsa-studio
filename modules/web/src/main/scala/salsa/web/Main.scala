@@ -762,10 +762,13 @@ final class App:
     Figures.all.foreach { f =>
       val o = el[html.Option]("option", text = f.name); o.value = f.name; figureSel.appendChild(o)
     }
+    figureSel.id = "studio-figure"
     figureSel.value = figure.name
-    figureSel.onchange = _ => changeSelection {
-      figure = Figures.all.find(_.name == figureSel.value).getOrElse(figure); player = compile()
-    }
+    figureSel.onchange = _ =>
+      changeSelection {
+        figure = Figures.all.find(_.name == figureSel.value).getOrElse(figure); player = compile()
+      }
+      figureSel.blur()
     val none = el[html.Option]("option", text = "\u2014 Play figure \u2014"); none.value = ""; positionSel.appendChild(none)
     Position.values.foreach { p =>
       val o = el[html.Option]("option", text = p.toString); o.value = p.toString; positionSel.appendChild(o)
@@ -1827,19 +1830,20 @@ final class App:
     videoAudioBox.title = "The music of the source video, in time with the wall (unchecked: muted)"
     videoAudioBox.onchange = _ => setCapture(capture.withVideoAudio(videoAudioBox.checked))
     figureMenu.id = "capture-figure"
-    figureMenu.title = "Show a DSL figure (from a capture model: on SMPL-X Neutral (Clothed))"
-    Figures.all.foreach { f => val o = el[html.Option]("option", text = f.name); o.value = f.name; figureMenu.appendChild(o) }
-    // capture-only figures (no DSL figure yet): played as capture takes on the (clothed) SMPL-X dancers
-    CaptureTake.values.filter(_.isCaptureOnly).foreach { t =>
+    figureMenu.title = "Show a video-linked figure"
+    // strictly video-linked figures (non-video DSL figures stay in the upper Salsa Studio menu)
+    CaptureTake.values.foreach { t =>
       val opt = el[html.Option]("option", text = t.label); opt.value = t.label
       figureMenu.appendChild(opt)
     }
-    figureMenu.onchange = _ => pickFigure(figureMenu.value)
+    figureMenu.onchange = _ =>
+      pickFigure(figureMenu.value)
+      figureMenu.blur()
     phaseIn.id = "capture-phase"; phaseIn.setAttribute("type", "number"); phaseIn.min = "0"; phaseIn.max = "7.5"; phaseIn.step = "0.5"
     entryBpmBtn.id = "capture-bpm-entry"; entryBpmBtn.setAttribute("type", "button"); entryBpmBtn.title = s"Practice tempo: ${CaptureSettings.EntryBpm.toInt} BPM"
     videoBpmBtn.id = "capture-bpm-video"; videoBpmBtn.setAttribute("type", "button"); videoBpmBtn.title = f"The dancers' tempo in the video (native 1x): ${gvhmrBinding.sourceBpm}%.1f BPM"
     captureInfo.id = "capture-info"
-    modelSel.onchange = _ => BodyModel.parse(modelSel.value).foreach(m => setCapture(capture.withModel(m)))
+    modelSel.onchange = _ => { BodyModel.parse(modelSel.value).foreach(m => setCapture(capture.withModel(m))); modelSel.blur() }
     rangeSel.onchange = _ =>
       val bars = activeClipBars
       val total = CaptureSettings.totalCounts(bars)
@@ -2079,10 +2083,14 @@ final class App:
   private def activeFigureName: String =
     if capture.active && capture.take.isCaptureOnly then capture.take.label else figureSel.value
 
-  /** The Figure menu shows the active figure. */
+  /** The Figure menu shows the active video-linked figure, or blank when a non-video DSL figure is active. */
   private def syncFigureMenu(): Unit =
-    val a = activeFigureName
-    if figureMenu.value != a && dom.document.activeElement != figureMenu then figureMenu.value = a
+    if dom.document.activeElement != figureMenu then
+      val a = activeFigureName
+      if CaptureTake.parse(a).isDefined then
+        if figureMenu.value != a then figureMenu.value = a
+      else
+        figureMenu.selectedIndex = -1
 
   /** The video-driven Basic Step (VideoBasicStep, the GVHMR cycle with DSL-editable foot placements), both dancers at
     * the captured couple's own placements (their real 0.48 m spacing; the closed position's 0.32 m spacing made the

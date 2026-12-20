@@ -187,3 +187,15 @@ class VideoWallSpec extends AnyFunSuite with Matchers:
     sg.frameAt(99.0) shouldBe 316
     for f <- Seq(0, 100, 316) do sg.videoFrameAt(sg.videoTimeOf(f / sg.clipFps)) shouldBe f
   }
+
+  test("Behind-the-Back Hand Change, Spot Turn (362 frames) and Inside Turn (373 frames) video timings") {
+    val btb = VideoWallTiming.of(CaptureTake.BehindTheBackSpotTurn)
+    btb.frames shouldBe 362
+    btb.frameAt(99.0) shouldBe 361
+    for f <- Seq(0, 100, 361) do btb.videoFrameAt(btb.videoTimeOf(f / btb.clipFps)) shouldBe f
+
+    val it = VideoWallTiming.of(CaptureTake.InsideTurn)
+    it.frames shouldBe 373
+    it.frameAt(99.0) shouldBe 372
+    for f <- Seq(0, 100, 372) do it.videoFrameAt(it.videoTimeOf(f / it.clipFps)) shouldBe f
+  }

@@ -5,7 +5,8 @@ package salsa.engine
   * editable Leaderboard), never with Ctrl / Alt / Meta (system shortcuts) and never on an auto-repeated key.
   */
 object KeyboardShortcuts:
-  val FormTags: Set[String] = Set("INPUT", "TEXTAREA", "SELECT")
+  /** Text-entry tags where Space types a space instead of toggling playback (SELECT and BUTTON toggle Play/Stop). */
+  val FormTags: Set[String] = Set("INPUT", "TEXTAREA")
 
   def isSpace(key: String, code: String): Boolean = key == " " || key == "Spacebar" || code == "Space"
 

@@ -1,0 +1,86 @@
+{
+  "name": "GVHMR salsa inside turn on SMPL-X Neutral",
+  "asset": "salsa_inside_turn_gvhmr_smplx.glb",
+  "model": "/Volumes/ORICO/rgb-mocap-prototype/models/body_models/smplx/SMPLX_NEUTRAL.npz",
+  "vertices": 10475,
+  "triangles": 20908,
+  "joints": 55,
+  "frames": 373,
+  "fps": 29.97002997002997,
+  "durationSeconds": 12.4124,
+  "countOneSeconds": null,
+  "secondsPerCount": null,
+  "coordinateSystem": "glTF: Y up, metres, video camera looks along -Z, floor at y = 0, couple centred at x = z = 0 (as salsa_basic_gvhmr_capture.glb)",
+  "floorShiftMetres": 0.0382,
+  "dancers": [
+    {
+      "role": "Leader",
+      "person": "person_0001",
+      "animation": "LeaderCapture",
+      "joints": 55,
+      "betas": [
+        0.8295,
+        -0.9815,
+        -0.6112,
+        -0.1581,
+        -0.4195,
+        0.5277,
+        0.3072,
+        -0.3642,
+        -0.6356,
+        -0.0078
+      ],
+      "smplhBetaFitMaxErrorMetres": null,
+      "maxFkJointErrorMetres": 0.0,
+      "maxSkinWeightDroppedByTop4": 0.0473,
+      "soleHeightMetres": {
+        "min": 0.013,
+        "median": 0.014,
+        "max": 0.02
+      },
+      "pelvisStart": [
+        -0.0866,
+        1.0296,
+        -0.103
+      ]
+    },
+    {
+      "role": "Follower",
+      "person": "person_0002",
+      "animation": "FollowerCapture",
+      "joints": 55,
+      "betas": [
+        -0.603,
+        -1.1864,
+        -0.5239,
+        0.2774,
+        -0.272,
+        0.4139,
+        0.3805,
+        0.5527,
+        -0.3464,
+        0.443
+      ],
+      "smplhBetaFitMaxErrorMetres": null,
+      "maxFkJointErrorMetres": 0.0,
+      "maxSkinWeightDroppedByTop4": 0.0473,
+      "soleHeightMetres": {
+        "min": 0.013,
+        "median": 0.014,
+        "max": 0.016
+      },
+      "pelvisStart": [
+        0.5975,
+        0.9578,
+        0.0571
+      ]
+    }
+  ],
+  "partnerDistanceMetres": {
+    "start": 0.703,
+    "median": 0.628,
+    "min": 0.199,
+    "max": 0.828
+  },
+  "notes": "Linear blend skinning without pose correctives; top-4 weights; fingers in the SMPL-X mean hand pose (no finger tracking)."
+}

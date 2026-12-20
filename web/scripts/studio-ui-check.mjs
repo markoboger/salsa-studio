@@ -476,9 +476,49 @@ async function countThenArrows(c, board, bar, count, tag) {
   await countThenArrows(c, "followerboard", 3, 2, "Crossbody Lead Followerboard");
 
   // Spot Turn (3 bars) and She Goes, He Goes, She Goes (3 bars) captures + automatic board analysis
-  for (const spec of [
+  {
+    const lowerOpts = await c.json("[...document.querySelectorAll('#capture-figure option')].map(o => o.value)");
+    const upperOpts = await c.json("[...document.querySelectorAll('#studio-figure option')].map(o => o.value)");
+    const expectedVideo = [
+      "BasicStep",
+      "Crossbody Lead",
+      "Spot Turn",
+      "She Goes, He Goes, She Goes",
+      "Behind-the-Back Hand Change, Spot Turn",
+      "Inside Turn",
+    ];
+    check(
+      JSON.stringify(lowerOpts) === JSON.stringify(expectedVideo) &&
+        !lowerOpts.includes("Koordination") && !lowerOpts.includes("Cucaracha") && !lowerOpts.includes("Guapea"),
+      "Lower Figure dropdown (#capture-figure) lists ONLY the 6 video-linked figures (" + lowerOpts.join(", ") + ")"
+    );
+    check(
+      upperOpts.includes("Koordination") && upperOpts.includes("Cucaracha") && upperOpts.includes("Guapea"),
+      "Upper Salsa Studio menu (#studio-figure) retains non-video figures (" + upperOpts.length + " figures)"
+    );
+
+    // Selecting a figure in #capture-figure blurs the select and Space exclusively toggles Play/Stop
+    await c.ev("document.querySelector('#capture-figure').focus()");
+    await c.set("#capture-figure", "Inside Turn");
+    await sleep(300);
+    const activeAfterChange = await c.ev("document.activeElement ? document.activeElement.id : ''");
+    check(activeAfterChange !== "capture-figure", "Figure dropdown blurs after change (activeElement=" + activeAfterChange + ")");
+    const playing0 = (await c.studio()).playing;
+    // Even if #capture-figure is focused again, Space must toggle Play/Stop instead of opening the dropdown
+    const prevented = await c.ev("(() => { const el = document.querySelector('#capture-figure'); el.focus(); const e = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }); el.dispatchEvent(e); return e.defaultPrevented; })()");
+    await sleep(300);
+    const playing1 = (await c.studio()).playing;
+    await c.ev("(() => { const el = document.querySelector('#capture-figure'); el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true })); })()");
+    await sleep(300);
+    const playing2 = (await c.studio()).playing;
+    check(prevented === true && playing1 !== playing0 && playing2 === playing0,
+      "Space toggles Play/Stop with preventDefault even when #capture-figure has focus (" + playing0 + " -> " + playing1 + " -> " + playing2 + ")");
+  }
+    for (const spec of [
     { name: "Spot Turn", id: "spot-turn", bars: 3, moves: "Basic Step|Spot Turn|Basic Step", video: "salsa_spot_turn_gvhmr_video.mp4" },
     { name: "She Goes, He Goes, She Goes", id: "she-goes", bars: 3, moves: "Basic Step|She Goes|He Goes, She Goes", video: "salsa_she_goes_gvhmr_video.mp4" },
+    { name: "Behind-the-Back Hand Change, Spot Turn", id: "behind-the-back-spot-turn", bars: 4, moves: "Basic Step|Behind-the-Back Hand Change|Spot Turn|Basic Step", video: "salsa_behind_the_back_gvhmr_video.mp4" },
+    { name: "Inside Turn", id: "inside-turn", bars: 4, moves: "Basic Step|Inside Turn|Basic Step|Inside Turn", video: "salsa_inside_turn_gvhmr_video.mp4" },
   ]) {
     await c.set("#capture-figure", spec.name);
     for (let i = 0; i < 100; i++) {

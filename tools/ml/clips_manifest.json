@@ -33,6 +33,22 @@
       "first_count_at": 1.053,
       "seconds_per_count": 0.2996,
       "bars": 3
+    },
+    {
+      "video_id": "hKbFzo9D75s",
+      "figure_name": "Behind-the-Back Hand Change, Spot Turn",
+      "glb_path": "web/public/mocap/salsa_behind_the_back_gvhmr_smplx.glb",
+      "first_count_at": 1.23,
+      "seconds_per_count": 0.2981,
+      "bars": 4
+    },
+    {
+      "video_id": "WOCDyNzcKp0",
+      "figure_name": "Inside Turn",
+      "glb_path": "web/public/mocap/salsa_inside_turn_gvhmr_smplx.glb",
+      "first_count_at": 0.981,
+      "seconds_per_count": 0.315,
+      "bars": 4
     }
   ]
 }

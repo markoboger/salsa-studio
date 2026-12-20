@@ -1,63 +1,63 @@
 {
   "version": 2,
-  "trainedAt": "2026-12-20T18:04:09.746939+00:00",
+  "trainedAt": "2026-12-20T19:35:22.911364+00:00",
   "model": "BarSequenceClassifier (1D-CNN + 2-layer Transformer over 8-count bar windows)",
   "splitStrategy": "strict_video_level_kfold",
   "augmentation": [
     "mirror_left_right_role",
     "time_stretch_jitter"
   ],
-  "clipsCount": 4,
-  "barsCount": 28,
+  "clipsCount": 6,
+  "barsCount": 44,
   "activeLearningCorrections": 0,
   "metrics": {
     "heuristic_baseline": {
-      "step_vs_neutral_accuracy": 0.6295,
-      "step_vs_neutral_f1": 0.7726,
-      "step_recall": 0.8393,
+      "step_vs_neutral_accuracy": 0.6562,
+      "step_vs_neutral_f1": 0.7925,
+      "step_recall": 0.875,
       "neutral_recall": 0.0,
-      "category_accuracy": 0.5938,
-      "foot_accuracy": 0.5938,
-      "direction_accuracy": 0.7232,
-      "pivot_accuracy": 0.9464,
-      "pivot_nonzero_recall": 0.6897,
-      "total_counts": 224
+      "category_accuracy": 0.608,
+      "foot_accuracy": 0.6108,
+      "direction_accuracy": 0.7102,
+      "pivot_accuracy": 0.9545,
+      "pivot_nonzero_recall": 0.7736,
+      "total_counts": 352
     },
     "frame_level_mlp": {
-      "step_vs_neutral_accuracy": 0.9554,
-      "step_vs_neutral_f1": 0.9704,
-      "step_recall": 0.9762,
-      "neutral_recall": 0.8929,
-      "category_accuracy": 0.8259,
-      "foot_accuracy": 0.8438,
-      "direction_accuracy": 0.9018,
-      "pivot_accuracy": 0.9107,
-      "pivot_nonzero_recall": 0.4138,
-      "total_counts": 224
+      "step_vs_neutral_accuracy": 0.9688,
+      "step_vs_neutral_f1": 0.9793,
+      "step_recall": 0.9848,
+      "neutral_recall": 0.9205,
+      "category_accuracy": 0.8807,
+      "foot_accuracy": 0.929,
+      "direction_accuracy": 0.9006,
+      "pivot_accuracy": 0.9034,
+      "pivot_nonzero_recall": 0.6415,
+      "total_counts": 352
     },
     "per_count_mlp": {
-      "step_vs_neutral_accuracy": 0.9286,
-      "step_vs_neutral_f1": 0.9527,
-      "step_recall": 0.9583,
-      "neutral_recall": 0.8393,
-      "category_accuracy": 0.8438,
-      "foot_accuracy": 0.875,
-      "direction_accuracy": 0.8884,
-      "pivot_accuracy": 0.9062,
-      "pivot_nonzero_recall": 0.4138,
-      "total_counts": 224
+      "step_vs_neutral_accuracy": 0.9545,
+      "step_vs_neutral_f1": 0.97,
+      "step_recall": 0.9811,
+      "neutral_recall": 0.875,
+      "category_accuracy": 0.892,
+      "foot_accuracy": 0.8892,
+      "direction_accuracy": 0.9148,
+      "pivot_accuracy": 0.9176,
+      "pivot_nonzero_recall": 0.6792,
+      "total_counts": 352
     },
     "sequence_model": {
-      "step_vs_neutral_accuracy": 0.9911,
-      "step_vs_neutral_f1": 0.994,
-      "step_recall": 0.9881,
-      "neutral_recall": 1.0,
-      "category_accuracy": 0.9688,
-      "foot_accuracy": 0.9732,
-      "direction_accuracy": 0.9688,
-      "pivot_accuracy": 0.9196,
-      "pivot_nonzero_recall": 0.5862,
-      "total_counts": 224
+      "step_vs_neutral_accuracy": 0.9943,
+      "step_vs_neutral_f1": 0.9962,
+      "step_recall": 0.9962,
+      "neutral_recall": 0.9886,
+      "category_accuracy": 0.9716,
+      "foot_accuracy": 0.9773,
+      "direction_accuracy": 0.9659,
+      "pivot_accuracy": 0.9318,
+      "pivot_nonzero_recall": 0.7925,
+      "total_counts": 352
     }
   },
   "predictions": [
@@ -70,7 +70,7 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9997
+      "confidence": 0.9998
     },
     {
       "figure": "BasicStep",
@@ -113,319 +113,319 @@
       "category": "Step",
       "foot": "Right",
       "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 1,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 1,
-      "count": 7,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 1,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 2,
-      "count": 1,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 2,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 2,
-      "count": 3,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 2,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 2,
-      "count": 5,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 2,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 2,
-      "count": 7,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 2,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 3,
-      "count": 1,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 3,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 3,
-      "count": 3,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 3,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 3,
-      "count": 5,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 3,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 3,
-      "count": 7,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 3,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 4,
-      "count": 1,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 4,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 4,
-      "count": 3,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 4,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 4,
-      "count": 5,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 4,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 4,
-      "count": 7,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Leader",
-      "bar": 4,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "BasicStep",
-      "role": "Follower",
-      "bar": 1,
-      "count": 1,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "None",
       "pivot": 0.0,
       "confidence": 0.9998
     },
     {
       "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 1,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 1,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 1,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 2,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 2,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 2,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 2,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 2,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 2,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 3,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 3,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 3,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 3,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 3,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 3,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 3,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 3,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 4,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 4,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 4,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 4,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 4,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 4,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 4,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 4,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "BasicStep",
+      "role": "Follower",
+      "bar": 1,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9944
+    },
+    {
+      "figure": "BasicStep",
       "role": "Follower",
       "bar": 1,
       "count": 2,
@@ -455,7 +455,7 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999
     },
     {
       "figure": "BasicStep",
@@ -477,7 +477,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "BasicStep",
@@ -554,7 +554,7 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "BasicStep",
@@ -565,7 +565,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "BasicStep",
@@ -598,7 +598,7 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999
     },
     {
       "figure": "BasicStep",
@@ -653,7 +653,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "BasicStep",
@@ -719,7 +719,7 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999
     },
     {
       "figure": "BasicStep",
@@ -774,7 +774,7 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9997
+      "confidence": 0.9998
     },
     {
       "figure": "Crossbody Lead",
@@ -785,7 +785,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -807,7 +807,7 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -884,7 +884,7 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -906,7 +906,7 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999
     },
     {
       "figure": "Crossbody Lead",
@@ -917,7 +917,7 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 0.9985
+      "confidence": 0.9991
     },
     {
       "figure": "Crossbody Lead",
@@ -961,7 +961,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -1049,7 +1049,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -1093,7 +1093,7 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9994
     },
     {
       "figure": "Crossbody Lead",
@@ -1126,7 +1126,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9997
+      "confidence": 0.9993
     },
     {
       "figure": "Crossbody Lead",
@@ -1137,7 +1137,7 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -1214,7 +1214,7 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -1225,7 +1225,7 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -1247,7 +1247,7 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -1269,33 +1269,33 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Crossbody Lead",
+      "role": "Follower",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Right",
+      "pivot": 90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Crossbody Lead",
+      "role": "Follower",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 90.0,
       "confidence": 0.9998
     },
     {
       "figure": "Crossbody Lead",
       "role": "Follower",
-      "bar": 2,
-      "count": 7,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Right",
-      "pivot": 90.0,
-      "confidence": 0.9994
-    },
-    {
-      "figure": "Crossbody Lead",
-      "role": "Follower",
-      "bar": 2,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 90.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "Crossbody Lead",
-      "role": "Follower",
       "bar": 3,
       "count": 1,
       "category": "Step",
@@ -1313,7 +1313,7 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -1335,7 +1335,7 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Crossbody Lead",
@@ -1390,7 +1390,7 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999
     },
     {
       "figure": "Crossbody Lead",
@@ -1411,76 +1411,76 @@
       "category": "Step",
       "foot": "Right",
       "direction": "Right",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Crossbody Lead",
+      "role": "Follower",
+      "bar": 4,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Crossbody Lead",
+      "role": "Follower",
+      "bar": 4,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 90.0,
+      "confidence": 0.9986
+    },
+    {
+      "figure": "Crossbody Lead",
+      "role": "Follower",
+      "bar": 4,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Crossbody Lead",
+      "role": "Follower",
+      "bar": 4,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Right",
+      "pivot": 90.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Crossbody Lead",
+      "role": "Follower",
+      "bar": 4,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 90.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "None",
       "pivot": 0.0,
       "confidence": 0.9996
     },
     {
-      "figure": "Crossbody Lead",
-      "role": "Follower",
-      "bar": 4,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Crossbody Lead",
-      "role": "Follower",
-      "bar": 4,
-      "count": 5,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 90.0,
-      "confidence": 0.9994
-    },
-    {
-      "figure": "Crossbody Lead",
-      "role": "Follower",
-      "bar": 4,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 90.0,
-      "confidence": 0.9997
-    },
-    {
-      "figure": "Crossbody Lead",
-      "role": "Follower",
-      "bar": 4,
-      "count": 7,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Right",
-      "pivot": 90.0,
-      "confidence": 0.9996
-    },
-    {
-      "figure": "Crossbody Lead",
-      "role": "Follower",
-      "bar": 4,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 90.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Leader",
-      "bar": 1,
-      "count": 1,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 0.9995
-    },
-    {
       "figure": "Spot Turn",
       "role": "Leader",
       "bar": 1,
@@ -1489,7 +1489,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Spot Turn",
@@ -1555,7 +1555,7 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999
     },
     {
       "figure": "Spot Turn",
@@ -1577,7 +1577,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Spot Turn",
@@ -1665,7 +1665,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Spot Turn",
@@ -1797,7 +1797,7 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "Spot Turn",
@@ -1874,7 +1874,7 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -180.0,
-      "confidence": 0.9988
+      "confidence": 1.0
     },
     {
       "figure": "Spot Turn",
@@ -1896,284 +1896,284 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 1,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9996
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 1,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 1,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 1,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 1,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 1,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 1,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 1,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 2,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 2,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 2,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 2,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 2,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 2,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Leader",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
       "confidence": 0.9997
     },
     {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 2,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 1,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 3,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 5,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 7,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 1,
-      "count": 1,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 0.9997
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 1,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 1,
-      "count": 3,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 1,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 1,
-      "count": 5,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 1,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 1,
-      "count": 7,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 1,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 2,
-      "count": 1,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 2,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 2,
-      "count": 3,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 2,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 2,
-      "count": 5,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 2,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 2,
-      "count": 7,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Leader",
-      "bar": 2,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9994
-    },
-    {
       "figure": "She Goes, He Goes, She Goes",
       "role": "Leader",
       "bar": 3,
@@ -2182,7 +2182,7 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 0.9998
+      "confidence": 1.0
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2215,7 +2215,7 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2248,7 +2248,7 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2259,7 +2259,7 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2268,12 +2268,628 @@
       "count": 1,
       "category": "Step",
       "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 1,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 1,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 1,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 1,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 1,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 1,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 1,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 2,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 2,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 2,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 2,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 2,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 2,
+      "count": 6,
+      "category": "Turn",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9983
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 3,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 3,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 3,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 3,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 3,
+      "count": 5,
+      "category": "Turn",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9967
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 3,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9983
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 3,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "She Goes, He Goes, She Goes",
+      "role": "Follower",
+      "bar": 3,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
       "confidence": 0.9997
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9996
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Left",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Left",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9987
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 1,
       "count": 2,
@@ -2284,7 +2900,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 1,
       "count": 3,
@@ -2295,7 +2911,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 1,
       "count": 4,
@@ -2306,7 +2922,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 1,
       "count": 5,
@@ -2317,7 +2933,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 1,
       "count": 6,
@@ -2325,10 +2941,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9998
+      "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 1,
       "count": 7,
@@ -2336,10 +2952,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 1,
       "count": 8,
@@ -2350,7 +2966,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 2,
       "count": 1,
@@ -2361,7 +2977,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 2,
       "count": 2,
@@ -2372,7 +2988,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 2,
       "count": 3,
@@ -2383,8 +2999,360 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
+      "bar": 2,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 6,
+      "category": "Turn",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9997
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 6,
+      "category": "Turn",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9992
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
       "bar": 2,
       "count": 4,
       "category": "Pause",
@@ -2394,51 +3362,403 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
-      "role": "Follower",
+      "figure": "Inside Turn",
+      "role": "Leader",
       "bar": 2,
       "count": 5,
       "category": "Step",
+      "foot": "Right",
+      "direction": "Left",
+      "pivot": -90.0,
+      "confidence": 0.9998
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9989
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 1,
+      "category": "Step",
       "foot": "Left",
       "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
       "pivot": -90.0,
+      "confidence": 0.9989
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
       "confidence": 0.9995
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 1,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 2,
       "count": 6,
-      "category": "Turn",
+      "category": "Rock",
       "foot": "Right",
       "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9988
+      "pivot": 90.0,
+      "confidence": 0.9999
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 2,
       "count": 7,
       "category": "Step",
       "foot": "Left",
-      "direction": "Forward",
-      "pivot": -90.0,
-      "confidence": 0.9998
+      "direction": "Right",
+      "pivot": 0.0,
+      "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 2,
       "count": 8,
       "category": "Pause",
       "foot": "None",
       "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9999
+      "pivot": 0.0,
+      "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 3,
       "count": 1,
@@ -2449,7 +3769,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 3,
       "count": 2,
@@ -2460,7 +3780,7 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 3,
       "count": 3,
@@ -2471,59 +3791,147 @@
       "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 3,
       "count": 4,
       "category": "Pause",
       "foot": "None",
       "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9998
+      "pivot": 0.0,
+      "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 3,
       "count": 5,
-      "category": "Turn",
+      "category": "Step",
       "foot": "Left",
-      "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9986
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 3,
       "count": 6,
       "category": "Rock",
       "foot": "Right",
       "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.999
+      "pivot": 0.0,
+      "confidence": 1.0
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 3,
       "count": 7,
       "category": "Step",
       "foot": "Left",
-      "direction": "Forward",
-      "pivot": -90.0,
-      "confidence": 0.9998
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
     },
     {
-      "figure": "She Goes, He Goes, She Goes",
+      "figure": "Inside Turn",
       "role": "Follower",
       "bar": 3,
       "count": 8,
       "category": "Pause",
       "foot": "None",
       "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
       "pivot": -90.0,
       "confidence": 0.9999
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Right",
+      "pivot": 90.0,
+      "confidence": 1.0
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0
     }
   ]
 }

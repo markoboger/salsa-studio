@@ -200,27 +200,29 @@ if (clothedOnDisk) {
   check(s.smplxDsl.state === "missing" && s.frames > 0, "Clothed GLB missing: status 'missing' (" + s.smplxDsl.error.slice(0, 80) + "), viewer keeps running");
 }
 
-// the Figure menu in the capture bar: lists the DSL figures, mirrors the top bar, switches a capture model to Clothed
+// the Figure menu in the capture bar: lists ONLY video-linked figures; non-video DSL figures stay in the upper Salsa Studio menu
 {
   const pickMenu = (name) => setControl("#capture-figure", name);
   let s = await studio();
   const opts = s.figureMenu.options;
-  check(["BasicStep", "Koordination", "Cucaracha", "Guapea", "Crossbody Lead"].every((f) => opts.includes(f)) && !s.figureMenu.disabled,
-    "Figure menu lists " + opts.join(", "));
+  const expectedVideo = ["BasicStep", "Crossbody Lead", "Spot Turn", "She Goes, He Goes, She Goes", "Behind-the-Back Hand Change, Spot Turn", "Inside Turn"];
+  check(JSON.stringify(opts) === JSON.stringify(expectedVideo) &&
+    ["Koordination", "Cucaracha", "Guapea"].every((f) => !opts.includes(f)) && !s.figureMenu.disabled,
+    "Figure menu lists ONLY video-linked figures: " + opts.join(", "));
   const startModel = clothedOnDisk ? "smplx-clothed" : "smplx-dsl";
   await setControl("#capture-model", startModel); await sleep(500);
-  await pickMenu("Guapea"); await sleep(400);
+  await setControl(figureSel, "Guapea"); await sleep(400);
   s = await studio();
   const top = await ev("document.querySelector(\"" + figureSel + "\").value");
-  check(s.capture.model === startModel && s.figure === "Guapea" && s.activeFigure === "Guapea" && s.figureMenu.value === "Guapea" && top === "Guapea",
-    "Figure menu -> Guapea on " + startModel + " (body kept, top bar shows " + top + ")");
+  check(s.capture.model === startModel && s.figure === "Guapea" && s.activeFigure === "Guapea" && s.figureMenu.value === "" && top === "Guapea",
+    "Upper menu -> Guapea on " + startModel + " (body kept, top bar shows " + top + ", video Figure menu blank)");
   await setControl(figureSel, "Cucaracha"); await sleep(400);
   s = await studio();
-  check(s.figureMenu.value === "Cucaracha" && s.activeFigure === "Cucaracha", "top bar -> Cucaracha: Figure menu follows (" + s.figureMenu.value + ")");
+  check(s.figureMenu.value === "" && s.activeFigure === "Cucaracha", "Upper menu -> Cucaracha: activeFigure=" + s.activeFigure + ", video Figure menu blank");
   await setControl("#capture-model", "smplx-dsl"); await sleep(400);
-  await pickMenu("Koordination"); await sleep(400);
+  await setControl(figureSel, "Koordination"); await sleep(400);
   s = await studio();
-  check(s.capture.model === "smplx-dsl" && s.figure === "Koordination", "Figure menu on SMPL-X Neutral (DSL): body kept, Koordination shown");
+  check(s.capture.model === "smplx-dsl" && s.figure === "Koordination", "Upper menu on SMPL-X Neutral (DSL): body kept, Koordination shown");
   await setControl("#capture-model", "mannequin"); await sleep(400);
   await pickMenu("BasicStep"); await sleep(400);
   s = await studio();
@@ -228,18 +230,17 @@ if (clothedOnDisk) {
   await setControl("#capture-model", "gvhmr");
   for (let i = 0; i < 100; i++) { await sleep(200); s = await studio(); if (s.capture.state === "ready") break; }
   check(s.capture.active, "GVHMR capture active");
-  await pickMenu("Guapea");
+  await pickMenu("BasicStep");
   for (let i = 0; i < 100; i++) { await sleep(200); s = await studio(); if (s.smplxDsl.state === "ready" || s.smplxDsl.state === "missing") break; }
   await sleep(300); s = await studio();
-  check(s.capture.model === "smplx-clothed" && !s.capture.active && s.figure === "Guapea" && s.figureMenu.value === "Guapea" &&
+  check(s.capture.model === "smplx-clothed" && !s.capture.active && s.figure === "BasicStep" && s.figureMenu.value === "BasicStep" &&
     (!clothedOnDisk || (s.smplxDsl.visible && s.smplxDsl.state === "ready")),
-    "Figure menu from GVHMR capture -> body switches to SMPL-X Neutral (Clothed) showing Guapea (" + s.capture.model + ", " + s.smplxDsl.state + ")");
+    "Figure menu BasicStep from GVHMR capture -> body switches to SMPL-X Neutral (Clothed) showing BasicStep (" + s.capture.model + ", " + s.smplxDsl.state + ")");
   await ev("window.salsaStudioSmplx.seek(4.5)"); await sleep(300);
   const p1 = await json("window.salsaStudioSmplx.pose()");
   await ev("window.salsaStudioSmplx.seek(1.5)"); await sleep(300);
   const p2 = await json("window.salsaStudioSmplx.pose()");
-  check(!clothedOnDisk || (finite(p1) && !same(p1, p2)), "Guapea animates on the clothed dancers after the switch");
-  await pickMenu("BasicStep"); await sleep(400);
+  check(!clothedOnDisk || (finite(p1) && !same(p1, p2)), "BasicStep animates on the clothed dancers after the switch");
   await ev("window.salsaStudioSmplx.seek(0.5)"); await sleep(300);
   if (clothedOnDisk) await screenshot("studio-smplx-clothed.png");
 }
@@ -372,7 +373,7 @@ if (clothedOnDisk) {
     await screenshot(model === "smplx-clothed" ? "studio-foot-markers-video-basic-clothed.png" : "studio-foot-markers-video-basic-dsl.png");
     // the markers differ from the DSL grid: compare with the mannequin's own BasicStep footprints
     const vd = await prints();
-    await pickMenu("Koordination"); await sleep(500);
+    await setControl(figureSel, "Koordination"); await sleep(500);
     check((await source()) === "dsl" && (await prints()).length > 0, model + " Koordination: normal DSL foot markers (" + (await prints()).length + ")");
     await pickMenu("BasicStep"); await sleep(500);
     check(vd.length > 0, model + " BasicStep: foot markers visible (" + vd.length + ")");
@@ -412,7 +413,7 @@ if (clothedOnDisk) {
   }
   // switching back: DSL figures show their normal markers again
   for (const fig of ["BasicStep", "Koordination", "Cucaracha", "Guapea"]) {
-    await pickMenu(fig); await sleep(700);
+    if (fig === "BasicStep") await pickMenu(fig); else await setControl(figureSel, fig); await sleep(700);
     const s = await studio(); const ps = await prints();
     const want = fig === "BasicStep" ? "video-basic-step" : "dsl";
     check(!s.capture.active && s.activeFigure === fig && (await source()) === want && ps.length > 0 && ps.every((p) => Number.isFinite(p.wx)),

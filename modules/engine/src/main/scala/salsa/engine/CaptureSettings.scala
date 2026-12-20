@@ -44,6 +44,8 @@ enum CaptureTake(val id: String, val label: String):
   case CrossbodyLead extends CaptureTake("crossbody-lead", "Crossbody Lead")
   case SpotTurn extends CaptureTake("spot-turn", "Spot Turn")
   case SheGoes extends CaptureTake("she-goes", "She Goes, He Goes, She Goes")
+  case BehindTheBackSpotTurn extends CaptureTake("behind-the-back-spot-turn", "Behind-the-Back Hand Change, Spot Turn")
+  case InsideTurn extends CaptureTake("inside-turn", "Inside Turn")
 
   /** True for figures that exist only as captured SMPL-X takes (not as procedural DSL figures). */
   def isCaptureOnly: Boolean = this != BasicStep
@@ -53,6 +55,8 @@ enum CaptureTake(val id: String, val label: String):
     this == BasicStep || m == BodyModel.Smplx || m == BodyModel.SmplxClothedCapture
 
 object CaptureTake:
+  /** Video-linked figure names shown in the lower Figure dropdown (excludes non-video DSL figures). */
+  val VideoFigureNames: Vector[String] = values.map(_.label).toVector
   def parse(s: String): Option[CaptureTake] = values.find(t => t.id.equalsIgnoreCase(s.trim) || t.label.equalsIgnoreCase(s.trim))
   /** The capture model a take is shown on, coming from model m: the plain SMPL-X capture stays, anything else goes to
     * the clothed SMPL-X capture.

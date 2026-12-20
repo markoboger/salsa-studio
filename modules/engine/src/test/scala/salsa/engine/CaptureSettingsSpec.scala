@@ -270,7 +270,7 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
   }
 
   test("takes: the Crossbody Lead exists on SMPL-X Neutral (Capture) and (Clothed, Capture) only") {
-    CaptureTake.values.map(_.id).toList shouldBe List("basic", "crossbody-lead", "spot-turn", "she-goes")
+    CaptureTake.values.map(_.id).toList shouldBe List("basic", "crossbody-lead", "spot-turn", "she-goes", "behind-the-back-spot-turn", "inside-turn")
     CaptureTake.parse("Crossbody Lead") shouldBe Some(CaptureTake.CrossbodyLead)
     for m <- BodyModel.values do
       CaptureTake.BasicStep.availableOn(m) shouldBe true
@@ -316,4 +316,32 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
       CaptureSettings.encodeParts(s) should contain ("ck=" + t.id)
       CaptureSettings.decodeParts(Map("cm" -> "smplx-clothed-capture", "ck" -> t.id)) shouldBe s
       CaptureSettings.decodeParts(Map("cm" -> "gvhmr", "ck" -> t.id)).take shouldBe CaptureTake.BasicStep
+  }
+
+  test("Behind-the-Back Hand Change, Spot Turn and Inside Turn parse, encode, decode and are capture-only") {
+    CaptureTake.BehindTheBackSpotTurn.isCaptureOnly shouldBe true
+    CaptureTake.InsideTurn.isCaptureOnly shouldBe true
+    CaptureTake.parse("Behind-the-Back Hand Change, Spot Turn") shouldBe Some(CaptureTake.BehindTheBackSpotTurn)
+    CaptureTake.parse("behind-the-back-spot-turn") shouldBe Some(CaptureTake.BehindTheBackSpotTurn)
+    CaptureTake.parse("Inside Turn") shouldBe Some(CaptureTake.InsideTurn)
+    CaptureTake.parse("inside-turn") shouldBe Some(CaptureTake.InsideTurn)
+    for t <- Seq(CaptureTake.BehindTheBackSpotTurn, CaptureTake.InsideTurn) do
+      val s = CaptureSettings(BodyModel.SmplxClothedCapture, take = t)
+      CaptureSettings.encodeParts(s) should contain ("ck=" + t.id)
+      CaptureSettings.decodeParts(Map("cm" -> "smplx-clothed-capture", "ck" -> t.id)) shouldBe s
+      CaptureSettings.decodeParts(Map("cm" -> "gvhmr", "ck" -> t.id)).take shouldBe CaptureTake.BasicStep
+  }
+
+  test("CaptureTake.VideoFigureNames contains only video-linked figures and excludes non-video DSL figures") {
+    CaptureTake.VideoFigureNames shouldBe Vector(
+      "BasicStep",
+      "Crossbody Lead",
+      "Spot Turn",
+      "She Goes, He Goes, She Goes",
+      "Behind-the-Back Hand Change, Spot Turn",
+      "Inside Turn"
+    )
+    CaptureTake.VideoFigureNames should not contain "Koordination"
+    CaptureTake.VideoFigureNames should not contain "Cucaracha"
+    CaptureTake.VideoFigureNames should not contain "Guapea"
   }

@@ -669,6 +669,7 @@ object LeaderboardEditorPlacement:
 object LeaderboardBarMove:
   val Suggestions: Vector[String] = Vector(
     "Basic Step", "Crossbody Lead", "Spot Turn", "She Goes", "He Goes, She Goes",
+    "Behind-the-Back Hand Change", "Inside Turn",
     "Cucaracha", "Guapea", "Right Turn", "Left Turn"
   )
 
@@ -686,6 +687,13 @@ object LeaderboardBarMove:
         case 2 => "She Goes"
         case 3 => "He Goes, She Goes"
         case _ => "Basic Step"
+    else if f.equalsIgnoreCase("Behind-the-Back Hand Change, Spot Turn") then
+      bar match
+        case 2 => "Behind-the-Back Hand Change"
+        case 3 => "Spot Turn"
+        case _ => "Basic Step"
+    else if f.equalsIgnoreCase("Inside Turn") then
+      if bar % 2 == 1 then "Basic Step" else "Inside Turn"
     else if f.equalsIgnoreCase("BasicStep") || f.equalsIgnoreCase("Basic Step") then "Basic Step"
     else f
 

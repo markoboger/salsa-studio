@@ -12,8 +12,11 @@ class KeyboardShortcutsSpec extends AnyFunSuite with Matchers:
     KeyboardShortcuts.togglesPlayback("Enter", "Enter", "BODY", false) shouldBe false
     KeyboardShortcuts.togglesPlayback("a", "KeyA", "BODY", false) shouldBe false
   }
-  test("space is left alone while typing in inputs, textareas, selects and contentEditable (e.g. the Leaderboard)") {
-    for tag <- Seq("INPUT", "TEXTAREA", "SELECT", "input") do
+  test("space toggles play / pause on SELECT and BUTTON, and is left alone only in text inputs, textareas and contentEditable") {
+    for tag <- Seq("SELECT", "select", "BUTTON") do
+      KeyboardShortcuts.togglesPlayback(" ", "Space", tag, false) shouldBe true
+      KeyboardShortcuts.swallowsSpace(" ", "Space", tag, false) shouldBe true
+    for tag <- Seq("INPUT", "TEXTAREA", "input") do
       KeyboardShortcuts.togglesPlayback(" ", "Space", tag, false) shouldBe false
       KeyboardShortcuts.swallowsSpace(" ", "Space", tag, false) shouldBe false
     KeyboardShortcuts.togglesPlayback(" ", "Space", "DIV", contentEditable = true) shouldBe false

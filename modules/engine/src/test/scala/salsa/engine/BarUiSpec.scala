@@ -107,3 +107,11 @@ class BarUiSpec extends AnyFunSuite with Matchers:
     BarButton.bars("She Goes, He Goes, She Goes", 3) shouldBe 3
     BarButton.defaultRange("She Goes, He Goes, She Goes", 3) shouldBe BarButton.Range(1, 3)
   }
+
+  test("Behind-the-Back Hand Change, Spot Turn and Inside Turn expose 4-bar selection via BarButton") {
+    BarButton.bars("Behind-the-Back Hand Change, Spot Turn", 4) shouldBe 4
+    BarButton.defaultRange("Behind-the-Back Hand Change, Spot Turn", 4) shouldBe BarButton.Range(1, 4)
+    BarButton.bars("Inside Turn", 4) shouldBe 4
+    BarButton.defaultRange("Inside Turn", 4) shouldBe BarButton.Range(1, 4)
+    BarButton.hasVideo("Koordination") shouldBe false
+  }
