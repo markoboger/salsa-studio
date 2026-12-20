@@ -27,7 +27,9 @@ final case class PlaybackState(
     /** The Figur option (FigureTree), e.g. the Damenrechtsdrehung. */
     variant: FigureVariant = FigureTree.DefaultVariant,
     /** The body model (mannequins or a capture GLB) and the capture controls; the default keeps the mannequins. */
-    capture: CaptureSettings = CaptureSettings.Default
+    capture: CaptureSettings = CaptureSettings.Default,
+    /** The selected camera preset (Free when manually orbited). */
+    cameraPreset: CameraPreset = CameraPreset.Free
 )
 
 object PlaybackState:
@@ -62,6 +64,7 @@ object PlaybackState:
       .++(Option.when(s.travel != TravelChoice.Default)(s"tr=${TravelChoice.value(s.travel)}"))
       .++(Option.when(s.variant != FigureTree.DefaultVariant)(s"fv=${FigureTree.value(s.variant)}"))
       .++(CaptureSettings.encodeParts(s.capture))
+      .++(Option.when(s.cameraPreset != CameraPreset.Free)(s"cp=${s.cameraPreset}"))
       .mkString(";")
 
   /** Lenient decoding: unknown or broken input yields None, out-of-range tempo is clamped. */
@@ -92,5 +95,6 @@ object PlaybackState:
           kv.get("hh").flatMap(HandHoldChoice.parse).getOrElse(HandHoldChoice.Default),
           kv.get("tr").flatMap(TravelChoice.parse).getOrElse(TravelChoice.Default),
           kv.get("fv").flatMap(FigureTree.parse).getOrElse(FigureTree.DefaultVariant),
-          CaptureSettings.decodeParts(kv) )
+          CaptureSettings.decodeParts(kv),
+          kv.get("cp").flatMap(CameraPreset.parse).getOrElse(CameraPreset.Free) )
     else None

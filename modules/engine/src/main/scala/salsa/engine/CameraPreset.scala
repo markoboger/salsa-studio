@@ -23,6 +23,8 @@ enum CameraPreset(val label: String):
   case BehindFollower extends CameraPreset("Follower")
   /** Looks straight at the video wall, far enough away that the whole video fits the screen. */
   case Video          extends CameraPreset("Video")
+  /** Looks straight at the Leaderboard whiteboard wall to the left of the video wall. */
+  case Leaderboard    extends CameraPreset("Leaderboard")
 
 object CameraPreset:
   /** Margin around the video in the Video view (1.0 = the video touches the screen edges). */
@@ -37,10 +39,23 @@ object CameraPreset:
     val dist  = VideoMargin * math.max((wall.height / 2) / math.tan(vHalf), (wall.width / 2) / math.tan(hHalf))
     val n     = wall.normal
     CameraPose(Vec3(wall.center.x + n.x * dist, wall.center.y, wall.center.z + n.z * dist), wall.center)
+  /** Margin around the whiteboard in the Leaderboard view (1.0 = the board touches the screen edges). */
+  val LeaderboardMargin: Double = 1.12
+
+  /** The camera straight in front of the Leaderboard whiteboard (along its normal), looking at its centre, far enough
+    * away that the whole whiteboard fits vertically and horizontally.
+    */
+  def leaderboardPose(board: LeaderboardLayout, fovDegrees: Double, aspect: Double): CameraPose =
+    val vHalf = math.toRadians(fovDegrees) / 2
+    val hHalf = math.atan(math.tan(vHalf) * math.max(0.1, aspect))
+    val dist  = LeaderboardMargin * math.max((board.height / 2) / math.tan(vHalf), (board.width / 2) / math.tan(hHalf))
+    val n     = board.normal
+    CameraPose(Vec3(board.center.x + n.x * dist, board.center.y, board.center.z + n.z * dist), board.center)
+
   val Choices: Vector[CameraPreset] = values.toVector
 
   /** The radio buttons of the top bar, in one row (Free has none: a manual camera move deselects them all). */
-  val Radios: Vector[CameraPreset] = Vector(Front, Top, Side, BehindLeader, BehindFollower, Video)
+  val Radios: Vector[CameraPreset] = Vector(Front, Top, Side, BehindLeader, BehindFollower, Video, Leaderboard)
 
   /** Which radio button is selected for a preset (none in the free state). */
   def selected(p: CameraPreset): Option[CameraPreset] = Some(p).filter(Radios.contains)
@@ -86,7 +101,8 @@ object CameraPreset:
         Some(CameraPose(at(leader.anchor - u * ShoulderBack + n * ShoulderSide, ShoulderHeight), at(follower.anchor, PartnerLook)))
       case BehindFollower =>
         Some(CameraPose(at(follower.anchor + u * ShoulderBack + n * ShoulderSide, ShoulderHeight), at(leader.anchor, PartnerLook)))
-      case Video => None // see videoPose
+      case Video       => None // see videoPose
+      case Leaderboard => None // see leaderboardPose
 
   /** Does the camera look (almost) straight down? */
   def looksStraightDown(position: Vec3, target: Vec3): Boolean =

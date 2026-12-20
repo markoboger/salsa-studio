@@ -113,7 +113,7 @@ async function open(port, width, height, mobile) {
   // camera bar on the right
   const cam = await c.json("(() => { const b = document.getElementById('camera-bar'); const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, left: r.left, labels: [...b.querySelectorAll('button.camera-radio')].map(x => x.textContent.trim()), inTop: !!document.querySelector('.panel.topbar .camera-radios') }; })()");
   check(!cam.inTop && cam.right < 40 && cam.left > 720, "camera bar on the right side, not in the top bar (right gap " + cam.right.toFixed(0) + " px)");
-  check(cam.labels.join() === "Standard,Top,Side,Leader,Follower,Video", "camera bar lists " + cam.labels.join(", "));
+  check(cam.labels.join() === "Standard,Top,Side,Leader,Follower,Video,Leaderboard", "camera bar lists " + cam.labels.join(", "));
   const wide = await c.bars();
   check(Object.values(wide).every((v) => v === "true"), "desktop: all bars open by default " + JSON.stringify(wide));
 
@@ -230,6 +230,22 @@ async function open(port, width, height, mobile) {
   const wall = (await c.studio()).capture.videoWall;
   console.log("     video view camera " + JSON.stringify(vw.camera) + " target " + JSON.stringify(vw.target) + " wall " + JSON.stringify(wall && { visible: wall.visible }));
   await c.shot("ui-video-view.png");
+  // Leaderboard whiteboard view & editable table (Leader-only, free-text category + datalist, exception toggle, reset)
+  await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Leaderboard').click()"); await sleep(600);
+  const lb1 = await c.json("window.salsaStudioLeaderboard()");
+  const lbDom = await c.json("(() => { const ed = document.getElementById('leaderboard-editor'); const cat = ed.querySelector('input.lb-category'); const camBar = document.getElementById('camera-bar').getBoundingClientRect(); const soundBar = document.querySelector('.instrument-strip').getBoundingClientRect(); return { open: ed.classList.contains('open'), tag: cat && cat.tagName, type: cat && cat.type, list: cat && cat.getAttribute('list'), dlCount: document.querySelectorAll('#leaderboard-categories option').length, camBottom: Math.round(camBar.bottom), soundTop: Math.round(soundBar.top) }; })()");
+  check(lb1 && lb1.visible && lb1.editorOpen && lb1.layout.rightEdgeX < -2.5, "Leaderboard whiteboard stands to the left of Video Wall and opens editor (" + JSON.stringify(lb1 && { visible: lb1.visible, editorOpen: lb1.editorOpen, rightEdgeX: lb1.layout && +lb1.layout.rightEdgeX.toFixed(2) }) + ")");
+  check(lbDom.open && lbDom.tag === "INPUT" && lbDom.type === "text" && lbDom.list === "leaderboard-categories" && lbDom.dlCount >= 5, "Leaderboard category is a free-text input with datalist suggestions (" + JSON.stringify(lbDom) + ")");
+  check(lbDom.camBottom <= lbDom.soundTop + 2, "Camera bar does not overlap Sound bar (camera bottom " + lbDom.camBottom + " px, sound top " + lbDom.soundTop + " px)");
+  // Type a brand-new custom category + toggle exception and verify 3D canvas redraws and datalist grows
+  const drawsBefore = lb1.canvasDraws;
+  await c.ev("(() => { const inp = document.querySelector('#leaderboard-editor tbody tr:nth-child(2) input.lb-category'); inp.value = 'Heel Twist'; inp.dispatchEvent(new Event('input', { bubbles: true })); const exc = document.querySelector('#leaderboard-editor tbody tr:nth-child(1) input.lb-exception'); exc.checked = true; exc.dispatchEvent(new Event('change', { bubbles: true })); })()"); await sleep(350);
+  const lb2 = await c.json("window.salsaStudioLeaderboard()");
+  check(lb2.hasEdits && lb2.rows[1].category === "Heel Twist" && lb2.categories.includes("Heel Twist") && lb2.rows[0].exception === true && lb2.rows[0].status === "Exception" && lb2.canvasDraws > drawsBefore, "Leaderboard edits update row, custom category suggestions, exception status and 3D canvas (" + JSON.stringify({ cat: lb2.rows[1].category, exc: lb2.rows[0].exception, status: lb2.rows[0].status, draws: lb2.canvasDraws }) + ")");
+  await c.shot("ui-leaderboard-view.png");
+  await c.click("#leaderboard-editor button.lb-reset"); await sleep(300);
+  const lb3 = await c.json("window.salsaStudioLeaderboard()");
+  check(!lb3.hasEdits && lb3.rows[0].exception === false, "Leaderboard Reset restores figure defaults");
   // hair + footprints screenshot on BasicStep clothed
   await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()");
   await c.set("#capture-figure", "BasicStep"); await c.set("#capture-model", "smplx-clothed"); await sleep(1500);
@@ -297,7 +313,7 @@ async function open(port, width, height, mobile) {
   await c.click('[data-bar="Camera"]');
   b2 = await c.bars();
   const labels = await c.json("[...document.querySelectorAll('#camera-bar button.camera-radio')].map(x => x.textContent.trim())");
-  check(b2.Camera === "true" && b2.Steps === "false" && labels.length === 6, "iPhone: Camera opens on the right with " + labels.join(", ") + ", Steps closed");
+  check(b2.Camera === "true" && b2.Steps === "false" && labels.length === 7, "iPhone: Camera opens on the right with " + labels.join(", ") + ", Steps closed");
   await c.shot("iphone-camera-open.png");
   const overflow = await c.ev("document.documentElement.scrollWidth <= innerWidth");
   check(overflow, "iPhone: no horizontal overflow");
@@ -323,10 +339,10 @@ async function open(port, width, height, mobile) {
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   let prev = await view();
   const seen = {};
-  for (const name of ["Top", "Standard", "Side", "Standard", "Leader", "Follower", "Standard", "Video", "Standard", "Top", "Video", "Standard"]) {
+  for (const name of ["Top", "Standard", "Side", "Standard", "Leader", "Follower", "Standard", "Video", "Leaderboard", "Standard", "Top", "Video", "Standard"]) {
     const v = await press(name);
     const moved = dist(v.cam, prev.cam) > 0.05 || dist(v.tgt, prev.tgt) > 0.05;
-    const modelsOk = name === "Top" || name === "Video" ? v.vis[0] === false && v.vis[1] === false : v.vis[0] === true && v.vis[1] === true;
+    const modelsOk = name === "Top" || name === "Video" || name === "Leaderboard" ? v.vis[0] === false && v.vis[1] === false : v.vis[0] === true && v.vis[1] === true;
     check(moved && modelsOk && (name === 'Standard' ? ['Standard','Front'].includes(v.preset) : (name === 'Leader' || name === 'Follower' ? v.preset === 'Behind' + name : v.preset === name)), "after reload, camera '" + name + "': camera/target moved " + JSON.stringify(prev.cam) + " -> " + JSON.stringify(v.cam) + ", preset " + v.preset + ", models " + JSON.stringify(v.vis));
     seen[name] = v.cam;
     prev = v;

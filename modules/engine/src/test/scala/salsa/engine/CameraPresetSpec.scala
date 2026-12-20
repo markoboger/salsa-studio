@@ -14,15 +14,15 @@ class CameraPresetSpec extends AnyFunSuite with Matchers:
   private def near(a: Vec2, b: Vec2, eps: Double = 1e-9) = (a - b).length shouldBe 0.0 +- eps
 
   test("the radio buttons in one row: Standard, Top, Side, Leader, Follower; the free state selects none") {
-    CameraPreset.Radios.map(_.label) shouldBe Vector("Standard", "Top", "Side", "Leader", "Follower", "Video")
-    CameraPreset.Radios shouldBe Vector(CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower, CameraPreset.Video)
+    CameraPreset.Radios.map(_.label) shouldBe Vector("Standard", "Top", "Side", "Leader", "Follower", "Video", "Leaderboard")
+    CameraPreset.Radios shouldBe Vector(CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower, CameraPreset.Video, CameraPreset.Leaderboard)
     CameraPreset.selected(CameraPreset.Free) shouldBe None
     CameraPreset.Radios.foreach(p => CameraPreset.selected(p) shouldBe Some(p))
   }
 
   test("the presets in order; Free has no pose; values round trip") {
-    CameraPreset.Choices shouldBe Vector(CameraPreset.Free, CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower, CameraPreset.Video)
-    CameraPreset.Choices.map(_.label) shouldBe Vector("Free", "Standard", "Top", "Side", "Leader", "Follower", "Video")
+    CameraPreset.Choices shouldBe Vector(CameraPreset.Free, CameraPreset.Front, CameraPreset.Top, CameraPreset.Side, CameraPreset.BehindLeader, CameraPreset.BehindFollower, CameraPreset.Video, CameraPreset.Leaderboard)
+    CameraPreset.Choices.map(_.label) shouldBe Vector("Free", "Standard", "Top", "Side", "Leader", "Follower", "Video", "Leaderboard")
     CameraPreset.pose(CameraPreset.Free, L, F) shouldBe None
     CameraPreset.Choices.foreach(p => CameraPreset.parse(p.toString) shouldBe Some(p))
     CameraPreset.parse("nope") shouldBe None
@@ -80,7 +80,7 @@ class CameraPresetSpec extends AnyFunSuite with Matchers:
   test("the presets frame the couple wherever it is: a moved couple moves every preset by the same offset") {
     val d  = Vec2(1.2, -0.7)
     val L2 = L.copy(anchor = L.anchor + d); val F2 = F.copy(anchor = F.anchor + d)
-    for p <- CameraPreset.Choices.filterNot(p => p == CameraPreset.Free || p == CameraPreset.Video) do
+    for p <- CameraPreset.Choices.filterNot(p => p == CameraPreset.Free || p == CameraPreset.Video || p == CameraPreset.Leaderboard) do
       val a = CameraPreset.pose(p, L, F).get; val b = CameraPreset.pose(p, L2, F2).get
       near(flat(b.position) - flat(a.position), d)
       near(flat(b.target) - flat(a.target), d)

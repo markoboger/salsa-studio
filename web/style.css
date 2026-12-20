@@ -103,7 +103,7 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 .camera-bar button.camera-radio.on { background: #34405c; border-color: #f5c542; color: #fff; }
 .camera-bar button.camera-radio.on::before { background: #f5c542; box-shadow: 0 0 4px #f5c542; }
 .camera-bar.collapsed > :not(button.bar-toggle) { display: none; }
-.instrument-strip { top: 250px !important; }
+.instrument-strip { top: 344px !important; }
 
 /* collapsed Menu, Video and Steps bars shrink to their toggle button only (no wide strip), like Camera and Sound */
 .panel.topbar.collapsed, .capture-bar.collapsed, .transport.collapsed { right: auto; width: max-content; background: transparent; padding: 0; box-shadow: none; }
@@ -250,3 +250,73 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 #capture-bar .capture-field:has(> #capture-to) .caption { display: none; }
 #capture-bar { gap: 6px 8px; }
 #capture-bar input[type="number"] { width: 3em; }
+
+/* Leaderboard whiteboard interactive editor overlay (shown in Camera → Leaderboard) */
+.leaderboard-editor {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  width: min(860px, calc(100vw - 140px));
+  max-height: calc(100vh - 170px);
+  background: rgba(248, 250, 252, 0.97);
+  color: #0f172a;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+  flex-direction: column;
+  overflow: hidden;
+}
+.leaderboard-editor.open { display: flex; }
+.leaderboard-editor .lb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #0f172a;
+  color: #ffffff;
+  border-bottom: 3px solid #f5c542;
+}
+.leaderboard-editor .lb-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.leaderboard-editor .lb-title { font-size: 15px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.leaderboard-editor .lb-figure { font-size: 14px; font-weight: 600; color: #f5c542; }
+.leaderboard-editor .lb-role-badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #1e3a5f; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.04em; }
+.leaderboard-editor .lb-summary { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.leaderboard-editor .lb-summary.ok { background: #14532d; color: #bbf7d0; }
+.leaderboard-editor .lb-summary.exception { background: #78350f; color: #fde68a; }
+.leaderboard-editor .lb-summary.flagged { background: #7f1d1d; color: #fecaca; }
+.leaderboard-editor .lb-actions { display: flex; align-items: center; gap: 6px; }
+.leaderboard-editor button.lb-reset { padding: 4px 10px; font-size: 12px; background: #232838; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; cursor: pointer; }
+.leaderboard-editor button.lb-reset:disabled { opacity: 0.45; cursor: default; }
+.leaderboard-editor button.lb-close { width: 26px; height: 26px; padding: 0; font-size: 18px; line-height: 1; background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; cursor: pointer; }
+.leaderboard-editor .lb-table-wrap { overflow: auto; flex: 1 1 auto; }
+.leaderboard-editor table.lb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.leaderboard-editor table.lb-table th { position: sticky; top: 0; z-index: 1; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; padding: 7px 8px; border-bottom: 1px solid #cbd5e1; }
+.leaderboard-editor table.lb-table td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+.leaderboard-editor table.lb-table tbody tr:nth-child(even) { background: #f1f5f9; }
+.leaderboard-editor table.lb-table tbody tr.flagged { background: #fee2e2; }
+.leaderboard-editor table.lb-table tbody tr.exception { background: #ffedd5; }
+.leaderboard-editor table.lb-table tbody tr.active { background: #fef3c7; box-shadow: inset 4px 0 0 #d97706; }
+.leaderboard-editor .lb-col-bar { color: #64748b; font-weight: 600; font-variant-numeric: tabular-nums; width: 36px; }
+.leaderboard-editor .lb-col-count { width: 46px; }
+.leaderboard-editor button.lb-count-btn { min-width: 28px; padding: 3px 6px; font-size: 12px; font-weight: 600; background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 5px; cursor: pointer; }
+.leaderboard-editor button.lb-count-btn.accent { font-weight: 800; border-color: #d97706; color: #92400e; }
+.leaderboard-editor input.lb-category { width: 125px; max-width: 100%; padding: 4px 7px; font-size: 13px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 5px; }
+.leaderboard-editor select.lb-foot { padding: 4px 6px; font-size: 13px; font-weight: 700; background: #ffffff; color: #1d4ed8; border: 1px solid #cbd5e1; border-radius: 5px; }
+.leaderboard-editor .lb-expected { font-weight: 600; color: #64748b; display: inline-block; min-width: 18px; text-align: center; }
+.leaderboard-editor input.lb-exception { width: 16px; height: 16px; accent-color: #d97706; cursor: pointer; }
+.leaderboard-editor .lb-status { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.leaderboard-editor .lb-status.ok { background: #dcfce7; color: #166534; }
+.leaderboard-editor .lb-status.exception { background: #fef08a; color: #854d0e; }
+.leaderboard-editor .lb-status.flagged { background: #fecaca; color: #991b1b; }
+.leaderboard-editor input.lb-note { width: 100%; min-width: 90px; padding: 4px 7px; font-size: 12px; background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 5px; }
+.leaderboard-editor .lb-hint { padding: 6px 12px; font-size: 11px; color: #64748b; background: #f1f5f9; border-top: 1px solid #e2e8f0; }
+@media (max-width: 680px) {
+  .leaderboard-editor { width: calc(100vw - 16px); max-height: calc(100vh - 140px); top: 52%; }
+  .leaderboard-editor input.lb-category { width: 92px; font-size: 12px; }
+  .leaderboard-editor input.lb-note { min-width: 64px; font-size: 11px; }
+  .leaderboard-editor table.lb-table th, .leaderboard-editor table.lb-table td { padding: 4px 5px; font-size: 12px; }
+}
