@@ -1,7 +1,7 @@
 package salsa.web
 
 import salsa.dsl.{CapturedFigure, Dancer, Foot, Vec2}
-import salsa.engine.{SoleMark, Vec3}
+import salsa.engine.{CaptureAlignment, DancerAlignGizmo, SoleMark, Vec3}
 import salsa.web.three.*
 import scala.collection.mutable
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -19,8 +19,8 @@ final class CaptureStage(scene: Scene):
   root.visible = false
   scene.add(root)
 
-  private final case class Loaded(scene: Object3D, mixers: Seq[(String, Object3D, AnimationClip, AnimationMixer)],
-      animations: Seq[String])
+  private final case class Loaded(scene: Object3D, wrappers: Map[Dancer, Object3D],
+      mixers: Seq[(String, Object3D, AnimationClip, AnimationMixer)], animations: Seq[String])
   private val loaded  = mutable.Map.empty[String, Loaded]
   private val failed  = mutable.Map.empty[String, String]
   private val loading = mutable.Set.empty[String]
@@ -30,6 +30,23 @@ final class CaptureStage(scene: Scene):
   private var topHidden = false
   private var leaderShown = true
   private var followerShown = true
+  private var alignment: CaptureAlignment = CaptureAlignment.Zero
+
+  /** Sets per-dancer world-floor alignment offsets (dx, dz) applied uniformly to each dancer's 3D rig and soles. */
+  def setAlignment(a: CaptureAlignment): Unit =
+    if a != alignment then
+      alignment = a
+      applyAlignment()
+
+  private def applyAlignment(): Unit =
+    val mirrored = root.scale.x < 0
+    loaded.values.foreach { l =>
+      l.wrappers.foreach { (d, w) =>
+        val loc = alignment.of(d).localOffsetForStage(mirrored)
+        w.position.set(loc.x, 0.0, loc.z)
+      }
+    }
+    root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
   /** The Both / Leader / Follower visibility buttons: shows or hides each captured dancer (its node named Leader /
     * Follower). The top view still hides both.
     */
@@ -59,6 +76,7 @@ final class CaptureStage(scene: Scene):
         if !loaded.contains(asset) && !failed.contains(asset) && !loading.contains(asset) then load(c)
         loaded.foreach((a, l) => l.scene.visible = a == asset)
         root.scale.set(if c.controls.mirrored then -1 else 1, 1, 1)
+        applyAlignment()
 
   /** Poses the shown GLB at a clip time (seconds into the captured video). */
   def update(time: Double): Unit =
@@ -152,10 +170,23 @@ final class CaptureStage(scene: Scene):
       }
       if mixers.isEmpty then throw IllegalStateException(s"no LeaderCapture/FollowerCapture animation in ${asset}")
       Seq(Dancer.Leader, Dancer.Follower).foreach(d => gltf.scene.getObjectByName(d.toString).foreach(n => HairView.attach(n, d)))
+      val wrappers = Seq(Dancer.Leader, Dancer.Follower).flatMap { d =>
+        gltf.scene.getObjectByName(d.toString).toOption.flatMap { node =>
+          val par = node.asInstanceOf[js.Dynamic].parent.asInstanceOf[js.UndefOr[Object3D]].toOption
+          par.map { parentObj =>
+            val w = Group()
+            w.name = d.toString + "AlignWrapper"
+            parentObj.add(w)
+            w.add(node)
+            d -> (w: Object3D)
+          }
+        }
+      }.toMap
       applyDancerVisibility()
       gltf.scene.visible = shown.exists(_.clip.asset == asset)
       root.add(gltf.scene)
-      loaded(asset) = Loaded(gltf.scene, mixers, names)
+      loaded(asset) = Loaded(gltf.scene, wrappers, mixers, names)
+      applyAlignment()
       loading -= asset
       mixers.foreach(_._4.setTime(clipTime))
     }.recover { case e =>
@@ -211,6 +242,47 @@ final class CaptureStage(scene: Scene):
           }
         }
       for lp <- placement("Leader"); fp <- placement("Follower") yield (lp, fp)
+    }
+
+  /** World position of one captured dancer's Hips/Pelvis bone (including any alignment shift). */
+  def dancerWorldCenter(d: Dancer): Option[Vec3] =
+    current.flatMap { l =>
+      root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+      l.mixers.find(_._1 == d.toString).flatMap { (_, armature, _, _) =>
+        val bones = bonesOf(armature)
+        bones.find { b =>
+          val bn = b.name.asInstanceOf[String].replaceAll("_\\d+$", "")
+          bn == "Hips" || bn == "Pelvis"
+        }.map(worldPos)
+      }
+    }
+
+  /** Floor gizmo poses (world floor centre, facing yaw in Geometry.scala convention) for visible captured dancers. */
+  def dancerGizmoPoses(leaderVisible: Boolean, followerVisible: Boolean): Vector[DancerAlignGizmo.DancerGizmoPose] =
+    current.fold(Vector.empty) { l =>
+      root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+      val mirrorSign = if root.scale.x < 0 then -1.0 else 1.0
+      def poseOf(d: Dancer): Option[DancerAlignGizmo.DancerGizmoPose] =
+        l.mixers.find(_._1 == d.toString).flatMap { (_, armature, _, _) =>
+          val bones = bonesOf(armature)
+          def bone(names: String*): Option[js.Dynamic] =
+            bones.find(b => names.exists(n => { val bn = b.name.asInstanceOf[String].replaceAll("_\\d+$", ""); bn == n }))
+          bone("Hips", "Pelvis").map { h =>
+            val hp = worldPos(h)
+            val yaw = (bone("LeftUpLeg", "LeftHip"), bone("RightUpLeg", "RightHip")) match
+              case (Some(lb), Some(rb)) =>
+                val a  = worldPos(lb); val b = worldPos(rb)
+                val lx = (a.x - b.x) * mirrorSign
+                val lz = (a.z - b.z) * mirrorSign
+                math.atan2(-lz, lx)
+              case _ => 0.0
+            DancerAlignGizmo.DancerGizmoPose(d, Vec2(hp.x, hp.z), yaw)
+          }
+        }
+      Vector(
+        Option.when(leaderVisible)(poseOf(Dancer.Leader)).flatten,
+        Option.when(followerVisible)(poseOf(Dancer.Follower)).flatten
+      ).flatten
     }
 
   /** Quaternions of every bone and the first bone's position, of both dancers: changes whenever the pose changes. */
@@ -330,6 +402,7 @@ final class CaptureStage(scene: Scene):
       val meshes = soleMeshes(asset, l)
       val wasVisible = l.scene.visible
       l.scene.visible = true
+      l.wrappers.values.foreach(_.position.set(0.0, 0.0, 0.0))
       val out = Vector.tabulate(frames) { f =>
         l.mixers.foreach(_._4.setTime(f / fps))
         root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
@@ -351,7 +424,7 @@ final class CaptureStage(scene: Scene):
       }
       l.mixers.foreach(_._4.setTime(clipTime))
       l.scene.visible = wasVisible
-      root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+      applyAlignment()
       (out, fps)
     })
 
@@ -370,7 +443,7 @@ final class CaptureStage(scene: Scene):
           case (Some(sa), Some(sb)) =>
             val s   = sa.sole.lerp(sb.sole, t)
             val dy  = math.atan2(math.sin(sb.yaw - sa.yaw), math.cos(sb.yaw - sa.yaw))
-            (d, f) -> SoleMark(Vec2(s.x, s.z), sa.yaw + dy * t, s.y)
-          case _ => (d, f) -> SoleMark(Vec2(0, 0), 0)
+            (d, f) -> alignment.of(d).applyTo(SoleMark(Vec2(s.x, s.z), sa.yaw + dy * t, s.y))
+          case _ => (d, f) -> alignment.of(d).applyTo(SoleMark(Vec2(0, 0), 0))
       ).toMap
     }

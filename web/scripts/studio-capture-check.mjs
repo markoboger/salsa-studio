@@ -263,6 +263,101 @@ if (present.some((m) => m.id === "smplx")) {
   check((await studio()).playing === false && (await cap()).state === "ready", "SMPL-X capture paused, GLB ready");
 }
 
+// 3b. Whole-dancer floor alignment gizmo (ring + 4 directional floor arrows) on Spot Turn
+if (existsSync(fileURLToPath(new URL("../public/mocap/salsa_spot_turn_gvhmr_smplx_clothed.glb", import.meta.url)))) {
+  await ev("localStorage.removeItem('salsa-studio.capture-dancer-alignment.v1')");
+  await setControl("capture-figure", "Spot Turn");
+  for (let i = 0; i < 60 && ((await cap()).state !== "ready" || (await studio()).figure !== "Spot Turn"); i++) await sleep(200);
+  await sleep(300);
+  // Enter Edit mode (pauses playback and reveals the floor ring + 4 arrows around Leader & Follower)
+  await clickSel("button.edit-toggle");
+  await sleep(350);
+
+  const alignStatus = () => ev("JSON.stringify(window.salsaDancerAlign.status())").then(JSON.parse);
+  const fpsNow = () => ev("JSON.stringify(window.salsaFootprintsScreen())").then(JSON.parse);
+  const clickCanvas = async (x, y) => {
+    await ev("(() => { const cv = document.querySelector('#app canvas');" +
+      " cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, clientX: " + x + ", clientY: " + y + " }));" +
+      " window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, clientX: " + x + ", clientY: " + y + " })); })()");
+    await sleep(250);
+  };
+  const dragCanvas = async (x1, y1, x2, y2) => {
+    await ev("(() => { const cv = document.querySelector('#app canvas');" +
+      " cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 8, clientX: " + x1 + ", clientY: " + y1 + " }));" +
+      " window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 8, clientX: " + ((x1 + x2) / 2) + ", clientY: " + ((y1 + y2) / 2) + " }));" +
+      " window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 8, clientX: " + x2 + ", clientY: " + y2 + " }));" +
+      " window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 8, clientX: " + x2 + ", clientY: " + y2 + " })); })()");
+    await sleep(250);
+  };
+
+  const a0 = await alignStatus();
+  const fp0 = await fpsNow();
+  const gL0 = a0.gizmos.find((g) => g.dancer === "Leader");
+  const gF0 = a0.gizmos.find((g) => g.dancer === "Follower");
+  check(a0.visible && a0.editMode && gL0 && gF0 && gL0.arrows.forward && gL0.arrows.backward && gL0.arrows.left && gL0.arrows.right,
+    "Spot Turn Edit mode shows floor ring + 4 directional arrows for both Leader and Follower");
+
+  // Click Leader's Forward floor arrow -> nudges Leader 5 cm forward (3D dancer + ALL Leader footprints move in lockstep; Follower untouched)
+  await clickCanvas(gL0.arrows.forward.x, gL0.arrows.forward.y);
+  const a1 = await alignStatus();
+  const fp1 = await fpsNow();
+  const lStep = Math.hypot(a1.leader.dx, a1.leader.dz);
+  const lHipMove = Math.hypot((a1.leader.hipX - a0.leader.hipX) - a1.leader.dx, (a1.leader.hipZ - a0.leader.hipZ) - a1.leader.dz);
+  const lFp0 = fp0.filter((f) => f.dancer === "Leader");
+  const lFp1 = fp1.filter((f) => f.dancer === "Leader");
+  const lFpLockstep = lFp0.length > 0 && lFp0.length === lFp1.length && lFp0.every((f, i) =>
+    Math.hypot((lFp1[i].wx - f.wx) - a1.leader.dx, (lFp1[i].wz - f.wz) - a1.leader.dz) < 0.003);
+  const fUntouched = Math.abs(a1.follower.dx) < 1e-6 && Math.abs(a1.follower.dz) < 1e-6 &&
+    Math.hypot(a1.follower.hipX - a0.follower.hipX, a1.follower.hipZ - a0.follower.hipZ) < 0.003;
+  check(Math.abs(lStep - 0.05) < 0.003 && lHipMove < 0.003 && lFpLockstep && fUntouched,
+    "Clicking Leader Forward floor arrow shifts 3D Leader + all " + lFp1.length + " Leader footprints by 5.0 cm in lockstep (Follower untouched)");
+
+  // Drag Follower's Left floor arrow -> slides Follower along its Left axis (3D Follower + ALL Follower footprints move in lockstep)
+  const gF1 = a1.gizmos.find((g) => g.dancer === "Follower");
+  const fArrowX = gF1.arrows.left.x, fArrowY = gF1.arrows.left.y;
+  const fDragDx = (fArrowX - gF1.centerX) * 0.8;
+  const fDragDy = (fArrowY - gF1.centerY) * 0.8;
+  await dragCanvas(fArrowX, fArrowY, fArrowX + fDragDx, fArrowY + fDragDy);
+  const a2 = await alignStatus();
+  const fp2 = await fpsNow();
+  const fShiftLen = Math.hypot(a2.follower.dx, a2.follower.dz);
+  const fHipMove = Math.hypot((a2.follower.hipX - a0.follower.hipX) - a2.follower.dx, (a2.follower.hipZ - a0.follower.hipZ) - a2.follower.dz);
+  const fFp0 = fp0.filter((f) => f.dancer === "Follower");
+  const fFp2 = fp2.filter((f) => f.dancer === "Follower");
+  const fFpLockstep = fFp0.length > 0 && fFp0.length === fFp2.length && fFp0.every((f, i) =>
+    Math.hypot((fFp2[i].wx - f.wx) - a2.follower.dx, (fFp2[i].wz - f.wz) - a2.follower.dz) < 0.003);
+  check(fShiftLen > 0.03 && fHipMove < 0.003 && fFpLockstep,
+    "Dragging Follower Left floor arrow shifts 3D Follower + all " + fFp2.length + " Follower footprints by " + (fShiftLen * 100).toFixed(1) + " cm in lockstep");
+
+  // Reload page and re-open Spot Turn -> verify localStorage persistence restores both Leader & Follower alignments
+  await chrome.send("Page.navigate", { url: viewer + (viewer.includes("?") ? "&" : "?") + "silent=1" });
+  for (let i = 0; i < 50 && !(await studio()); i++) await sleep(200);
+  await setControl("capture-figure", "Spot Turn");
+  for (let i = 0; i < 60 && ((await cap()).state !== "ready" || (await studio()).figure !== "Spot Turn"); i++) await sleep(200);
+  await sleep(300);
+  await clickSel("button.edit-toggle");
+  await sleep(300);
+  const aReload = await alignStatus();
+  check(Math.abs(aReload.leader.dx - a2.leader.dx) < 1e-4 && Math.abs(aReload.leader.dz - a2.leader.dz) < 1e-4 &&
+    Math.abs(aReload.follower.dx - a2.follower.dx) < 1e-4 && Math.abs(aReload.follower.dz - a2.follower.dz) < 1e-4,
+    "Spot Turn dancer alignments persist across page reload (Leader " + aReload.leader.dx + "/" + aReload.leader.dz + ", Follower " + aReload.follower.dx + "/" + aReload.follower.dz + ")");
+
+  // Reset Leader via HUD button (Follower keeps its shift), then Reset Both -> both return to 0
+  await clickSel("#edit-align-leader-reset");
+  const aResetL = await alignStatus();
+  check(Math.abs(aResetL.leader.dx) < 1e-6 && Math.abs(aResetL.leader.dz) < 1e-6 && Math.hypot(aResetL.follower.dx, aResetL.follower.dz) > 0.03,
+    "Reset Leader clears Leader shift while preserving Follower shift");
+  await clickSel("#edit-align-reset-both");
+  const aResetAll = await alignStatus();
+  check(Math.abs(aResetAll.leader.dx) < 1e-6 && Math.abs(aResetAll.leader.dz) < 1e-6 &&
+    Math.abs(aResetAll.follower.dx) < 1e-6 && Math.abs(aResetAll.follower.dz) < 1e-6,
+    "Reset Both restores both Leader and Follower cleanly to (0, 0)");
+
+  // Exit Edit mode before returning to Mannequin
+  await clickSel("button.edit-toggle");
+  await sleep(200);
+}
+
 // 4. back to the mannequins
 await setControl("capture-model", "mannequin");
 await sleep(500);

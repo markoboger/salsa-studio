@@ -395,3 +395,46 @@ button.edit-learn.dirty {
   color: #ffffff;
   border-color: #60a5fa;
 }
+
+/* Per-dancer floor alignment bar inside edit-hint (video captures) */
+.edit-align-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0;
+}
+.edit-align-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-right: 2px;
+}
+button.edit-align-chip {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1.5px solid #475569;
+  border-radius: 5px;
+  cursor: pointer;
+}
+button.edit-align-chip.leader { border-color: #38bdf8; }
+button.edit-align-chip.leader.active { background: #0369a1; color: #ffffff; border-color: #7dd3fc; }
+button.edit-align-chip.follower { border-color: #fb7185; }
+button.edit-align-chip.follower.active { background: #be123c; color: #ffffff; border-color: #fda4af; }
+button.edit-align-reset {
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #1e293b;
+  color: #cbd5e1;
+  border: 1px solid #475569;
+  border-radius: 5px;
+  cursor: pointer;
+}
+button.edit-align-reset:hover:not(:disabled) { background: #334155; color: #ffffff; }
+button.edit-align-reset:disabled { opacity: 0.35; cursor: default; }
+button.edit-align-nudge { min-width: 24px; text-align: center; }

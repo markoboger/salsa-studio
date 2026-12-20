@@ -251,6 +251,75 @@ final class App:
   }
   private val editPivotClear = el[html.Button]("button", "edit-pivot-btn edit-pivot-clear", "Clear")
 
+  /** Persistent per-capture Leader/Follower floor alignment shifts (structured JSON in localStorage). */
+  private var dancerAlignments: DancerAlignments =
+    try Option(dom.window.localStorage.getItem(DancerAlignmentCodec.StorageKey))
+      .flatMap(t => DancerAlignmentCodec.decode(t).toOption).getOrElse(DancerAlignments.Empty)
+    catch case _: Throwable => DancerAlignments.Empty
+  private var selectedAlignDancer: Dancer = Dancer.Leader
+  private lazy val dancerAlignView = DancerAlignView(scene)
+  private var dancerAlignEditor: Option[DancerAlignEditor] = None
+
+  private val editAlignBar            = el[html.Div]("div", "edit-align-bar")
+  private val editAlignLeaderBtn      = el[html.Button]("button", "edit-align-chip leader active", "Leader 0.0 / 0.0 cm")
+  private val editAlignLeaderReset    = el[html.Button]("button", "edit-align-reset", "\u21ba")
+  private val editAlignFollowerBtn    = el[html.Button]("button", "edit-align-chip follower", "Follower 0.0 / 0.0 cm")
+  private val editAlignFollowerReset  = el[html.Button]("button", "edit-align-reset", "\u21ba")
+  private val editAlignResetBoth      = el[html.Button]("button", "edit-pivot-btn edit-align-reset-both", "Reset Both")
+  private val editAlignNudgeBtns: Seq[(AlignDirection, html.Button)] = Seq(
+    AlignDirection.Forward  -> el[html.Button]("button", "edit-pivot-btn edit-align-nudge", "\u2191"),
+    AlignDirection.Backward -> el[html.Button]("button", "edit-pivot-btn edit-align-nudge", "\u2193"),
+    AlignDirection.Left     -> el[html.Button]("button", "edit-pivot-btn edit-align-nudge", "\u2190"),
+    AlignDirection.Right    -> el[html.Button]("button", "edit-pivot-btn edit-align-nudge", "\u2192")
+  )
+
+  private def currentCaptureAlignment: CaptureAlignment =
+    if capture.active then dancerAlignments.forFigure(activeFigureName) else CaptureAlignment.Zero
+
+  private def persistDancerAlignments(next: DancerAlignments): Unit =
+    dancerAlignments = next
+    try dom.window.localStorage.setItem(DancerAlignmentCodec.StorageKey, DancerAlignmentCodec.encode(next))
+    catch case _: Throwable => ()
+    captureStage.setAlignment(currentCaptureAlignment)
+    syncEditAlignUi()
+
+  private def shiftCaptureDancer(dancer: Dancer, delta: Vec2): Unit =
+    if capture.active then
+      persistDancerAlignments(dancerAlignments.update(activeFigureName, dancer)(_ + delta))
+
+  private def nudgeCaptureDancer(dancer: Dancer, dir: AlignDirection, fine: Boolean = false): Unit =
+    if capture.active then
+      val yaw = dancerAlignView.currentPoses.find(_.dancer == dancer).map(_.yaw).getOrElse(0.0)
+      val step = if fine then DancerAlignGizmo.FineNudgeStepMeters else DancerAlignGizmo.NudgeStepMeters
+      shiftCaptureDancer(dancer, dir.worldUnit(yaw) * step)
+
+  private def resetCaptureDancer(dancer: Dancer): Unit =
+    if capture.active then
+      persistDancerAlignments(dancerAlignments.resetDancer(activeFigureName, dancer))
+
+  private def resetCaptureAlignment(): Unit =
+    if capture.active then
+      persistDancerAlignments(dancerAlignments.resetFigure(activeFigureName))
+
+  private def fmtCm(m: Double): String =
+    val tenths = math.round(m * 1000.0)
+    val sign   = if tenths > 0 then "+" else if tenths < 0 then "-" else ""
+    val absT   = math.abs(tenths)
+    sign + (absT / 10).toString + "." + (absT % 10).toString
+
+  private def syncEditAlignUi(): Unit =
+    val show = editMode && capture.active
+    editAlignBar.style.display = if show then "" else "none"
+    if show then
+      val a = currentCaptureAlignment
+      editAlignLeaderBtn.textContent = "Leader " + fmtCm(a.leader.dx) + " / " + fmtCm(a.leader.dz) + " cm"
+      editAlignFollowerBtn.textContent = "Follower " + fmtCm(a.follower.dx) + " / " + fmtCm(a.follower.dz) + " cm"
+      editAlignLeaderBtn.className = if selectedAlignDancer == Dancer.Leader then "edit-align-chip leader active" else "edit-align-chip leader"
+      editAlignFollowerBtn.className = if selectedAlignDancer == Dancer.Follower then "edit-align-chip follower active" else "edit-align-chip follower"
+      editAlignLeaderReset.disabled = a.leader.isZero
+      editAlignFollowerReset.disabled = a.follower.isZero
+      editAlignResetBoth.disabled = a.isZero
+
   /** Figures whose edits differ from what is stored (kept for backward compatibility; edits auto-persist now). */
   private def unsavedFigures: Set[String] =
     (footprintEdits.figures ++ savedFootprintEdits.figures).filter(f => footprintEdits.forFigure(f) != savedFootprintEdits.forFigure(f))
@@ -374,7 +443,7 @@ final class App:
     editReset.style.display = if on then "" else "none"
     editHint.style.display = if on then "" else "none"
     placeEditHint()
-    if on then syncEditPivotUi()
+    if on then { syncEditPivotUi(); syncEditAlignUi() }
     else
       footprintEditor.foreach(_.selectKeys(None))
       renderer.domElement.style.cursor = ""
@@ -424,11 +493,87 @@ final class App:
     editPivotBar.append(editPivotTarget)
     editPivotBtns.foreach(editPivotBar.append(_))
     editPivotBar.append(editPivotInput, editPivotClear)
+    editAlignBar.id = "edit-align-bar"
+    val alignLbl = el[html.Span]("span", "edit-align-label", "Figur verschieben:")
+    editAlignLeaderBtn.id = "edit-align-leader"
+    editAlignLeaderBtn.setAttribute("type", "button")
+    editAlignLeaderBtn.onclick = _ => { selectedAlignDancer = Dancer.Leader; syncEditAlignUi() }
+    editAlignLeaderReset.id = "edit-align-leader-reset"
+    editAlignLeaderReset.setAttribute("type", "button")
+    editAlignLeaderReset.title = "Leader-Verschiebung zur\u00fccksetzen"
+    editAlignLeaderReset.onclick = _ => resetCaptureDancer(Dancer.Leader)
+    editAlignFollowerBtn.id = "edit-align-follower"
+    editAlignFollowerBtn.setAttribute("type", "button")
+    editAlignFollowerBtn.onclick = _ => { selectedAlignDancer = Dancer.Follower; syncEditAlignUi() }
+    editAlignFollowerReset.id = "edit-align-follower-reset"
+    editAlignFollowerReset.setAttribute("type", "button")
+    editAlignFollowerReset.title = "Follower-Verschiebung zur\u00fccksetzen"
+    editAlignFollowerReset.onclick = _ => resetCaptureDancer(Dancer.Follower)
+    editAlignResetBoth.id = "edit-align-reset-both"
+    editAlignResetBoth.setAttribute("type", "button")
+    editAlignResetBoth.title = "Beide Figuren-Verschiebungen zur\u00fccksetzen"
+    editAlignResetBoth.onclick = _ => resetCaptureAlignment()
+    editAlignNudgeBtns.foreach { (dir, btn) =>
+      btn.setAttribute("type", "button")
+      btn.setAttribute("data-align-dir", dir.id)
+      btn.title = dir.label + " (5 cm, Shift: 1 cm)"
+      btn.onclick = (e: dom.MouseEvent) => nudgeCaptureDancer(selectedAlignDancer, dir, e.shiftKey)
+    }
+    editAlignBar.append(alignLbl, editAlignLeaderBtn, editAlignLeaderReset, editAlignFollowerBtn, editAlignFollowerReset)
+    editAlignNudgeBtns.foreach(p => editAlignBar.append(p._2))
+    editAlignBar.append(editAlignResetBoth)
+
     val help = el[html.Div]("div", "edit-help",
-      "Fu\u00dfspur ziehen: verschieben \u00b7 Griff (Punkt vor der Spitze) ziehen: drehen \u00b7 Pivot unten einstellen \u00b7 Doppelklick: Step / Tap / Tipp \u00b7 danach Learn klicken")
+      "Fu\u00dfspur ziehen: verschieben \u00b7 Bodenring/Pfeile um Figur: ganze Figur + Fu\u00dfspuren verschieben \u00b7 Griff ziehen: drehen \u00b7 Doppelklick: Step/Tap/Tipp \u00b7 danach Learn klicken")
     val legend = el[html.Div]("div", "edit-legend",
       "Leader blau \u00b7 Follower rot \u00b7 kr\u00e4ftig: n\u00e4chster Schritt \u00b7 immer blasser: sp\u00e4tere \u00b7 ganz blass: getanzt \u00b7 Step: ganzer Fu\u00df \u00b7 Tap: Ballen \u00b7 Tipp: Spitze")
-    editHint.append(help, editPivotBar, legend, editReset)
+    editHint.append(help, editPivotBar, editAlignBar, legend, editReset)
+    dancerAlignEditor = Some(DancerAlignEditor(
+      renderer.domElement, camera, controls, dancerAlignView,
+      editMode = () => editMode,
+      captureActive = () => capture.active,
+      beforeEdit = () => if clock.isDefined then pauseHere(),
+      shiftBy = (d, delta) => shiftCaptureDancer(d, delta),
+      onSelectDancer = d => { selectedAlignDancer = d; syncEditAlignUi() }
+    ))
+    dom.window.asInstanceOf[js.Dynamic].salsaDancerAlign = js.Dynamic.literal(
+      status = () => {
+        val a = currentCaptureAlignment
+        val lHip = captureStage.dancerWorldCenter(Dancer.Leader)
+        val fHip = captureStage.dancerWorldCenter(Dancer.Follower)
+        val gizmos = js.Array(dancerAlignView.currentPoses.map { pose =>
+          val (cx, cy) = screen(pose.center)
+          val (rx, ry) = screen(DancerAlignGizmo.ringPoint(pose))
+          val arrows = js.Dynamic.literal()
+          AlignDirection.values.foreach { dir =>
+            val (ax, ay) = screen(DancerAlignGizmo.arrowCenter(pose, dir))
+            arrows.updateDynamic(dir.id)(js.Dynamic.literal(x = ax, y = ay))
+          }
+          js.Dynamic.literal(
+            dancer = pose.dancer.toString,
+            worldX = pose.center.x, worldZ = pose.center.z, yaw = pose.yaw,
+            centerX = cx, centerY = cy, ringX = rx, ringY = ry, arrows = arrows
+          )
+        }*)
+        js.Dynamic.literal(
+          activeFigure = activeFigureName,
+          editMode = editMode,
+          captureActive = capture.active,
+          visible = dancerAlignView.root.visible,
+          selectedDancer = selectedAlignDancer.toString,
+          leader = js.Dynamic.literal(dx = a.leader.dx, dz = a.leader.dz,
+            hipX = lHip.map(_.x).getOrElse(Double.NaN), hipZ = lHip.map(_.z).getOrElse(Double.NaN)),
+          follower = js.Dynamic.literal(dx = a.follower.dx, dz = a.follower.dz,
+            hipX = fHip.map(_.x).getOrElse(Double.NaN), hipZ = fHip.map(_.z).getOrElse(Double.NaN)),
+          gizmos = gizmos
+        )
+      },
+      reset = (dancerStr: String) => {
+        val d = if dancerStr.equalsIgnoreCase("Follower") then Dancer.Follower else Dancer.Leader
+        resetCaptureDancer(d); true
+      },
+      resetAll = () => { resetCaptureAlignment(); true }
+    )
     footprintEditor = Some(FootprintEditor(
       renderer.domElement, camera, controls, footprintView,
       editMode = () => editMode,
@@ -1337,6 +1482,7 @@ final class App:
   private var capturedBoardFigure: String = ""
   private var capturedBoardBars: Int = 0
   private var capturedBoardMirrored: Boolean = false
+  private var capturedBoardAlignment: CaptureAlignment = CaptureAlignment.Zero
   private var capturedLeaderMarks: Map[Int, Footprint] = Map.empty
   private var capturedLeaderReviews: Map[Int, FootstepReview] = Map.empty
   private var capturedFollowerMarks: Map[Int, Footprint] = Map.empty
@@ -1371,7 +1517,8 @@ final class App:
   private def ensureCapturedBoardAnalyzed(c: CapturedFigure, figure: String): Unit =
     val bars = math.max(1, activeBars)
     val mirrored = c.controls.mirrored
-    if capturedBoardFigure == figure && capturedBoardBars == bars && capturedBoardMirrored == mirrored && capturedSoles.nonEmpty then return
+    val align    = currentCaptureAlignment
+    if capturedBoardFigure == figure && capturedBoardBars == bars && capturedBoardMirrored == mirrored && capturedBoardAlignment == align && capturedSoles.nonEmpty then return
     val totalCounts = bars * BarButton.CountsPerBar
     val firstAt = c.binding.firstCountAt
     val spc     = c.binding.secondsPerCount
@@ -1399,6 +1546,7 @@ final class App:
     capturedBoardFigure = figure
     capturedBoardBars = bars
     capturedBoardMirrored = mirrored
+    capturedBoardAlignment = align
     capturedSoles = allSoles
     capturedLeaderMarks = lMarks.result()
     capturedLeaderReviews = lRevs.result()
@@ -2085,6 +2233,7 @@ final class App:
     dom.window.setInterval(() => tickBarSwitch(), 25)
     dom.window.setInterval(() => save(), 500)
     renderer.setAnimationLoop { (_: Double) =>
+      captureStage.setAlignment(currentCaptureAlignment)
       captureStage.show(captured)
       captureStage.hideForTopView(topDown || videoView || boardView)
       if videoView || boardView then
@@ -2134,6 +2283,14 @@ final class App:
       footprintView.faceCamera(camera.position, controls.target)
       updateTransport()
       updateLeaderboard(currentBeat)
+      val showAlignGizmo = editMode && capture.active && !videoView && !boardView && captureStage.ready
+      if showAlignGizmo then
+        val poses = captureStage.dancerGizmoPoses(visibility.shows(Dancer.Leader), visibility.shows(Dancer.Follower))
+        dancerAlignView.update(poses, visible = true,
+          hovered = dancerAlignEditor.flatMap(_.hovered),
+          active = dancerAlignEditor.flatMap(_.active))
+      else dancerAlignView.hide()
+      if editMode then syncEditAlignUi()
       if videoView || boardView then footprintView.hide() // the Video and Leaderboard views hide floor footprints
       renderer.render(scene, camera)
       frames += 1
