@@ -7,6 +7,15 @@ import salsa.dsl.*
   */
 final case class SoleMark(center: Vec2, yaw: Double, soleY: Double = 0.0)
 
+/** Per-count classification for captured-motion footprints (from board edits, ML predictions, or default heuristics). */
+enum CapturedCountStep:
+  /** Pause / Neutral count (e.g. counts 4 and 8): emit NO footprint for this count. */
+  case Pause
+  /** Active step count with an explicit stepping foot (from board edit or ML prediction). */
+  case Stepping(foot: Foot)
+  /** Active step count whose stepping foot is inferred from sole motion / FootstepRule. */
+  case Auto
+
 /** Foot markers (footprints, FootprintView) placed under the soles of the rendered SMPL-X feet instead of under the
   * mannequins' DSL feet. Pure.
   *
@@ -147,15 +156,72 @@ object MotionFootprints:
   /** A foot counts as moving to a new spot when its sole is at least this far (m) from where it stood on the count before. */
   val StepDistance: Double = 0.06
 
-  /** Footprints of a captured motion without a DSL step list (the Crossbody Lead capture): only the footprints of the
-    * one 8-count (bar) on screen. Within that bar, for both feet of both dancers, a footprint is placed where a foot
-    * stands on a count: the count it arrived there (it moved at least StepDistance since the count before), plus the
-    * spot each foot stands on at the bar's first count. Counts of the bar up to and including the landed count are
-    * Completed (danced), later counts of the bar Planned (upcoming). Marks of one foot on the same spot are one
-    * footprint with all its counts. The stance mark of a dancer is the foot whose sole is lower on the landed count.
+  /** Is a board/ML category string a pause / neutral count (no footprint should be drawn)? */
+  def isPauseCategory(category: String): Boolean =
+    val norm = category.trim.toLowerCase
+    norm == "pause" || norm == "neutral" || norm == "hold"
+
+  /** Default Salsa count-grid step classification: pause on counts 4 and 8 (no footprint), Auto on active counts. */
+  val defaultCountStep: (Dancer, Int) => CapturedCountStep = (_, k) =>
+    if FootstepRule.numberOfCount(countOf(k)).isEmpty then CapturedCountStep.Pause
+    else CapturedCountStep.Auto
+
+  /** Resolves the per-count step rule for (dancer, beat) using:
+    *   1. User board edits (LeaderboardEdits / FollowerboardEdits) — highest priority
+    *   2. ML predictions (StepClassifierBundle) — second priority
+    *   3. Default Salsa count-grid rule (Pause on counts 4 & 8, Auto on active counts)
     */
-  def captured(figure: String, beat: Double, soleAt: (Dancer, Foot, Int) => SoleMark,
-      timing: Timing = Timing.On1): Vector[Footprint] =
+  def countStepResolver(
+      figure: String,
+      leaderEdits: LeaderboardEdits = LeaderboardEdits.Empty,
+      followerEdits: LeaderboardEdits = LeaderboardEdits.Empty,
+      mlBundle: StepClassifierBundle = StepClassifierBundle.Empty
+  ): (Dancer, Int) => CapturedCountStep =
+    val leaderMl   = mlBundle.forFigure(figure, Dancer.Leader)
+    val followerMl = mlBundle.forFigure(figure, Dancer.Follower)
+    (dancer, beat) =>
+      val bar   = math.max(0, beat) / Counts + 1
+      val count = countOf(beat)
+      val key   = LeaderboardRowKey(bar, count)
+      val edits = if dancer == Dancer.Leader then leaderEdits else followerEdits
+      val ml    = if dancer == Dancer.Leader then leaderMl else followerMl
+      val edit  = edits.get(figure, key)
+      val pred  = ml.get((bar, count))
+
+      edit.flatMap(_.category) match
+        case Some(cat) if isPauseCategory(cat) => CapturedCountStep.Pause
+        case Some(_) =>
+          edit.flatMap(_.foot) match
+            case Some(Some(f)) => CapturedCountStep.Stepping(f)
+            case Some(None)    => CapturedCountStep.Pause
+            case None =>
+              pred.flatMap(_.foot)
+                .map(CapturedCountStep.Stepping.apply)
+                .getOrElse(CapturedCountStep.Auto)
+        case None =>
+          edit.flatMap(_.foot) match
+            case Some(None)    => CapturedCountStep.Pause
+            case Some(Some(f)) => CapturedCountStep.Stepping(f)
+            case None =>
+              pred match
+                case Some(p) if isPauseCategory(p.category) || p.foot.isEmpty => CapturedCountStep.Pause
+                case Some(p) => CapturedCountStep.Stepping(p.foot.get)
+                case None    => defaultCountStep(dancer, beat)
+
+  /** Footprints of a captured motion without a DSL step list (the Crossbody Lead / Spot Turn captures): only the
+    * footprints of the one 8-count (bar) on screen. Pause / Neutral counts (such as 4 and 8) emit no footprint at all.
+    * Every non-pause count emits at most ONE stepping foot per dancer (and strictly one on Count 1), chosen from the
+    * board/ML classification when available, otherwise from which foot moved more since the previous count (with
+    * FootstepRule as tie-breaker). Counts up to and including the landed count are Completed (danced), later counts
+    * Planned (upcoming). Marks of one foot on the same spot are merged into one footprint with all its counts.
+    */
+  def captured(
+      figure: String,
+      beat: Double,
+      soleAt: (Dancer, Foot, Int) => SoleMark,
+      timing: Timing = Timing.On1,
+      countStep: (Dancer, Int) => CapturedCountStep = defaultCountStep
+  ): Vector[Footprint] =
     def mark(k: Int, dancer: Dancer, foot: Foot, status: FootprintStatus): Footprint =
       val s = soleAt(dancer, foot, k)
       Footprint(dancer, foot, Vector(countOf(k)), Vector(k), s.center, s.yaw, FootContact.Whole, status,
@@ -164,11 +230,29 @@ object MotionFootprints:
     val bar    = barBeats(beat)
     Dancer.values.toVector.flatMap { dancer =>
       val feet = Vector(Foot.Left, Foot.Right)
-      def arrives(k: Int, foot: Foot): Boolean =
-        k == bar.head || k <= 0 ||
-          (soleAt(dancer, foot, k).center - soleAt(dancer, foot, k - 1).center).length >= StepDistance
+      def movedDistance(k: Int, foot: Foot): Double =
+        if k <= 0 then 0.0
+        else (soleAt(dancer, foot, k).center - soleAt(dancer, foot, k - 1).center).length
+      def expectedOrLeft(k: Int): Foot =
+        FootstepRule.numberOfCount(countOf(k)).map(n => FootstepRule.expectedFoot(dancer, n)).getOrElse(Foot.Left)
+      def autoSteppingFoot(k: Int): Option[Foot] =
+        val dL = movedDistance(k, Foot.Left)
+        val dR = movedDistance(k, Foot.Right)
+        if k == bar.head then
+          if k > 0 && math.abs(dL - dR) > 1e-4 then Some(if dL > dR then Foot.Left else Foot.Right)
+          else Some(expectedOrLeft(k))
+        else
+          val best = math.max(dL, dR)
+          if best < StepDistance then None
+          else if math.abs(dL - dR) > 1e-4 then Some(if dL > dR then Foot.Left else Foot.Right)
+          else Some(expectedOrLeft(k))
+
       val marks = bar.flatMap { k =>
-        feet.filter(arrives(k, _)).map { foot =>
+        val chosenFoot: Option[Foot] = countStep(dancer, k) match
+          case CapturedCountStep.Pause          => None
+          case CapturedCountStep.Stepping(foot) => Some(foot)
+          case CapturedCountStep.Auto           => autoSteppingFoot(k)
+        chosenFoot.map { foot =>
           if k <= landed then mark(k, dancer, foot, FootprintStatus.Completed).copy(strength = CompletedStrength)
           else mark(k, dancer, foot, FootprintStatus.Planned).copy(strength = upcomingStrength(k - landed))
         }
@@ -188,13 +272,42 @@ object MotionFootprints:
       val withNext = merged.map(fp => if nextBeat.exists(fp.beats.contains) && fp.status == FootprintStatus.Planned then fp.copy(next = true) else fp)
       if landed < 0 then withNext
       else
-        val lower = feet.minBy(f => soleAt(dancer, f, landed).soleY)
-        val s     = mark(landed, dancer, lower, FootprintStatus.Completed)
-        withNext.indexWhere(fp => fp.foot == lower && (fp.center - s.center).length < SameSpot) match
-          case -1 => withNext :+ s.copy(stance = true, strength = Footprints.StanceStrength)
-          case i  =>
+        val isPause = countStep(dancer, landed) == CapturedCountStep.Pause
+        val lower   = feet.minBy(f => soleAt(dancer, f, landed).soleY)
+        val s       = mark(landed, dancer, lower, FootprintStatus.Completed)
+        withNext.indexWhere(fp => fp.foot == lower && fp.beats.exists(_ <= landed) && (fp.center - s.center).length < SameSpot) match
+          case i if i >= 0 =>
             val o = withNext(i)
-            withNext.updated(i, o.copy(beats = landed +: o.beats.filterNot(_ == landed), stance = true, status = FootprintStatus.Completed, strength = Footprints.StanceStrength, center = s.center, yaw = s.yaw))
+            val nextBeats = if isPause then o.beats else landed +: o.beats.filterNot(_ == landed)
+            withNext.updated(i, o.copy(beats = nextBeats, stance = true, status = FootprintStatus.Completed,
+              strength = Footprints.StanceStrength, center = s.center, yaw = s.yaw))
+          case _ if isPause =>
+            val latestIdx = withNext.zipWithIndex
+              .filter(_._1.beats.exists(_ <= landed))
+              .maxByOption(_._1.beats.filter(_ <= landed).max)
+              .map(_._2)
+            latestIdx match
+              case Some(i) =>
+                val o = withNext(i)
+                withNext.updated(i, o.copy(stance = true, status = FootprintStatus.Completed, strength = Footprints.StanceStrength))
+              case None => withNext
+          case _ =>
+            withNext.indexWhere(_.beats.contains(landed)) match
+              case i if i >= 0 =>
+                val o  = withNext(i)
+                val os = soleAt(dancer, o.foot, landed)
+                withNext.updated(i, o.copy(beats = landed +: o.beats.filterNot(_ == landed), stance = true,
+                  status = FootprintStatus.Completed, strength = Footprints.StanceStrength, center = os.center, yaw = os.yaw))
+              case _ =>
+                val latestIdx = withNext.zipWithIndex
+                  .filter(_._1.beats.exists(_ <= landed))
+                  .maxByOption(_._1.beats.filter(_ <= landed).max)
+                  .map(_._2)
+                latestIdx match
+                  case Some(i) =>
+                    val o = withNext(i)
+                    withNext.updated(i, o.copy(stance = true, status = FootprintStatus.Completed, strength = Footprints.StanceStrength))
+                  case None => withNext :+ s.copy(stance = true, strength = Footprints.StanceStrength)
     }
   /** Footprints of one foot on the same spot become one mark with all their counts. */
   def merge(prints: Vector[Footprint]): Vector[Footprint] =

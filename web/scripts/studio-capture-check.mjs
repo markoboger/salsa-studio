@@ -275,6 +275,16 @@ if (existsSync(fileURLToPath(new URL("../public/mocap/salsa_spot_turn_gvhmr_smpl
 
   const alignStatus = () => ev("JSON.stringify(window.salsaDancerAlign.status())").then(JSON.parse);
   const fpsNow = () => ev("JSON.stringify(window.salsaFootprintsScreen())").then(JSON.parse);
+  // Spot Turn footprint rules: no pause counts 4/8, strictly ONE footprint labeled 1 per dancer, and * legend in Edit HUD
+  const stFps = await fpsNow();
+  const countsOf = (f) => (f.beats || []).map((b) => ((b % 8) + 8) % 8 + 1);
+  const hasPause48 = stFps.some((f) => countsOf(f).includes(4) || countsOf(f).includes(8) || /(^|[^0-9])[48]([^0-9]|$)/.test(f.label || ""));
+  const leaderCount1 = stFps.filter((f) => f.dancer === "Leader" && countsOf(f).includes(1));
+  const followerCount1 = stFps.filter((f) => f.dancer === "Follower" && countsOf(f).includes(1));
+  const editLegend = await ev("document.querySelector('.edit-legend')?.textContent || ''");
+  check(!hasPause48 && leaderCount1.length === 1 && followerCount1.length === 1 && editLegend.includes("* = bearbeitet"),
+    "Spot Turn footprints: no 4/8 pause marks, strictly 1 Count-1 footprint per dancer (Leader=" + leaderCount1.length +
+    ", Follower=" + followerCount1.length + "), Edit HUD legend explains '*'");
   // Default OFF: no rings/arrows, footprints directly clickable
   const aOff = await alignStatus();
   const fpOff = (await fpsNow()).find((f) => f.dancer === "Leader") || (await fpsNow())[0];

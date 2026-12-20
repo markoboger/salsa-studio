@@ -46,12 +46,16 @@ class MotionFootprintsSpec extends AnyFunSuite with Matchers:
     val x = (if d == Dancer.Leader then -0.3 else 0.3) + (if f == Foot.Left then 0.08 else -0.08)
     SoleMark(Vec2(x, 0.2 * k), 0.0, if f == Foot.Right then 0.0 else 0.02)
 
-  test("captured footprints: only the one 8-count on screen, both feet of both dancers, stance on the landed count"):
+  test("captured footprints: only the one 8-count on screen, both feet of both dancers, no pause counts 4/8, stance on last step"):
     val prints = MotionFootprints.captured("Crossbody Lead", 3.2, travel)
     prints.map(_.dancer).distinct.size shouldBe 2
     prints.map(_.foot).distinct.size shouldBe 2
     prints.count(_.stance) shouldBe 2
-    prints.filter(_.stance).foreach(_.foot shouldBe Foot.Right)
+    // On pause count 4 (beat 3.2), no count 4 or 8 footprint is emitted; stance stays on count 3 (Leader Left, Follower Right)
+    prints.flatMap(_.counts) should not contain 4
+    prints.flatMap(_.counts) should not contain 8
+    prints.find(p => p.dancer == Dancer.Leader && p.stance).map(_.foot) shouldBe Some(Foot.Left)
+    prints.find(p => p.dancer == Dancer.Follower && p.stance).map(_.foot) shouldBe Some(Foot.Right)
     prints.forall(p => p.keys.forall(_.figure == "Crossbody Lead")) shouldBe true
     // every mark belongs to the first bar (beats 0..7)
     prints.flatMap(_.beats).foreach(k => (k >= 0 && k <= 7) shouldBe true)
@@ -126,3 +130,47 @@ class MotionFootprintsSpec extends AnyFunSuite with Matchers:
     stance.center shouldBe Vec2(0.02, 0.01)
     stance.yaw shouldBe 0.45
 
+  test("captured footprints emit ZERO footprints on pause/Neutral counts 4 and 8 even when feet move or landed on 4/8"):
+    for beat <- Seq(0.0, 3.2, 7.2) do
+      val prints = MotionFootprints.captured("Spot Turn", beat, travel)
+      prints.flatMap(_.counts) should not contain 4
+      prints.flatMap(_.counts) should not contain 8
+
+  test("captured footprints emit strictly ONE foot per dancer on Count 1 (never two feet labeled 1)"):
+    // Even when Leader's Right foot has lower soleY on beat 0, Leader gets strictly ONE footprint labeled 1 (Left)
+    val prints = MotionFootprints.captured("Spot Turn", 0.0, travel)
+    val leaderCount1 = prints.filter(p => p.dancer == Dancer.Leader && p.counts.contains(1))
+    val followerCount1 = prints.filter(p => p.dancer == Dancer.Follower && p.counts.contains(1))
+    leaderCount1.size shouldBe 1
+    leaderCount1.head.foot shouldBe Foot.Left
+    followerCount1.size shouldBe 1
+    followerCount1.head.foot shouldBe Foot.Right
+
+  test("countStepResolver respects ML predictions and board edits (Neutral removes footprint, Foot switch moves footprint)"):
+    val ml = StepClassifierBundle(predictions = Map(
+      ("Spot Turn", Dancer.Leader, 1, 1) -> StepPrediction("Spot Turn", Dancer.Leader, 1, 1, "Step", Some(Foot.Left), None, 0.99),
+      ("Spot Turn", Dancer.Leader, 1, 2) -> StepPrediction("Spot Turn", Dancer.Leader, 1, 2, "Rock", Some(Foot.Right), None, 0.99),
+      ("Spot Turn", Dancer.Leader, 1, 3) -> StepPrediction("Spot Turn", Dancer.Leader, 1, 3, "Step", Some(Foot.Left), None, 0.99),
+      ("Spot Turn", Dancer.Leader, 1, 4) -> StepPrediction("Spot Turn", Dancer.Leader, 1, 4, "Pause", None, None, 1.0),
+      ("Spot Turn", Dancer.Leader, 1, 5) -> StepPrediction("Spot Turn", Dancer.Leader, 1, 5, "Step", Some(Foot.Right), None, 0.99),
+      ("Spot Turn", Dancer.Leader, 1, 6) -> StepPrediction("Spot Turn", Dancer.Leader, 1, 6, "Rock", Some(Foot.Left), None, 0.99),
+      ("Spot Turn", Dancer.Leader, 1, 7) -> StepPrediction("Spot Turn", Dancer.Leader, 1, 7, "Step", Some(Foot.Right), None, 0.99),
+      ("Spot Turn", Dancer.Leader, 1, 8) -> StepPrediction("Spot Turn", Dancer.Leader, 1, 8, "Pause", None, None, 1.0)
+    ))
+    val basePrints = MotionFootprints.captured("Spot Turn", 2.0, travel,
+      countStep = MotionFootprints.countStepResolver("Spot Turn", mlBundle = ml))
+    val baseLeader = basePrints.filter(_.dancer == Dancer.Leader)
+    baseLeader.flatMap(_.counts).sorted shouldBe Vector(1, 2, 3, 5, 6, 7)
+    baseLeader.find(_.counts.contains(2)).map(_.foot) shouldBe Some(Foot.Right)
+
+    // Board edit: mark count 3 as Neutral/Pause and switch count 2 from Right to Left
+    val lEdits = LeaderboardEdits.Empty
+      .set("Spot Turn", LeaderboardRowKey(1, 3), LeaderboardRowEdit(category = Some("Pause")))
+      .set("Spot Turn", LeaderboardRowKey(1, 2), LeaderboardRowEdit(foot = Some(Some(Foot.Left))))
+    val editedPrints = MotionFootprints.captured("Spot Turn", 2.0, travel,
+      countStep = MotionFootprints.countStepResolver("Spot Turn", leaderEdits = lEdits, mlBundle = ml))
+    val editedLeader = editedPrints.filter(_.dancer == Dancer.Leader)
+    editedLeader.flatMap(_.counts) should not contain 3
+    editedLeader.flatMap(_.counts) should not contain 4
+    editedLeader.flatMap(_.counts) should not contain 8
+    editedLeader.find(_.counts.contains(2)).map(_.foot) shouldBe Some(Foot.Left)

@@ -538,7 +538,8 @@ final class App:
     val help = el[html.Div]("div", "edit-help",
       "Fu\u00dfspur ziehen: verschieben \u00b7 Bodenring/Pfeile um Figur: ganze Figur + Fu\u00dfspuren verschieben \u00b7 Griff ziehen: drehen \u00b7 Doppelklick: Step/Tap/Tipp \u00b7 danach Learn klicken")
     val legend = el[html.Div]("div", "edit-legend",
-      "Leader blau \u00b7 Follower rot \u00b7 kr\u00e4ftig: n\u00e4chster Schritt \u00b7 immer blasser: sp\u00e4tere \u00b7 ganz blass: getanzt \u00b7 Step: ganzer Fu\u00df \u00b7 Tap: Ballen \u00b7 Tipp: Spitze")
+      "Leader blau \u00b7 Follower rot \u00b7 kr\u00e4ftig: n\u00e4chster Schritt \u00b7 immer blasser: sp\u00e4tere \u00b7 ganz blass: getanzt \u00b7 Step: ganzer Fu\u00df \u00b7 Tap: Ballen \u00b7 Tipp: Spitze \u00b7 * = bearbeitet")
+    legend.title = "Sternchen (*) markiert eine bearbeitete Fu\u00dfspur (lokal gespeichert, geht beim n\u00e4chsten Learn mit)"
     editHint.append(help, editPivotBar, editAlignBar, legend, editReset)
     dancerAlignEditor = Some(DancerAlignEditor(
       renderer.domElement, camera, controls, dancerAlignView,
@@ -1550,10 +1551,12 @@ final class App:
     val lRevs  = Map.newBuilder[Int, FootstepReview]
     val fMarks = Map.newBuilder[Int, Footprint]
     val fRevs  = Map.newBuilder[Int, FootstepReview]
+    val stepRule = captureCountStep(figure)
     for bar <- 1 to bars do
       val barBeat = ((bar - 1) * BarButton.CountsPerBar).toDouble
       val prints  = MotionFootprints.captured(figure, barBeat,
-        (d, f, k) => allSoles.getOrElse((d, f, k), SoleMark(Vec2(0, 0), 0)))
+        (d, f, k) => allSoles.getOrElse((d, f, k), SoleMark(Vec2(0, 0), 0)),
+        countStep = stepRule)
       val chk = FootstepReview.checkCaptured(prints, exc)
       for p <- prints if p.dancer == Dancer.Leader && !p.stance; k <- p.beats do lMarks += k -> p.copy(beats = Vector(k))
       for rv <- chk.review if rv.dancer == Dancer.Leader do lRevs += rv.beat -> rv
@@ -1590,12 +1593,16 @@ final class App:
       val cur   = Math.floorMod(math.max(0, math.floor(currentBeat).toInt), beats) / BarButton.CountsPerBar + 1
       val next  = LeaderboardNav.step(cur, delta, bars)
       if next != cur then seekToRelativeBeat(((next - 1) * BarButton.CountsPerBar).toDouble)
+  private def captureCountStep(figure: String): (Dancer, Int) => CapturedCountStep =
+    MotionFootprints.countStepResolver(figure, leaderboardEdits, followerboardEdits, mlBundle)
   private def saveLeaderboardEdits(next: LeaderboardEdits): Unit =
     leaderboardEdits = next
+    capturedBoardFigure = ""
     try dom.window.localStorage.setItem(LeaderboardEdits.StorageKey, LeaderboardEdits.encode(next))
     catch case _: Throwable => ()
   private def saveFollowerboardEdits(next: LeaderboardEdits): Unit =
     followerboardEdits = next
+    capturedBoardFigure = ""
     try dom.window.localStorage.setItem(LeaderboardEdits.FollowerStorageKey, LeaderboardEdits.encode(next))
     catch case _: Throwable => ()
   /** The 3D "Leaderboard" (+45 deg left wing) whiteboard wall + interactive editable table overlay. */
@@ -1672,6 +1679,7 @@ final class App:
           val parsed = StepClassifierBundle.parseJson(txt)
           if !parsed.isEmpty then
             mlBundle = parsed
+            capturedBoardFigure = ""
             refreshMlButtons()
             leaderboard.forceRebuild()
             followerboard.forceRebuild()
@@ -1705,7 +1713,8 @@ final class App:
         if resp.ok then
           resp.text().`then`[Unit] { txt =>
             val parsed = StepClassifierBundle.parseJson(txt)
-            if !parsed.isEmpty then mlBundle = parsed
+            if !parsed.isEmpty then { mlBundle = parsed; capturedBoardFigure = "" }
+            capturedBoardFigure = ""
             mlBusy = false
             refreshMlButtons()
             leaderboard.forceRebuild()
@@ -2076,9 +2085,18 @@ final class App:
         case Some(_) =>
           val takeName = if capture.take.isCaptureOnly then capture.take.label else c.figure.name
           val rawPrints = MotionFootprints.captured(takeName, beat,
-            (d, f, k) => captureStage.soleMarks(c.clipTimeAt(k.toDouble)).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)))
+            (d, f, k) => captureStage.soleMarks(c.clipTimeAt(k.toDouble)).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)),
+            countStep = captureCountStep(takeName))
           val prints = rawPrints.map(footprintEdits.placed)
-          val exc = combinedBoardExceptions(takeName, FootstepReview.exceptionsOf(dancePlayer.timeline))
+          val baseExc = combinedBoardExceptions(takeName, FootstepReview.exceptionsOf(dancePlayer.timeline))
+          val curBar  = math.max(0, Footprints.landedBeat(beat)) / MotionFootprints.Counts + 1
+          val exc: FootstepReview.Exceptions = (d, count) =>
+            baseExc(d, count) || {
+              val ed = if d == Dancer.Leader then leaderboardEdits else followerboardEdits
+              ed.get(takeName, LeaderboardRowKey(curBar, count)).exists(e =>
+                e.foot.exists(_.isDefined) || e.category.exists(cat => !MotionFootprints.isPauseCategory(cat))
+              )
+            }
           val shown = checked(if capture.take.isCaptureOnly then capture.take.id else "basic-capture",
             FootstepReview.checkCaptured(prints, exc))
           ensureCapturedBoardAnalyzed(c, takeName)

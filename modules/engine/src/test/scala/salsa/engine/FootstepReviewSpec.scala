@@ -49,8 +49,12 @@ class FootstepReviewSpec extends AnyFunSuite with Matchers:
     e.shown shouldBe wrong
     e.review shouldBe empty
 
-  test("capture: footsteps matching the rule are drawn, the non-stepping foot at the bar start is flagged"):
-    val prints = MotionFootprints.captured("Crossbody Lead", 3.2, salsaSole).filterNot(_.stance)
+  private val wrongCount2Rule: (Dancer, Int) => CapturedCountStep = (d, k) =>
+    if d == Dancer.Leader && MotionFootprints.countOf(k) == 2 then CapturedCountStep.Stepping(Foot.Left)
+    else MotionFootprints.defaultCountStep(d, k)
+
+  test("capture: footsteps matching the rule are drawn, a wrong-foot step is flagged"):
+    val prints = MotionFootprints.captured("Crossbody Lead", 3.2, salsaSole, countStep = wrongCount2Rule).filterNot(_.stance)
     val c = FootstepReview.checkCaptured(prints)
     c.shown should not be empty
     c.shown.foreach { p =>
@@ -66,7 +70,7 @@ class FootstepReviewSpec extends AnyFunSuite with Matchers:
     prints.foreach(p => (c.shown.contains(p) || c.review.exists(r => r.dancer == p.dancer && r.foot == p.foot)) shouldBe true)
 
   test("capture: an explicitly marked exception is drawn instead of flagged"):
-    val prints = MotionFootprints.captured("Crossbody Lead", 3.2, salsaSole).filterNot(_.stance)
+    val prints = MotionFootprints.captured("Crossbody Lead", 3.2, salsaSole, countStep = wrongCount2Rule).filterNot(_.stance)
     val before = FootstepReview.checkCaptured(prints)
     val exc: FootstepReview.Exceptions = (d, count) => d == Dancer.Leader && count == 2
     val after = FootstepReview.checkCaptured(prints, exc)
