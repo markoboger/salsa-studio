@@ -436,6 +436,13 @@ object PivotArc:
   /** Radius around the ball-of-foot pivot center (ball is at v = +0.17, heel at v = -0.50 -> 0.67 * length + clearance). */
   def radiusFor(dancer: Dancer): Double = FootprintShape.of(dancer).length * 0.67 + Clearance
 
+  /** Maximum distance (m) between an arc centre and the ball of the footprint it rotates. */
+  val MatchDistance: Double = 0.15
+
+  /** The footprint danced most recently at or before beat (none from the future). */
+  def latestPast(prints: Vector[Footprint], beat: Int): Option[Footprint] =
+    prints.filter(_.beats.exists(_ <= beat)).maxByOption(_.beats.filter(_ <= beat).max)
+
   private def otherFoot(f: Foot): Foot = if f == Foot.Left then Foot.Right else Foot.Left
 
   /** Builds the active stationary floor PivotArcs for Leader and/or Follower from their current board rows and
@@ -462,13 +469,14 @@ object PivotArc:
           val dPrints = prints.filter(_.dancer == table.dancer)
           val supportFoot: Option[Foot] = row.foot match
             case Some(stepping) => Some(otherFoot(stepping))
-            case None           => dPrints.find(_.stance).map(_.foot)
+            case None           =>
+              // Pause counts (4 / 8): the stance foot, else the foot of the latest footprint danced so far (Foot 3 / 7)
+              dPrints.find(_.stance).map(_.foot)
+                .orElse(latestPast(dPrints, row.beat).map(_.foot))
           supportFoot.flatMap { sf =>
             val supportPrint: Option[Footprint] =
               dPrints.find(p => p.foot == sf && p.stance)
-                .orElse(dPrints.filter(p => p.foot == sf && p.beats.exists(_ <= row.beat))
-                  .sortBy(p => -p.beats.filter(_ <= row.beat).max).headOption)
-                .orElse(dPrints.find(_.foot == sf))
+                .orElse(latestPast(dPrints.filter(_.foot == sf), row.beat)) // never a future footprint
             val anchor: Option[(Vec2, Double)] = supportPrint match
               case Some(fp) =>
                 val ballWorld = fp.ballCenter
@@ -502,9 +510,11 @@ object PivotArc:
       val arcByFoot = arcs.map(a => (a.dancer, a.foot) -> a).toMap
       val targetIndex: Map[(Dancer, Foot), Int] = arcs.flatMap { arc =>
         val candidates = prints.zipWithIndex.filter { (fp, _) => fp.dancer == arc.dancer && fp.foot == arc.foot }
+        // only the footprint under the arc (its ball within MatchDistance): never a future footprint elsewhere
+        val near = candidates.filter((fp, _) => (fp.ballCenter - arc.center).length < MatchDistance)
         val chosen =
-          candidates.find(_._1.stance)
-            .orElse(candidates.minByOption { (fp, _) => (fp.ballCenter - arc.center).length })
+          near.find(_._1.stance)
+            .orElse(near.minByOption { (fp, _) => (fp.ballCenter - arc.center).length })
         chosen.map { (_, idx) => (arc.dancer, arc.foot) -> idx }
       }.toMap
       prints.zipWithIndex.map { (fp, idx) =>

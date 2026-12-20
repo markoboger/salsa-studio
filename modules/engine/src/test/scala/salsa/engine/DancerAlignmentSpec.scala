@@ -168,3 +168,28 @@ class DancerAlignmentSpec extends AnyFunSuite with Matchers:
     DancerAlignGizmo.ArrowTipRadius - DancerAlignGizmo.ArrowHeadLength should be > DancerAlignGizmo.ArrowStartRadius
     DancerAlignGizmo.RingHalfWidth should be < 0.02
   }
+
+  test("DancerAlignSupport: captures and the video-driven BasicStep are supported, with separate storage keys") {
+    DancerAlignSupport.supported(captureActive = true, videoDriven = false) shouldBe true
+    DancerAlignSupport.supported(captureActive = false, videoDriven = true) shouldBe true
+    DancerAlignSupport.supported(captureActive = false, videoDriven = false) shouldBe false
+    DancerAlignSupport.storageKey("Spot Turn", captureActive = true, videoDriven = false) shouldBe Some("Spot Turn")
+    DancerAlignSupport.storageKey("BasicStep", captureActive = false, videoDriven = true) shouldBe Some("BasicStep (video-driven)")
+    DancerAlignSupport.storageKey("Guapea", captureActive = false, videoDriven = false) shouldBe None
+    val all = DancerAlignments.Empty
+      .update("BasicStep (video-driven)", Dancer.Leader)(_.translate(0.1, 0.0))
+      .update("BasicStep", Dancer.Follower)(_.translate(0.0, 0.2))
+    DancerAlignSupport.alignmentOf(all, "BasicStep", captureActive = false, videoDriven = true) shouldBe
+      CaptureAlignment(DancerShift(0.1, 0.0), DancerShift.Zero)
+    DancerAlignSupport.alignmentOf(all, "BasicStep", captureActive = true, videoDriven = false) shouldBe
+      CaptureAlignment(DancerShift.Zero, DancerShift(0.0, 0.2))
+    DancerAlignSupport.alignmentOf(all, "BasicStep", captureActive = false, videoDriven = false) shouldBe CaptureAlignment.Zero
+    val back = DancerAlignmentCodec.decode(DancerAlignmentCodec.encode(all)).toOption.get
+    back.forFigure("BasicStep (video-driven)").leader shouldBe DancerShift(0.1, 0.0)
+  }
+
+  test("Pivot arcs are floor marks: no overlay, depth-tested like the footprints") {
+    PivotArcLayer.Overlay shouldBe false
+    PivotArcLayer.depthTest shouldBe FootprintLayer.DepthTest
+    FootprintLayer.DepthTest shouldBe true
+  }

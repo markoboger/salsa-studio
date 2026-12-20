@@ -388,6 +388,49 @@ if (existsSync(fileURLToPath(new URL("../public/mocap/salsa_spot_turn_gvhmr_smpl
   await sleep(200);
 }
 
+// 3c. The same alignment gizmo on the video-driven BasicStep (SMPL-X Neutral (Clothed), procedural, not a capture)
+{
+  const vStatus = () => ev("JSON.stringify(window.salsaDancerAlign.status())").then(JSON.parse);
+  const vFps = () => ev("JSON.stringify(window.salsaFootprintsScreen())").then(JSON.parse);
+  await ev("localStorage.removeItem('salsa-studio.capture-dancer-alignment.v1')");
+  await setControl("capture-model", "smplx-clothed");
+  await setControl("capture-figure", "BasicStep");
+  let v0 = await vStatus();
+  for (let i = 0; i < 60 && !(v0.videoDriven && Number.isFinite(v0.leader.hipX)); i++) { await sleep(200); v0 = await vStatus(); }
+  await clickSel("button.edit-toggle");
+  await sleep(400);
+  const bar = await ev("JSON.stringify((() => { const b = document.getElementById('edit-align-bar'); const t = document.getElementById('edit-align-toggle'); return { bar: b && b.style.display !== 'none', text: t && t.textContent }; })())").then(JSON.parse);
+  v0 = await vStatus();
+  check(v0.videoDriven && v0.supported && !v0.captureActive && bar.bar && /Aus/.test(bar.text) && v0.gizmoOn === false && v0.visible === false,
+    "video-driven BasicStep Edit mode: 'Figur verschieben' toggle shown, default OFF, no gizmo (" + bar.text + ")");
+  await clickSel("#edit-align-toggle");
+  await sleep(400);
+  const v1 = await vStatus();
+  const gL = v1.gizmos.find((g) => g.dancer === "Leader"), gF = v1.gizmos.find((g) => g.dancer === "Follower");
+  check(v1.visible && gL && gF && gL.arrows.forward && gF.arrows.right, "video-driven BasicStep: toggle ON shows Leader/Follower floor rings + 4 arrows");
+  const fpA = (await vFps()).filter((f) => f.dancer === "Leader");
+  await ev("(() => { const cv = document.querySelector('#app canvas');" +
+    " cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, clientX: " + gL.arrows.forward.x + ", clientY: " + gL.arrows.forward.y + " }));" +
+    " window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 9, clientX: " + gL.arrows.forward.x + ", clientY: " + gL.arrows.forward.y + " })); })()");
+  await sleep(400);
+  const v2 = await vStatus();
+  const fpB = (await vFps()).filter((f) => f.dancer === "Leader");
+  const step = Math.hypot(v2.leader.dx, v2.leader.dz);
+  const hipOk = Math.hypot((v2.leader.hipX - v1.leader.hipX) - v2.leader.dx, (v2.leader.hipZ - v1.leader.hipZ) - v2.leader.dz) < 0.003;
+  const fpOk = fpA.length > 0 && fpA.length === fpB.length && fpA.every((f, i) => Math.hypot((fpB[i].wx - f.wx) - v2.leader.dx, (fpB[i].wz - f.wz) - v2.leader.dz) < 0.003);
+  const folOk = v2.follower.dx === 0 && v2.follower.dz === 0 && Math.hypot(v2.follower.hipX - v1.follower.hipX, v2.follower.hipZ - v1.follower.hipZ) < 0.003;
+  check(Math.abs(step - 0.05) < 0.003 && hipOk && fpOk && folOk,
+    "video-driven BasicStep: Leader Forward arrow moves the SMPL-X Leader + all " + fpB.length + " Leader footprints 5.0 cm in lockstep (Follower untouched)");
+  const stored = await ev("localStorage.getItem('salsa-studio.capture-dancer-alignment.v1') || ''");
+  check(/BasicStep \(video-driven\)/.test(stored), "video-driven BasicStep alignment stored under its own key");
+  await clickSel("#edit-align-reset-both");
+  const v3 = await vStatus();
+  check(v3.leader.dx === 0 && v3.leader.dz === 0 && Math.hypot(v3.leader.hipX - v1.leader.hipX, v3.leader.hipZ - v1.leader.hipZ) < 0.003,
+    "video-driven BasicStep: Reset Both puts the Leader back");
+  await clickSel("button.edit-toggle");
+  await sleep(200);
+}
+
 // 4. back to the mannequins
 await setControl("capture-model", "mannequin");
 await sleep(500);

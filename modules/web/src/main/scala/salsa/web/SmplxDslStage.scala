@@ -1,7 +1,7 @@
 package salsa.web
 
 import salsa.dsl.{Dancer, Foot, Placement, Vec2}
-import salsa.engine.SoleMark
+import salsa.engine.{CaptureAlignment, DancerAlignGizmo, SoleMark}
 import salsa.engine.{DancerPose, SmplxNeutral, SmplxPose, SmplxRetarget, SmplxSkeleton, Vec3, VideoBasicStep, VideoDrivenFrame, SmplxGrounding}
 import salsa.web.three.*
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -33,6 +33,32 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
   private var lastPoses: Option[(SmplxPose, SmplxPose)] = None
   private var videoDriven = false // the last frame came from VideoBasicStep (the video-driven Basic Step)
   private var lastVideoFrames: Option[(VideoDrivenFrame, VideoDrivenFrame)] = None
+  private var alignment: CaptureAlignment = CaptureAlignment.Zero
+
+  /** Per-dancer floor shift (video-driven BasicStep alignment), added to each dancer's placement. */
+  def setAlignment(a: CaptureAlignment): Unit = alignment = a
+
+  private def which(d: Dancer): salsa.dsl.Dancer =
+    if dancers.exists(_._2 eq d) then salsa.dsl.Dancer.Follower else salsa.dsl.Dancer.Leader
+
+  /** World position of a dancer's pelvis (headless checks; includes the alignment shift). */
+  def dancerWorldCenter(dn: salsa.dsl.Dancer): Option[Vec3] =
+    dancers.map { ds =>
+      val d = if dn == salsa.dsl.Dancer.Leader then ds._1 else ds._2
+      root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+      worldPos(d.bones(0))
+    }
+
+  /** Floor gizmo poses (pelvis on the floor, facing yaw) of the visible SMPL-X dancers. */
+  def dancerGizmoPoses(leaderVisible: Boolean, followerVisible: Boolean): Vector[DancerAlignGizmo.DancerGizmoPose] =
+    dancers.fold(Vector.empty) { ds =>
+      root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+      Vector((ds._1, salsa.dsl.Dancer.Leader, leaderVisible), (ds._2, salsa.dsl.Dancer.Follower, followerVisible))
+        .filter(_._3).map { (d, dn, _) =>
+          val c = worldPos(d.bones(0))
+          DancerAlignGizmo.DancerGizmoPose(dn, Vec2(c.x, c.z), d.node.rotation.y)
+        }
+    }
 
   /** Shows (loading on first use) or hides the SMPL-X dancers; each dancer can be hidden like a mannequin. */
   def show(on: Boolean, leaderShown: Boolean = true, followerShown: Boolean = true): Unit =
@@ -106,7 +132,8 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
     }
 
   private def place(d: Dancer, placement: Placement, p: SmplxPose): Unit =
-    d.node.position.set(placement.anchor.x, 0, placement.anchor.z)
+    val s = alignment.of(which(d))
+    d.node.position.set(placement.anchor.x + s.dx, 0, placement.anchor.z + s.dz)
     d.node.rotation.y = placement.yaw
     var i = 0
     while i < d.bones.length do
@@ -254,6 +281,8 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
     */
   def videoSoles(steps: VideoBasicStep, position: Double): Option[Map[(salsa.dsl.Dancer, Foot), SoleMark]] =
     dancers.map { ds =>
+      val applied = alignment
+      alignment = CaptureAlignment.Zero // the cached soles are sampled unshifted; the shift is added below
       val samples = soleSampleCache.filter(_._1 eq steps).map(_._2).getOrElse {
         val meshes = soleMeshes(ds)
         val n      = 8 * SoleSteps
@@ -273,6 +302,7 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
           acc.result().toMap
         }
         // pose back
+        alignment = applied
         lastVideoFrames match
           case Some((lf, ff)) =>
             place(ds._1, lf.placement, SmplxGrounding.grounded(ds._1.skeleton, lf.pose))
@@ -283,6 +313,7 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
         soleSampleCache = Some((steps, out))
         out
       }
+      alignment = applied
       val n = samples.size
       val x = (((position % 8) + 8) % 8) * SoleSteps
       val i = math.floor(x).toInt % n
@@ -291,7 +322,7 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
       samples(i).map { (k, a) =>
         val b  = samples(j)(k)
         val dy = math.atan2(math.sin(b.yaw - a.yaw), math.cos(b.yaw - a.yaw))
-        k -> SoleMark(a.center + (b.center - a.center) * t, a.yaw + dy * t, a.soleY + (b.soleY - a.soleY) * t)
+        k -> applied.of(k._1).applyTo(SoleMark(a.center + (b.center - a.center) * t, a.yaw + dy * t, a.soleY + (b.soleY - a.soleY) * t))
       }
     }
 

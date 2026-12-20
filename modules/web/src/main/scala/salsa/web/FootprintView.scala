@@ -2,7 +2,7 @@ package salsa.web
 
 import org.scalajs.dom
 import salsa.dsl.{Dancer, Foot, FootContact, Vec2}
-import salsa.engine.{PivotArc, Footprint, FootprintColors, FootprintEdits, FootprintGlow, FootprintKey, FootprintLayer, FootprintShape, FootprintStatus, FootprintStyle, Footprints, KeyValueFootprintEditStore, ShoeOutline}
+import salsa.engine.{PivotArc, PivotArcLayer, Footprint, FootprintColors, FootprintEdits, FootprintGlow, FootprintKey, FootprintLayer, FootprintShape, FootprintStatus, FootprintStyle, Footprints, KeyValueFootprintEditStore, ShoeOutline}
 import salsa.web.three.{BufferGeometry, Group, Material, Mesh, OrbitControls, PerspectiveCamera, PlaneGeometry, Vector3}
 import scala.collection.mutable
 import scala.scalajs.js
@@ -333,6 +333,19 @@ final class FootprintView(parent: Group):
       }
       if root.visible then renderFootprints()
 
+  /** Pivot arc / progress meshes and how many of them are depth-tested (headless checks). */
+  /** depthTest of the material the Pivot arcs and their progress indicator are built with. */
+  def pivotMaterialDepthTest: Boolean =
+    material(0xffffff, 0.75, overlay = PivotArcLayer.Overlay).asInstanceOf[js.Dynamic].depthTest.asInstanceOf[Boolean]
+
+  def pivotDepthInfo: (Int, Int) =
+    var n = 0; var tested = 0
+    pivotRoot.asInstanceOf[js.Dynamic].traverse((o: js.Dynamic) =>
+      if !js.isUndefined(o.material) && o.material != null then
+        n += 1
+        if o.material.depthTest.asInstanceOf[Boolean] then tested += 1)
+    (n, tested)
+
   def currentPivotArcs: Vector[PivotArc] = if pivotRoot.visible then shownPivotArcs else Vector.empty
 
   private def arcRibbon(startYaw: Double, sweep: Double, r: Double, halfW: Double): BufferGeometry =
@@ -384,10 +397,10 @@ final class FootprintView(parent: Group):
     val headGeo = ShapeGeometry(polygon(Vector(tipPt, bOut, bIn)), 1)
 
     val cFill    = FootprintColors.of(arc.dancer, arc.foot)
-    val darkMat  = material(0x0f172a, 0.68, overlay = true)
-    val guideMat = material(cFill, 0.34, overlay = true)
-    val headMat  = material(cFill, 0.60, overlay = true)
-    val tickMat  = material(0xffffff, 0.75, overlay = true)
+    val darkMat  = material(0x0f172a, 0.68, overlay = PivotArcLayer.Overlay)
+    val guideMat = material(cFill, 0.34, overlay = PivotArcLayer.Overlay)
+    val headMat  = material(cFill, 0.60, overlay = PivotArcLayer.Overlay)
+    val tickMat  = material(0xffffff, 0.75, overlay = PivotArcLayer.Overlay)
     g.add(flat(trackGeo, darkMat, 0.0, OrderLabel - 1))
     g.add(flat(guideGeo, guideMat, Lift * 0.2, OrderLabel - 1))
     g.add(flat(startTick, tickMat, Lift * 0.3, OrderLabel))
@@ -430,7 +443,7 @@ final class FootprintView(parent: Group):
     val bodySweep = sweep - dir * headAngle
     val progSweep = sweep * p
     val cNeon     = FootprintColors.neon(arc.dancer, arc.foot)
-    val fillMat   = material(cNeon, 0.98, overlay = true)
+    val fillMat   = material(cNeon, 0.98, overlay = PivotArcLayer.Overlay)
     val haloMat   = glow(cNeon, 0.42, additive = true)
 
     // Filled neon progress bar inside the stationary arc track
@@ -455,8 +468,8 @@ final class FootprintView(parent: Group):
     val curA     = arc.currentYaw
     val rimGeo   = radialTick(curA, r - halfW * 1.25, r + halfW * 1.25, 0.0055)
     val ptrGeo   = radialTick(curA, r - halfW * 1.10, r + halfW * 1.10, 0.0032)
-    val rimMat   = material(0x0f172a, 0.92, overlay = true)
-    val ptrMat   = material(0xffffff, 0.98, overlay = true)
+    val rimMat   = material(0x0f172a, 0.92, overlay = PivotArcLayer.Overlay)
+    val ptrMat   = material(0xffffff, 0.98, overlay = PivotArcLayer.Overlay)
     prog.add(flat(rimGeo, rimMat, Lift * 0.70, OrderLabel + 1))
     prog.add(flat(ptrGeo, ptrMat, Lift * 0.80, OrderLabel + 1))
 

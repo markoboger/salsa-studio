@@ -276,33 +276,46 @@ final class App:
     AlignDirection.Right    -> el[html.Button]("button", "edit-pivot-btn edit-align-nudge", "\u2192")
   )
 
+  /** The dancer alignment applies to the video captures and to the video-driven BasicStep. */
+  private def dancerAlignSupported: Boolean = DancerAlignSupport.supported(capture.active, videoDrivenActive)
+
+  private def alignmentKey: Option[String] =
+    DancerAlignSupport.storageKey(activeFigureName, capture.active, videoDrivenActive)
+
   private def currentCaptureAlignment: CaptureAlignment =
-    if capture.active then dancerAlignments.forFigure(activeFigureName) else CaptureAlignment.Zero
+    DancerAlignSupport.alignmentOf(dancerAlignments, activeFigureName, capture.active, videoDrivenActive)
+
+  private def applyDancerAlignment(): Unit =
+    val a = currentCaptureAlignment
+    captureStage.setAlignment(if capture.active then a else CaptureAlignment.Zero)
+    val v = if !capture.active && videoDrivenActive then a else CaptureAlignment.Zero
+    smplxNeutralStage.setAlignment(v)
+    smplxClothedStage.setAlignment(v)
 
   private def persistDancerAlignments(next: DancerAlignments): Unit =
     dancerAlignments = next
     try dom.window.localStorage.setItem(DancerAlignmentCodec.StorageKey, DancerAlignmentCodec.encode(next))
     catch case _: Throwable => ()
-    captureStage.setAlignment(currentCaptureAlignment)
+    applyDancerAlignment()
     syncEditAlignUi()
 
   private def shiftCaptureDancer(dancer: Dancer, delta: Vec2): Unit =
-    if capture.active then
-      persistDancerAlignments(dancerAlignments.update(activeFigureName, dancer)(_ + delta))
+    alignmentKey.foreach(k => persistDancerAlignments(dancerAlignments.update(k, dancer)(_ + delta)))
 
   private def nudgeCaptureDancer(dancer: Dancer, dir: AlignDirection, fine: Boolean = false): Unit =
-    if capture.active then
+    if dancerAlignSupported then
       val yaw = dancerAlignView.currentPoses.find(_.dancer == dancer).map(_.yaw).getOrElse(0.0)
       val step = if fine then DancerAlignGizmo.FineNudgeStepMeters else DancerAlignGizmo.NudgeStepMeters
       shiftCaptureDancer(dancer, dir.worldUnit(yaw) * step)
 
   private def resetCaptureDancer(dancer: Dancer): Unit =
-    if capture.active then
-      persistDancerAlignments(dancerAlignments.resetDancer(activeFigureName, dancer))
+    alignmentKey.foreach(k => persistDancerAlignments(dancerAlignments.resetDancer(k, dancer)))
 
   private def resetCaptureAlignment(): Unit =
-    if capture.active then
-      persistDancerAlignments(dancerAlignments.resetFigure(activeFigureName))
+    alignmentKey.foreach(k => persistDancerAlignments(dancerAlignments.resetFigure(k)))
+
+  private def alignWorldCenter(d: Dancer): Option[Vec3] =
+    if capture.active then captureStage.dancerWorldCenter(d) else smplxDsl.dancerWorldCenter(d)
 
   private def fmtCm(m: Double): String =
     val tenths = math.round(m * 1000.0)
@@ -311,7 +324,7 @@ final class App:
     sign + (absT / 10).toString + "." + (absT % 10).toString
 
   private def syncEditAlignUi(): Unit =
-    val show = editMode && capture.active
+    val show = editMode && dancerAlignSupported
     editAlignBar.style.display = if show then "" else "none"
     editAlignToggle.textContent = if alignGizmo.on then "Figur verschieben: An" else "Figur verschieben: Aus"
     editAlignToggle.className = if alignGizmo.on then "edit-align-switch active" else "edit-align-switch"
@@ -544,16 +557,20 @@ final class App:
     dancerAlignEditor = Some(DancerAlignEditor(
       renderer.domElement, camera, controls, dancerAlignView,
       editMode = () => editMode,
-      captureActive = () => alignGizmo.gizmoActive(editMode, capture.active),
+      captureActive = () => alignGizmo.gizmoActive(editMode, dancerAlignSupported),
       beforeEdit = () => if clock.isDefined then pauseHere(),
       shiftBy = (d, delta) => shiftCaptureDancer(d, delta),
       onSelectDancer = d => { selectedAlignDancer = d; syncEditAlignUi() }
     ))
+    dom.window.asInstanceOf[js.Dynamic].salsaPivotDepth = () => {
+      val (n, t) = footprintView.pivotDepthInfo
+      js.Dynamic.literal(meshes = n, depthTested = t, materialDepthTest = footprintView.pivotMaterialDepthTest)
+    }
     dom.window.asInstanceOf[js.Dynamic].salsaDancerAlign = js.Dynamic.literal(
       status = () => {
         val a = currentCaptureAlignment
-        val lHip = captureStage.dancerWorldCenter(Dancer.Leader)
-        val fHip = captureStage.dancerWorldCenter(Dancer.Follower)
+        val lHip = alignWorldCenter(Dancer.Leader)
+        val fHip = alignWorldCenter(Dancer.Follower)
         val gizmos = js.Array(dancerAlignView.currentPoses.map { pose =>
           val (cx, cy) = screen(pose.center)
           val (rx, ry) = screen(DancerAlignGizmo.ringPoint(pose))
@@ -572,6 +589,8 @@ final class App:
           activeFigure = activeFigureName,
           editMode = editMode,
           captureActive = capture.active,
+          supported = dancerAlignSupported,
+          videoDriven = videoDrivenActive,
           visible = dancerAlignView.root.visible,
           gizmoOn = alignGizmo.on,
           selectedDancer = selectedAlignDancer.toString,
@@ -2272,7 +2291,7 @@ final class App:
     dom.window.setInterval(() => tickBarSwitch(), 25)
     dom.window.setInterval(() => save(), 500)
     renderer.setAnimationLoop { (_: Double) =>
-      captureStage.setAlignment(currentCaptureAlignment)
+      applyDancerAlignment()
       captureStage.show(captured)
       captureStage.hideForTopView(topDown || videoView || boardView)
       if videoView || boardView then
@@ -2322,9 +2341,11 @@ final class App:
       footprintView.faceCamera(camera.position, controls.target)
       updateTransport()
       updateLeaderboard(currentBeat)
-      val showAlignGizmo = alignGizmo.gizmoActive(editMode, capture.active) && !videoView && !boardView && captureStage.ready
+      val alignReady = if capture.active then captureStage.ready else videoDrivenActive && smplxDsl.ready
+      val showAlignGizmo = alignGizmo.gizmoActive(editMode, dancerAlignSupported) && !videoView && !boardView && alignReady
       if showAlignGizmo then
-        val poses = captureStage.dancerGizmoPoses(visibility.shows(Dancer.Leader), visibility.shows(Dancer.Follower))
+        val (lv, fv) = (visibility.shows(Dancer.Leader), visibility.shows(Dancer.Follower))
+        val poses = if capture.active then captureStage.dancerGizmoPoses(lv, fv) else smplxDsl.dancerGizmoPoses(lv, fv)
         dancerAlignView.update(poses, visible = true,
           hovered = dancerAlignEditor.flatMap(_.hovered),
           active = dancerAlignEditor.flatMap(_.active))

@@ -606,6 +606,9 @@ async function countThenArrows(c, board, bar, count, tag) {
     const syncedRow = boardAfter.rows.find(r => r.pivot === -180);
     check(editSt1.pivotDeg === -180 && !!syncedRow,
       "Inline Pivot edit (-180 deg) synced bidirectionally with " + targetFp.dancer + " board (pivotDeg=" + editSt1.pivotDeg + ", syncedRow=" + (syncedRow ? "B" + syncedRow.bar + "C" + syncedRow.count : "none") + ")");
+    await sleep(300);
+    const pvDepth = await c.json("window.salsaPivotDepth()");
+    check(pvDepth.materialDepthTest === true && pvDepth.depthTested === pvDepth.meshes, "Pivot arc + progress material is depth-tested on the floor like the footprints (material depthTest=" + pvDepth.materialDepthTest + ", drawn meshes " + pvDepth.depthTested + "/" + pvDepth.meshes + ")");
 
     // 5. Verify Learn button (replaces Speichern) + unified JSON payload + ML status API
     const learnBtnText = await c.ev("document.getElementById('edit-learn-btn').textContent.trim()");

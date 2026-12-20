@@ -240,3 +240,24 @@ final case class AlignGizmoToggle(on: Boolean = AlignGizmoToggle.DefaultOn):
 object AlignGizmoToggle:
   val DefaultOn: Boolean = false
   val Off: AlignGizmoToggle = AlignGizmoToggle(false)
+
+/** Where the Leader/Follower alignment applies: every video capture and the video-driven BasicStep (SMPL-X DSL bodies
+  * driven by the GVHMR cycle). The video-driven BasicStep keeps its own stored key so it never mixes with the GVHMR
+  * BasicStep capture take of the same name.
+  */
+object DancerAlignSupport:
+  val VideoDrivenSuffix: String = " (video-driven)"
+  def supported(captureActive: Boolean, videoDriven: Boolean): Boolean = captureActive || videoDriven
+  def storageKey(figure: String, captureActive: Boolean, videoDriven: Boolean): Option[String] =
+    if captureActive then Some(figure)
+    else if videoDriven then Some(figure + VideoDrivenSuffix)
+    else None
+  def alignmentOf(all: DancerAlignments, figure: String, captureActive: Boolean, videoDriven: Boolean): CaptureAlignment =
+    storageKey(figure, captureActive, videoDriven).fold(CaptureAlignment.Zero)(all.forFigure)
+
+/** The Pivot arc arrows and their progress indicator are floor marks like the footprints: depth-tested (no overlay),
+  * so the dancers' legs are drawn in front of them.
+  */
+object PivotArcLayer:
+  val Overlay: Boolean   = false
+  def depthTest: Boolean = !Overlay && FootprintLayer.DepthTest
