@@ -201,9 +201,13 @@ object VideoWallStage:
   def videoOf(t: CaptureTake): String = t match
     case CaptureTake.BasicStep     => Asset
     case CaptureTake.CrossbodyLead => "mocap/salsa_crossbody_lead_gvhmr_video.mp4"
+    case CaptureTake.SpotTurn      => "mocap/salsa_spot_turn_gvhmr_video.mp4"
+    case CaptureTake.SheGoes       => "mocap/salsa_she_goes_gvhmr_video.mp4"
   def audioOf(t: CaptureTake): String = t match
     case CaptureTake.BasicStep     => AudioAsset
     case CaptureTake.CrossbodyLead => "mocap/salsa_crossbody_lead_gvhmr_audio.m4a"
+    case CaptureTake.SpotTurn      => "mocap/salsa_spot_turn_gvhmr_audio.m4a"
+    case CaptureTake.SheGoes       => "mocap/salsa_she_goes_gvhmr_audio.m4a"
   /** GVHMR's input video of projects/basic, symlinked into the ignored web/public/mocap. */
   val Asset: String = "mocap/salsa_basic_gvhmr_video.mp4"
   /** The take's music: the AAC track of the source video oz96GcLCAs8.mp4 (GVHMR's input.mp4 has no audio). */

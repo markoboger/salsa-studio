@@ -149,10 +149,83 @@ object CapturedFigures:
   /** The sources the Crossbody Lead take exists for. */
   val crossbodyLeadSources: Set[CaptureSource] = Set(CaptureSource.Smplx, CaptureSource.SmplxClothed)
 
-  /** The capture of a take ("basic" or "crossbody-lead") on a source; a take the source lacks falls back to its
-    * Basic Step.
+  // ---------- Spot Turn (projects/spot_turn, source video rQDJl9ZlcwQ.mp4) ----------
+
+  /** The Spot Turn figure name in the viewer (the Figure menu, activeFigure). */
+  val SpotTurnName: String = "Spot Turn"
+
+  /** Frames of the GVHMR take 000000000_000000265 (projects/spot_turn), one per video frame at 29.97 fps. */
+  val spotTurnFrames: Int = 265
+
+  /** Beat calibration of the Spot Turn take (tools/mocap/calibrate_audio_beat.py,
+    * salsa-gvhmr-work/salsa_spot_turn_gvhmr_beat.json): 190.9 bpm (0.3143 s per count), count 1 at 1.069 s (beat 3,
+    * 4 of 6 forward-left-step votes), 3 whole bars in the clip (Bar 1 Basic Step, Bar 2 Follower Spot Turn, Bar 3 Basic Step).
+    */
+  val spotTurnFirstCountAt: Double    = 1.069
+  val spotTurnSecondsPerCount: Double = 0.3143
+
+  val spotTurnSmplxClip: MotionClip = MotionClip(
+    name = "GVHMR on SMPL-X Neutral: Library of Dance Salsa - Spot Turn",
+    asset = "mocap/salsa_spot_turn_gvhmr_smplx.glb",
+    durationSeconds = (spotTurnFrames - 1) / videoFps,
+    fps = videoFps,
+    source = CaptureSource.Smplx
+  )
+
+  val spotTurnSmplxClothedClip: MotionClip = spotTurnSmplxClip.copy(
+    name = "GVHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Spot Turn",
+    asset = "mocap/salsa_spot_turn_gvhmr_smplx_clothed.glb",
+    source = CaptureSource.SmplxClothed
+  )
+
+  val spotTurnSmplxCapture: CapturedFigure =
+    Figures.basicStep.capturedFrom(spotTurnSmplxClip, firstCountAt = spotTurnFirstCountAt,
+      secondsPerCount = spotTurnSecondsPerCount)
+  val spotTurnSmplxClothedCapture: CapturedFigure = spotTurnSmplxCapture.withClip(spotTurnSmplxClothedClip)
+
+  // ---------- She Goes, He Goes, She Goes (projects/she_goes, source video 7uao70wkAYE.mp4) ----------
+
+  /** The She Goes, He Goes, She Goes figure name in the viewer (the Figure menu, activeFigure). */
+  val SheGoesName: String = "She Goes, He Goes, She Goes"
+
+  /** Frames of the GVHMR take 000000000_000000317 (projects/she_goes), one per video frame at 29.97 fps. */
+  val sheGoesFrames: Int = 317
+
+  /** Beat calibration of the She Goes, He Goes, She Goes take (tools/mocap/calibrate_audio_beat.py,
+    * salsa-gvhmr-work/salsa_she_goes_gvhmr_beat.json): 200.25 bpm (0.2996 s per count), count 1 at 1.053 s (beat 3,
+    * the leader's first forward left break step; beat 2 at 0.753 s is still stationary), 3 whole bars in the clip
+    * (Bar 1 Basic Step, Bar 2 She Goes, Bar 3 He Goes, She Goes).
+    */
+  val sheGoesFirstCountAt: Double    = 1.053
+  val sheGoesSecondsPerCount: Double = 0.2996
+
+  val sheGoesSmplxClip: MotionClip = MotionClip(
+    name = "GVHMR on SMPL-X Neutral: Library of Dance Salsa - She Goes, He Goes, She Goes",
+    asset = "mocap/salsa_she_goes_gvhmr_smplx.glb",
+    durationSeconds = (sheGoesFrames - 1) / videoFps,
+    fps = videoFps,
+    source = CaptureSource.Smplx
+  )
+
+  val sheGoesSmplxClothedClip: MotionClip = sheGoesSmplxClip.copy(
+    name = "GVHMR on clothed SMPL-X Neutral: Library of Dance Salsa - She Goes, He Goes, She Goes",
+    asset = "mocap/salsa_she_goes_gvhmr_smplx_clothed.glb",
+    source = CaptureSource.SmplxClothed
+  )
+
+  val sheGoesSmplxCapture: CapturedFigure =
+    Figures.basicStep.capturedFrom(sheGoesSmplxClip, firstCountAt = sheGoesFirstCountAt,
+      secondsPerCount = sheGoesSecondsPerCount)
+  val sheGoesSmplxClothedCapture: CapturedFigure = sheGoesSmplxCapture.withClip(sheGoesSmplxClothedClip)
+
+  /** The capture of a take ("basic", "crossbody-lead", "spot-turn", or "she-goes") on a source; a take the source
+    * lacks falls back to its Basic Step.
     */
   def forTake(source: CaptureSource, take: String): CapturedFigure = (source, take) match
     case (CaptureSource.Smplx, "crossbody-lead")        => crossbodyLeadSmplxCapture
     case (CaptureSource.SmplxClothed, "crossbody-lead") => crossbodyLeadSmplxClothedCapture
+    case (CaptureSource.Smplx, "spot-turn")             => spotTurnSmplxCapture
+    case (CaptureSource.SmplxClothed, "spot-turn")      => spotTurnSmplxClothedCapture
+    case (CaptureSource.Smplx, "she-goes")              => sheGoesSmplxCapture
+    case (CaptureSource.SmplxClothed, "she-goes")       => sheGoesSmplxClothedCapture
     case _                                              => forSource(source)

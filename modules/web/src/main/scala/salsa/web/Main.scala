@@ -591,7 +591,7 @@ final class App:
     updateBpmLabel()
 
   private def currentStep: String =
-    if capture.active && capture.take == CaptureTake.CrossbodyLead then CapturedFigures.CrossbodyLeadName else figure.name
+    if capture.active && capture.take.isCaptureOnly then capture.take.label else figure.name
 
   private def activeBars: Int = BarButton.bars(currentStep, activeClipBars)
 
@@ -1459,9 +1459,11 @@ final class App:
     figureMenu.id = "capture-figure"
     figureMenu.title = "Show a DSL figure (from a capture model: on SMPL-X Neutral (Clothed))"
     Figures.all.foreach { f => val o = el[html.Option]("option", text = f.name); o.value = f.name; figureMenu.appendChild(o) }
-    // the captured Crossbody Lead (no DSL figure yet): played as a capture take on the (clothed) SMPL-X dancers
-    val cb = el[html.Option]("option", text = CapturedFigures.CrossbodyLeadName); cb.value = CapturedFigures.CrossbodyLeadName
-    figureMenu.appendChild(cb)
+    // capture-only figures (no DSL figure yet): played as capture takes on the (clothed) SMPL-X dancers
+    CaptureTake.values.filter(_.isCaptureOnly).foreach { t =>
+      val opt = el[html.Option]("option", text = t.label); opt.value = t.label
+      figureMenu.appendChild(opt)
+    }
     figureMenu.onchange = _ => pickFigure(figureMenu.value)
     phaseIn.id = "capture-phase"; phaseIn.setAttribute("type", "number"); phaseIn.min = "0"; phaseIn.max = "7.5"; phaseIn.step = "0.5"
     entryBpmBtn.id = "capture-bpm-entry"; entryBpmBtn.setAttribute("type", "button"); entryBpmBtn.title = s"Practice tempo: ${CaptureSettings.EntryBpm.toInt} BPM"
@@ -1621,15 +1623,15 @@ final class App:
     val count = c.countAt(beat)
     showCount(count.toString, count == 1 || count == 5)
     val bar = CaptureSettings.barAt(activeBaseCapture, captureClipTime)
-    val takeLabel = if capture.take == CaptureTake.CrossbodyLead then " · " + CapturedFigures.CrossbodyLeadName else ""
+    val takeLabel = if capture.take.isCaptureOnly then " · " + capture.take.label else ""
     val text = s"${capture.model.label}${takeLabel} · ${captureStage.state} · bar ${bar} · count ${count}" +
       (if c.isFinishedAt(beat) then " · end" else "")
     if captureInfo.textContent != text then captureInfo.textContent = text
-    (count, if capture.take == CaptureTake.CrossbodyLead then CapturedFigures.CrossbodyLeadName else c.figure.name)
+    (count, if capture.take.isCaptureOnly then capture.take.label else c.figure.name)
 
-  /** Whether the shown capture is the Crossbody Lead take on an SMPL-X capture body (the captures with foot markers). */
+  /** Whether the shown capture is a capture-only take on an SMPL-X capture body (the captures with foot markers). */
   private def crossbodyMarkersActive: Boolean =
-    capture.active && capture.take == CaptureTake.CrossbodyLead &&
+    capture.active && capture.take.isCaptureOnly &&
       (capture.model == BodyModel.Smplx || capture.model == BodyModel.SmplxClothedCapture)
 
   private def captureClothed: Boolean = capture.model == BodyModel.SmplxClothedCapture
@@ -1668,20 +1670,21 @@ final class App:
       val exc = combinedBoardExceptions(dancePlayer.timeline.figureName, FootstepReview.exceptionsOf(dancePlayer.timeline))
       checked("video-basic-step", FootstepReview.checkCaptured(moved, exc))
 
-  /** Crossbody Lead capture: footprints of both feet of both dancers under their captured soles; otherwise hidden. */
+  /** Capture-only takes: footprints of both feet of both dancers under their captured soles; otherwise hidden. */
   private def showCaptureFootprints(c: CapturedFigure, beat: Double): Unit =
     if !crossbodyMarkersActive then footprintView.hide()
     else
       captureStage.soleMarks(captureClipTime) match
         case None => footprintView.hide() // the GLB is still loading
         case Some(_) =>
-          val prints = MotionFootprints.captured(CapturedFigures.CrossbodyLeadName, beat,
+          val takeName = capture.take.label
+          val prints = MotionFootprints.captured(takeName, beat,
             (d, f, k) => captureStage.soleMarks(c.clipTimeAt(k.toDouble)).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)))
-          // the Crossbody Lead has no DSL step list: exceptions marked in the figure or toggled on the Leaderboard
-          val exc = combinedBoardExceptions(CapturedFigures.CrossbodyLeadName, FootstepReview.exceptionsOf(dancePlayer.timeline))
-          val shown = checked("crossbody-lead",
+          // capture-only takes have no DSL step list: exceptions marked in the figure or toggled on the boards
+          val exc = combinedBoardExceptions(takeName, FootstepReview.exceptionsOf(dancePlayer.timeline))
+          val shown = checked(capture.take.id,
             FootstepReview.checkCaptured(prints, exc))
-          ensureCapturedBoardAnalyzed(c, CapturedFigures.CrossbodyLeadName)
+          ensureCapturedBoardAnalyzed(c, takeName)
           footprintView.show(shown, editMode = false, active = None, glowOn = footprintGlow)
 
 
@@ -1691,9 +1694,9 @@ final class App:
       videoWall.update(VideoWallTiming.GvhmrInput.beatClipTime(currentBeat, gvhmrBinding.firstCountAt, gvhmrBinding.secondsPerCount),
         mirror = false, running = clock.isDefined, bpm = bpm, sourceBpm = gvhmrBinding.sourceBpm, audioOn = capture.videoAudio)
 
-  /** The figure shown now: the Crossbody Lead take, or the figure the top bar shows (also a pending one while playing). */
+  /** The figure shown now: the active capture-only take, or the figure the top bar shows (also a pending one while playing). */
   private def activeFigureName: String =
-    if capture.active && capture.take == CaptureTake.CrossbodyLead then CapturedFigures.CrossbodyLeadName else figureSel.value
+    if capture.active && capture.take.isCaptureOnly then capture.take.label else figureSel.value
 
   /** The Figure menu shows the active figure. */
   private def syncFigureMenu(): Unit =
@@ -1711,17 +1714,19 @@ final class App:
     * (Clothed); the figure is chosen like in the top bar (playing: at the next bar boundary).
     */
   private def pickFigure(name: String): Unit =
-    if name == CapturedFigures.CrossbodyLeadName then
-      setCapture(capture.withTake(CaptureTake.CrossbodyLead).withFullClip)
-      figureMenu.value = name
-    else if Figures.all.exists(_.name == name) then
-      if capture.active then setCapture(capture.withModel(BodyModel.SmplxClothed))
-      if staticPosition.isDefined || positionSel.value.nonEmpty then
-        positionSel.value = ""
-        positionSel.dispatchEvent(dom.Event("change"))
-      figureSel.value = name
-      figureSel.dispatchEvent(dom.Event("change"))
-      figureMenu.value = name
+    CaptureTake.parse(name).filter(_.isCaptureOnly) match
+      case Some(t) =>
+        setCapture(capture.withTake(t).withFullClip)
+        figureMenu.value = t.label
+      case None if Figures.all.exists(_.name == name) =>
+        if capture.active then setCapture(capture.withModel(BodyModel.SmplxClothed))
+        if staticPosition.isDefined || positionSel.value.nonEmpty then
+          positionSel.value = ""
+          positionSel.dispatchEvent(dom.Event("change"))
+        figureSel.value = name
+        figureSel.dispatchEvent(dom.Event("change"))
+        figureMenu.value = name
+      case None => ()
 
   /** Renders a frame and reads the canvas pixels at points on the wall, with and without the wall (headless checks). */
   private def sampleWall(): js.Dynamic =

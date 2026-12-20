@@ -41,10 +41,18 @@ object VideoWallTiming:
     */
   val GvhmrCrossbodyLead: VideoWallTiming = VideoWallTiming(clipFps = 30000.0 / 1001.0, videoFps = 30.0, frames = 379)
 
+  /** Source video of projects/spot_turn: 1280x720, 265 frames at 29.97 fps, for the 29.97 fps Spot Turn clip. */
+  val GvhmrSpotTurn: VideoWallTiming = VideoWallTiming(clipFps = 30000.0 / 1001.0, videoFps = 30000.0 / 1001.0, frames = 265)
+
+  /** Source video of projects/she_goes: 1280x720, 317 frames at 30 fps, for the 29.97 fps She Goes clip. */
+  val GvhmrSheGoes: VideoWallTiming = VideoWallTiming(clipFps = 30000.0 / 1001.0, videoFps = 30.0, frames = 317)
+
   /** The video timing of a take. */
   def of(take: CaptureTake): VideoWallTiming = take match
     case CaptureTake.BasicStep     => GvhmrInput
     case CaptureTake.CrossbodyLead => GvhmrCrossbodyLead
+    case CaptureTake.SpotTurn      => GvhmrSpotTurn
+    case CaptureTake.SheGoes       => GvhmrSheGoes
 
 /** How the browser's video element is kept on the capture clock: the video never plays by itself (no autoplay, no
   * rate fighting); every frame the target video time is computed from the clip time, and the element is sought only

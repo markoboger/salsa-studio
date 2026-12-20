@@ -442,6 +442,38 @@ async function countThenArrows(c, board, bar, count, tag) {
   // count click then arrow keys continue from the clicked count (Leaderboard and Followerboard, multi-bar capture)
   await countThenArrows(c, "leaderboard", 2, 5, "Crossbody Lead Leaderboard");
   await countThenArrows(c, "followerboard", 3, 2, "Crossbody Lead Followerboard");
+
+  // Spot Turn (3 bars) and She Goes, He Goes, She Goes (3 bars) captures + automatic board analysis
+  for (const spec of [
+    { name: "Spot Turn", id: "spot-turn", bars: 3, moves: "Basic Step|Spot Turn|Basic Step", video: "salsa_spot_turn_gvhmr_video.mp4" },
+    { name: "She Goes, He Goes, She Goes", id: "she-goes", bars: 3, moves: "Basic Step|She Goes|He Goes, She Goes", video: "salsa_she_goes_gvhmr_video.mp4" },
+  ]) {
+    await c.set("#capture-figure", spec.name);
+    for (let i = 0; i < 100; i++) {
+      await sleep(200);
+      s = await c.studio();
+      if (s.capture && s.capture.state === "ready" && s.captureTake === spec.id) break;
+    }
+    await sleep(600);
+    s = await c.studio();
+    check(s.activeFigure === spec.name && s.captureTake === spec.id && s.capture.state === "ready",
+      spec.name + ": loaded ready (" + s.activeFigure + ", " + s.captureTake + ")");
+    const vw = s.capture.videoWall;
+    check(vw && vw.src && vw.src.includes(spec.video), spec.name + ": Video Wall uses " + spec.video + " (" + (vw && vw.src) + ")");
+    const lb = await c.json("window.salsaStudioLeaderboard()");
+    const fb = await c.json("window.salsaStudioFollowerboard()");
+    const mvs = Array.from({ length: spec.bars }, (_, i) => lb.barMoves[String(i + 1)]).join("|");
+    check(lb.barCount === spec.bars && fb.barCount === spec.bars && mvs === spec.moves,
+      spec.name + ": " + spec.bars + " bars with Moves " + mvs);
+    const lDirs = lb.rows.filter(x => x.direction !== "\u2014").length;
+    const fDirs = fb.rows.filter(x => x.direction !== "\u2014").length;
+    const lTurns = lb.rows.filter(x => typeof x.turn === "number" && x.turn !== 0).length;
+    const fTurns = fb.rows.filter(x => typeof x.turn === "number" && x.turn !== 0).length;
+    const lPiv = lb.rows.filter(x => typeof x.pivot === "number" && x.pivot !== 0).length;
+    const fPiv = fb.rows.filter(x => typeof x.pivot === "number" && x.pivot !== 0).length;
+    check(lDirs > 0 && fDirs > 0 && (lTurns + fTurns) > 0 && (lPiv + fPiv) > 0,
+      spec.name + ": automatic Direction/Turn/Pivot analysis (L dirs=" + lDirs + " turns=" + lTurns + " piv=" + lPiv + ", F dirs=" + fDirs + " turns=" + fTurns + " piv=" + fPiv + ")");
+  }
   c.chrome.proc?.kill?.();
 }
 

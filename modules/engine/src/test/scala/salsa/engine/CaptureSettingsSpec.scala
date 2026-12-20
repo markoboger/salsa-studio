@@ -270,7 +270,7 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
   }
 
   test("takes: the Crossbody Lead exists on SMPL-X Neutral (Capture) and (Clothed, Capture) only") {
-    CaptureTake.values.map(_.id).toList shouldBe List("basic", "crossbody-lead")
+    CaptureTake.values.map(_.id).toList shouldBe List("basic", "crossbody-lead", "spot-turn", "she-goes")
     CaptureTake.parse("Crossbody Lead") shouldBe Some(CaptureTake.CrossbodyLead)
     for m <- BodyModel.values do
       CaptureTake.BasicStep.availableOn(m) shouldBe true
@@ -301,4 +301,19 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
     CaptureSettings.decodeParts(Map("cm" -> "smplx", "ck" -> "bogus")).take shouldBe CaptureTake.BasicStep
     val p = PlaybackState.Default.copy(capture = s)
     PlaybackState.decode(PlaybackState.encode(p)) shouldBe Some(p)
+  }
+
+  test("Spot Turn and She Goes, He Goes, She Goes parse, encode, decode and are capture-only") {
+    CaptureTake.SpotTurn.isCaptureOnly shouldBe true
+    CaptureTake.SheGoes.isCaptureOnly shouldBe true
+    CaptureTake.BasicStep.isCaptureOnly shouldBe false
+    CaptureTake.parse("Spot Turn") shouldBe Some(CaptureTake.SpotTurn)
+    CaptureTake.parse("spot-turn") shouldBe Some(CaptureTake.SpotTurn)
+    CaptureTake.parse("She Goes, He Goes, She Goes") shouldBe Some(CaptureTake.SheGoes)
+    CaptureTake.parse("she-goes") shouldBe Some(CaptureTake.SheGoes)
+    for t <- Seq(CaptureTake.SpotTurn, CaptureTake.SheGoes) do
+      val s = CaptureSettings(BodyModel.SmplxClothedCapture, take = t)
+      CaptureSettings.encodeParts(s) should contain ("ck=" + t.id)
+      CaptureSettings.decodeParts(Map("cm" -> "smplx-clothed-capture", "ck" -> t.id)) shouldBe s
+      CaptureSettings.decodeParts(Map("cm" -> "gvhmr", "ck" -> t.id)).take shouldBe CaptureTake.BasicStep
   }

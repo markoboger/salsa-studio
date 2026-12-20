@@ -100,3 +100,10 @@ class BarUiSpec extends AnyFunSuite with Matchers:
     s(UiBar.Video) shouldBe false
     s(UiBar.Steps) shouldBe true
   }
+
+  test("Spot Turn and She Goes, He Goes, She Goes expose multi-bar selection via BarButton") {
+    BarButton.bars("Spot Turn", 3) shouldBe 3
+    BarButton.defaultRange("Spot Turn", 3) shouldBe BarButton.Range(1, 3)
+    BarButton.bars("She Goes, He Goes, She Goes", 3) shouldBe 3
+    BarButton.defaultRange("She Goes, He Goes, She Goes", 3) shouldBe BarButton.Range(1, 3)
+  }

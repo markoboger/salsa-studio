@@ -13,7 +13,7 @@ package salsa.engine
   *  - Single-bar figures (N == 1) have range (1..1) and no draggable handles.
   */
 object BarButton:
-  val VideoSteps: Set[String] = Set("BasicStep", "Crossbody Lead")
+  val VideoSteps: Set[String] = Set("BasicStep", "Crossbody Lead", "Spot Turn", "She Goes, He Goes, She Goes")
   val CountsPerBar: Int       = 8
 
   /** A contiguous, 1-based selected bar range [from..to] with 1 <= from <= to <= bars. */

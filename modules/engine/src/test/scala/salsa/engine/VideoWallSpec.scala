@@ -175,3 +175,15 @@ class VideoWallSpec extends AnyFunSuite with Matchers:
     VideoAudioSync.rate(138, src) shouldBe 138 / src +- 1e-12
     VideoAudioSync.playableAt(138, src) shouldBe true
   }
+
+  test("Spot Turn (265 frames) and She Goes, He Goes, She Goes (317 frames) video timings") {
+    val st = VideoWallTiming.of(CaptureTake.SpotTurn)
+    st.frames shouldBe 265
+    st.frameAt(99.0) shouldBe 264
+    for f <- Seq(0, 100, 264) do st.videoFrameAt(st.videoTimeOf(f / st.clipFps)) shouldBe f
+
+    val sg = VideoWallTiming.of(CaptureTake.SheGoes)
+    sg.frames shouldBe 317
+    sg.frameAt(99.0) shouldBe 316
+    for f <- Seq(0, 100, 316) do sg.videoFrameAt(sg.videoTimeOf(f / sg.clipFps)) shouldBe f
+  }

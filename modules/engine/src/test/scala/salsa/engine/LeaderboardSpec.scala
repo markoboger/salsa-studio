@@ -567,3 +567,10 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
     arcs.head.radius shouldBe PivotArc.radiusFor(Dancer.Leader)
   }
 
+  test("default per-bar Move names for Spot Turn and She Goes, He Goes, She Goes") {
+    (1 to 3).map(b => LeaderboardBarMove.defaultFor("Spot Turn", b)) shouldBe
+      Vector("Basic Step", "Spot Turn", "Basic Step")
+    (1 to 4).map(b => LeaderboardBarMove.defaultFor("She Goes, He Goes, She Goes", b)) shouldBe
+      Vector("Basic Step", "She Goes", "He Goes, She Goes", "Basic Step")
+    LeaderboardBarMove.Suggestions should contain allOf ("Spot Turn", "She Goes", "He Goes, She Goes")
+  }

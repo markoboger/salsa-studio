@@ -662,14 +662,25 @@ object LeaderboardEditorPlacement:
 
 /** The Move of each bar (a section header row on the boards), e.g. Basic Step / Crossbody Lead. */
 object LeaderboardBarMove:
-  val Suggestions: Vector[String] = Vector("Basic Step", "Crossbody Lead", "Cucaracha", "Guapea", "Right Turn", "Left Turn")
+  val Suggestions: Vector[String] = Vector(
+    "Basic Step", "Crossbody Lead", "Spot Turn", "She Goes", "He Goes, She Goes",
+    "Cucaracha", "Guapea", "Right Turn", "Left Turn"
+  )
 
-  /** Defaults: the Crossbody Lead capture alternates Basic Step (bars 1, 3) and Crossbody Lead (bars 2, 4); BasicStep is
-    * the Basic Step; any other figure defaults to its own name.
+  /** Defaults: the Crossbody Lead capture alternates Basic Step (bars 1, 3) and Crossbody Lead (bars 2, 4); Spot Turn
+    * dances Basic Step (bar 1), Spot Turn (bar 2), Basic Step (bar 3); She Goes, He Goes, She Goes dances Basic Step
+    * (bar 1), She Goes (bar 2), He Goes, She Goes (bar 3), Basic Step (bar 4); BasicStep is Basic Step; any other
+    * figure defaults to its own name.
     */
   def defaultFor(figureName: String, bar: Int): String =
     val f = figureName.trim
     if f.equalsIgnoreCase("Crossbody Lead") then (if bar % 2 == 1 then "Basic Step" else "Crossbody Lead")
+    else if f.equalsIgnoreCase("Spot Turn") then (if bar == 2 then "Spot Turn" else "Basic Step")
+    else if f.equalsIgnoreCase("She Goes, He Goes, She Goes") then
+      bar match
+        case 2 => "She Goes"
+        case 3 => "He Goes, She Goes"
+        case _ => "Basic Step"
     else if f.equalsIgnoreCase("BasicStep") || f.equalsIgnoreCase("Basic Step") then "Basic Step"
     else f
 

@@ -38,10 +38,15 @@ enum BodyModel(val id: String, val label: String, val source: Option[CaptureSour
   /** The DSL figures retargeted onto an SMPL-X body (SmplxRetarget). */
   def isSmplxDsl: Boolean = this == SmplxDsl || this == SmplxClothed
 
-/** The captured takes: the Basic Step (every capture model) and the Crossbody Lead (SMPL-X Neutral, plain and clothed). */
+/** The captured takes: the Basic Step (every capture model) and the capture-only figures (SMPL-X Neutral, plain and clothed). */
 enum CaptureTake(val id: String, val label: String):
   case BasicStep extends CaptureTake("basic", "BasicStep")
   case CrossbodyLead extends CaptureTake("crossbody-lead", "Crossbody Lead")
+  case SpotTurn extends CaptureTake("spot-turn", "Spot Turn")
+  case SheGoes extends CaptureTake("she-goes", "She Goes, He Goes, She Goes")
+
+  /** True for figures that exist only as captured SMPL-X takes (not as procedural DSL figures). */
+  def isCaptureOnly: Boolean = this != BasicStep
 
   /** The take exists on this body model. */
   def availableOn(m: BodyModel): Boolean =
