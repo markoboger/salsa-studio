@@ -245,7 +245,7 @@ final class CaptureStage(scene: Scene):
 
   /** Per dancer and foot: the centre of the rendered sole and the foot direction, for one frame. */
   private final case class FootSample(sole: Vec3, yaw: Double)
-  private val soleSamples = mutable.Map.empty[String, (Vector[Map[(String, String), FootSample]], Double)]
+  private val soleSamples = mutable.Map.empty[(String, Boolean), (Vector[Map[(String, String), FootSample]], Double)]
 
   private final class SoleMesh(val mesh: js.Dynamic, val feet: Map[String, js.Array[Int]])
   private val soleMeshCache = mutable.Map.empty[String, Map[String, SoleMesh]]
@@ -324,7 +324,7 @@ final class CaptureStage(scene: Scene):
 
   /** Samples the feet of every frame of the shown GLB (the mixers are set back to the shown clip time afterwards). */
   private def samplesOf(asset: String, l: Loaded): (Vector[Map[(String, String), FootSample]], Double) =
-    soleSamples.getOrElseUpdate(asset, {
+    soleSamples.getOrElseUpdate((asset, root.scale.x < 0), {
       val fps    = shown.map(_.clip.fps).getOrElse(30.0)
       val frames = l.mixers.map(_._3.duration).maxOption.fold(1)(d => math.round(d * fps).toInt + 1)
       val meshes = soleMeshes(asset, l)

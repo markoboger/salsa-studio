@@ -2,7 +2,7 @@ package salsa.web
 
 import org.scalajs.dom
 import salsa.dsl.{Dancer, Foot, FootContact, Vec2}
-import salsa.engine.{Footprint, FootprintColors, FootprintEdits, FootprintGlow, FootprintKey, FootprintLayer, FootprintShape, FootprintStatus, FootprintStyle, Footprints, KeyValueFootprintEditStore, ShoeOutline}
+import salsa.engine.{PivotArc, Footprint, FootprintColors, FootprintEdits, FootprintGlow, FootprintKey, FootprintLayer, FootprintShape, FootprintStatus, FootprintStyle, Footprints, KeyValueFootprintEditStore, ShoeOutline}
 import salsa.web.three.{BufferGeometry, Group, Material, Mesh, OrbitControls, PerspectiveCamera, PlaneGeometry, Vector3}
 import scala.collection.mutable
 import scala.scalajs.js
@@ -80,9 +80,13 @@ final class FootprintView(parent: Group):
 
   val root: Group = Group()
   parent.add(root)
+  private val pivotRoot: Group = Group()
+  parent.add(pivotRoot)
   private val labelGroups = mutable.ArrayBuffer.empty[Group]
+  private val pivotLabelGroups = mutable.ArrayBuffer.empty[Group]
   private var shown: Vector[Footprint] = Vector.empty
   private var shownKey: Any = null
+  private var shownPivotArcs: Vector[PivotArc] = Vector.empty
 
   private def side(f: Foot): Double = if f == Foot.Left then 1.0 else -1.0
 
@@ -276,10 +280,89 @@ final class FootprintView(parent: Group):
 
   def hide(): Unit =
     root.visible = false
+    pivotRoot.visible = false
     if shownKey != null then
       shownKey = null
       shown = Vector.empty
       publish(Vector.empty, false)
+
+  /** Draws circular-arc arrows (partial circles with arrowheads) around weighted supporting footprints with Pivot != 0. */
+  def setPivotArcs(arcs: Vector[PivotArc]): Unit =
+    pivotRoot.visible = root.visible && arcs.nonEmpty
+    if arcs != shownPivotArcs then
+      shownPivotArcs = arcs
+      pivotRoot.asInstanceOf[js.Dynamic].clear()
+      pivotLabelGroups.clear()
+      arcs.foreach { arc =>
+        val (g, lbl) = buildPivotArc(arc)
+        pivotRoot.add(g)
+        pivotLabelGroups += lbl
+        pivotRoot.add(lbl)
+      }
+
+  def currentPivotArcs: Vector[PivotArc] = if pivotRoot.visible then shownPivotArcs else Vector.empty
+
+  private def buildPivotArc(arc: PivotArc): (Group, Group) =
+    val g = Group()
+    g.position.set(arc.center.x, Height + 2.5 * Lift, arc.center.z)
+    val sweep = arc.sweepRad
+    val dir   = if sweep >= 0 then 1.0 else -1.0
+    val r     = arc.radius
+    val halfW = 0.013
+    val headLen = 0.056
+    val headHalfW = 0.030
+    val headAngle = math.min(math.abs(sweep) * 0.45, headLen / r)
+    val bodySweep = sweep - dir * headAngle
+    val steps = math.max(12, math.ceil(math.abs(bodySweep) / (math.Pi / 24)).toInt)
+
+    // Ribbon arc polygon in local XZ (Shape (x, y) -> flat (x, 0, y) where x = r*sin(a), y = r*cos(a))
+    val outer = (0 to steps).map { i =>
+      val a = arc.startYaw + bodySweep * (i.toDouble / steps)
+      Vec2((r + halfW) * math.sin(a), (r + halfW) * math.cos(a))
+    }.toVector
+    val inner = (steps to 0 by -1).map { i =>
+      val a = arc.startYaw + bodySweep * (i.toDouble / steps)
+      Vec2((r - halfW) * math.sin(a), (r - halfW) * math.cos(a))
+    }.toVector
+    val arcGeo = ShapeGeometry(polygon(outer ++ inner), 1)
+
+    // Arrowhead triangle at endYaw pointing along the rotation tangent
+    val tipA  = arc.endYaw
+    val baseA = arc.startYaw + bodySweep
+    val tipPt = Vec2(r * math.sin(tipA), r * math.cos(tipA))
+    val bOut  = Vec2((r + headHalfW) * math.sin(baseA), (r + headHalfW) * math.cos(baseA))
+    val bIn   = Vec2((r - headHalfW) * math.sin(baseA), (r - headHalfW) * math.cos(baseA))
+    val headGeo = ShapeGeometry(polygon(Vector(tipPt, bOut, bIn)), 1)
+
+    val cNeon = FootprintColors.neon(arc.dancer, arc.foot)
+    val cFill = FootprintColors.of(arc.dancer, arc.foot)
+    val darkMat = material(0x0f172a, 0.72, overlay = true)
+    val haloMat = glow(cNeon, 0.42, additive = true)
+    val fillMat = material(cNeon, 0.98, overlay = true)
+    val rimMat  = material(cFill, 0.90, overlay = true)
+    g.add(flat(arcGeo, darkMat, 0.0, OrderLabel - 1))
+    g.add(flat(arcGeo, haloMat, Lift * 0.25, OrderLabel - 1))
+    g.add(flat(arcGeo, fillMat, Lift * 0.5, OrderLabel))
+    g.add(flat(headGeo, darkMat, Lift * 0.1, OrderLabel - 1))
+    g.add(flat(headGeo, rimMat, Lift * 0.4, OrderLabel))
+    g.add(flat(headGeo, fillMat, Lift * 0.6, OrderLabel))
+
+    // Degree label just outside the midpoint of the arc
+    val midA = arc.startYaw + sweep * 0.5
+    val lr   = r + 0.068
+    val lg   = Group()
+    lg.position.set(arc.center.x + lr * math.sin(midA), Height + 3.5 * Lift, arc.center.z + lr * math.cos(midA))
+    val mat = MeshBasicMaterial(js.Dynamic.literal(
+      map = texture(arc.label), transparent = true, opacity = 0.98,
+      depthWrite = false, depthTest = FootprintLayer.DepthTest,
+      polygonOffset = true, polygonOffsetFactor = FootprintLayer.PolygonOffsetFactor, polygonOffsetUnits = FootprintLayer.PolygonOffsetUnits,
+      toneMapped = false))
+    val m = Mesh(numberGeometry, mat)
+    m.scale.set(0.14, 0.07, 1)
+    m.rotation.x = -math.Pi / 2
+    m.asInstanceOf[js.Dynamic].renderOrder = OrderLabel + 1
+    lg.add(m)
+    (g, lg)
 
   /** The footprints on screen now (for picking in the edit mode). */
   def current: Vector[Footprint] = if root.visible then shown else Vector.empty
@@ -288,6 +371,7 @@ final class FootprintView(parent: Group):
   def faceCamera(camera: Vector3, target: Vector3): Unit =
     val yaw = math.atan2(camera.x - target.x, camera.z - target.z)
     labelGroups.foreach(_.rotation.y = yaw)
+    pivotLabelGroups.foreach(_.rotation.y = yaw)
 
   /** For the browser console and automated checks: dom.window.salsaFootprints. */
   private def publish(prints: Vector[Footprint], editMode: Boolean): Unit =

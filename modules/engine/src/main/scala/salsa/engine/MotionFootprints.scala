@@ -60,14 +60,65 @@ object MotionFootprints:
     val fs = soles(SmplxNeutral.Follower, f.placement, SmplxGrounding.grounded(SmplxNeutral.Follower, f.pose), Dancer.Follower, clothed)
     ls.map((k, v) => (Dancer.Leader, k) -> v) ++ fs.map((k, v) => (Dancer.Follower, k) -> v)
 
-  /** The same footprints with every mark moved under the sole of its foot at its landing beat (the first beat of a
-    * merged mark). Marks whose sole is unknown stay where they are.
+  /** The same footprints with every mark moved under the sole of its foot at its landing beat.
+    * When a DSL-merged mark (e.g. counts 2 and 7) actually lands at distinct spots (>= SameSpot apart) in the real
+    * motion, it is split so every count sits accurately under the rendered shoe instead of inheriting another count's
+    * spot; marks within SameSpot stay merged and snap to the landed/stance beat's sole when active.
     */
-  def relocate(prints: Vector[Footprint], soleAt: (Dancer, Foot, Int) => Option[SoleMark]): Vector[Footprint] =
-    prints.map { fp =>
-      fp.beats.headOption.flatMap(k => soleAt(fp.dancer, fp.foot, k)) match
-        case Some(s) => fp.copy(center = s.center, yaw = s.yaw)
-        case None    => fp
+  def relocate(
+      prints: Vector[Footprint],
+      soleAt: (Dancer, Foot, Int) => Option[SoleMark],
+      landedBeat: Option[Int] = None
+  ): Vector[Footprint] =
+    prints.flatMap { fp =>
+      if fp.beats.size <= 1 then
+        val moved = fp.beats.headOption.flatMap(k => soleAt(fp.dancer, fp.foot, k)) match
+          case Some(s) => fp.copy(center = s.center, yaw = s.yaw)
+          case None    => fp
+        Vector(moved)
+      else
+        val pairs = fp.beats.zip(fp.counts.padTo(fp.beats.size, fp.counts.headOption.getOrElse(1)))
+        val resolved = pairs.flatMap { (k, cnt) =>
+          soleAt(fp.dancer, fp.foot, k).map(s => (k, cnt, s))
+        }
+        if resolved.isEmpty then Vector(fp)
+        else
+          // cluster beats whose real soles are within SameSpot
+          val clusters = resolved.foldLeft(Vector.empty[Vector[(Int, Int, SoleMark)]]) { (acc, item) =>
+            acc.indexWhere(c => (c.head._3.center - item._3.center).length < SameSpot) match
+              case -1 => acc :+ Vector(item)
+              case i  => acc.updated(i, acc(i) :+ item)
+          }
+          if clusters.size == 1 then
+            val chosen = landedBeat.flatMap(lb => resolved.find(_._1 == lb)).getOrElse(resolved.head)
+            val orderedBeats = chosen._1 +: fp.beats.filterNot(_ == chosen._1)
+            Vector(fp.copy(beats = orderedBeats, center = chosen._3.center, yaw = chosen._3.yaw))
+          else
+            val lb = landedBeat.getOrElse(fp.beats.head)
+            val stanceBeat = if fp.stance then resolved.filter(_._1 <= lb).map(_._1).maxOption.orElse(Some(resolved.head._1)) else None
+            val nextBeat   = if fp.next then resolved.filter(_._1 > lb).map(_._1).minOption else None
+            clusters.map { cl =>
+              val chosen = cl.find(_._1 == lb).getOrElse(cl.head)
+              val beats  = chosen._1 +: cl.map(_._1).filterNot(_ == chosen._1)
+              val counts = cl.map(_._2).distinct
+              val isStance = stanceBeat.exists(beats.contains)
+              val isNext   = nextBeat.exists(beats.contains)
+              val status   = if beats.exists(_ <= lb) then FootprintStatus.Completed else FootprintStatus.Planned
+              val keys = beats.map(k =>
+                fp.keys.headOption.map(_.copy(cycleBeat = Math.floorMod(k, Counts)))
+                  .getOrElse(FootprintKey("", Timing.On1, fp.dancer, Math.floorMod(k, Counts)))
+              ).distinct
+              fp.copy(
+                counts = counts,
+                beats = beats,
+                center = chosen._3.center,
+                yaw = chosen._3.yaw,
+                status = status,
+                keys = keys,
+                stance = isStance,
+                next = isNext
+              )
+            }
     }
 
   val Counts: Int = 8
@@ -141,7 +192,9 @@ object MotionFootprints:
         val s     = mark(landed, dancer, lower, FootprintStatus.Completed)
         withNext.indexWhere(fp => fp.foot == lower && (fp.center - s.center).length < SameSpot) match
           case -1 => withNext :+ s.copy(stance = true, strength = Footprints.StanceStrength)
-          case i  => withNext.updated(i, withNext(i).copy(stance = true, status = FootprintStatus.Completed, strength = Footprints.StanceStrength))
+          case i  =>
+            val o = withNext(i)
+            withNext.updated(i, o.copy(beats = landed +: o.beats.filterNot(_ == landed), stance = true, status = FootprintStatus.Completed, strength = Footprints.StanceStrength, center = s.center, yaw = s.yaw))
     }
   /** Footprints of one foot on the same spot become one mark with all their counts. */
   def merge(prints: Vector[Footprint]): Vector[Footprint] =

@@ -362,3 +362,59 @@ final case class FootprintEdits(byKey: Map[FootprintKey, FootprintEdit] = Map.em
 
 object FootprintEdits:
   val Empty: FootprintEdits = FootprintEdits()
+
+
+/** A circular-arc arrow drawn on the floor around a weighted supporting footprint to visualize its Pivot rotation
+  * (pivotDeg > 0 = counter-clockwise / left, < 0 = clockwise / right).
+  */
+final case class PivotArc(
+    dancer: Dancer,
+    foot: Foot,
+    center: Vec2,
+    startYaw: Double,
+    pivotDeg: Double,
+    radius: Double
+):
+  /** Swept angle in radians, clamped to +/- 330 deg so an arrow arc never collapses into an ambiguous full circle. */
+  def sweepRad: Double = math.toRadians(math.max(-330.0, math.min(330.0, pivotDeg)))
+  def endYaw: Double   = startYaw + sweepRad
+  def label: String    =
+    val r   = math.rint(pivotDeg)
+    val num = if math.abs(pivotDeg - r) < 1e-6 then r.toLong.toString else f"$pivotDeg%.1f"
+    (if pivotDeg > 0 then "+" else "") + num + "\u00b0"
+
+object PivotArc:
+  /** Minimum absolute pivot angle (degrees) that draws a floor arc arrow. */
+  val MinDegrees: Double = 1.0
+  /** Radial clearance (m) beyond half the shoe length so the arc rings cleanly outside the footprint outline. */
+  val Clearance: Double = 0.045
+
+  def radiusFor(dancer: Dancer): Double = FootprintShape.of(dancer).length * 0.5 + Clearance
+
+  private def otherFoot(f: Foot): Foot = if f == Foot.Left then Foot.Right else Foot.Left
+
+  /** Builds the active floor PivotArcs for Leader and/or Follower from their current board rows and shown footprints. */
+  def activeArcs(
+      tables: Seq[LeaderboardTable],
+      prints: Vector[Footprint],
+      fallbackSole: (Dancer, Foot) => Option[SoleMark] = (_, _) => None
+  ): Vector[PivotArc] =
+    tables.toVector.flatMap { table =>
+      table.rows.find(table.isActive).flatMap { row =>
+        row.pivot.filter(d => math.abs(d) >= MinDegrees).flatMap { deg =>
+          val dPrints = prints.filter(_.dancer == table.dancer)
+          val supportFoot: Option[Foot] = row.foot.map(otherFoot).orElse(dPrints.find(_.stance).map(_.foot))
+          supportFoot.flatMap { sf =>
+            val anchor: Option[(Vec2, Double)] =
+              dPrints.find(p => p.foot == sf && p.stance).map(p => (p.center, p.yaw))
+                .orElse(dPrints.find(p => p.foot == sf && p.beats.contains(row.beat)).map(p => (p.center, p.yaw)))
+                .orElse(fallbackSole(table.dancer, sf).map(s => (s.center, s.yaw)))
+                .orElse(dPrints.filter(p => p.foot == sf && p.beats.exists(_ <= row.beat)).sortBy(p => -p.beats.filter(_ <= row.beat).max).headOption.map(p => (p.center, p.yaw)))
+                .orElse(dPrints.find(_.foot == sf).map(p => (p.center, p.yaw)))
+            anchor.map { (c, yaw) =>
+              PivotArc(table.dancer, sf, c, yaw, deg, radiusFor(table.dancer))
+            }
+          }
+        }
+      }
+    }

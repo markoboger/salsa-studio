@@ -53,12 +53,8 @@ object FootstepReview:
       Some(FootstepRule.numberOfCount(count).getOrElse(FootstepRule.positionNumberOfCount(count)), count,
         exceptions(fp.dancer, count))
     }
-    // a stance mark stays only on a spot that is still drawn
-    val kept = stances.filter(s => c.shown.exists(o => o.dancer == s.dancer && o.foot == s.foot &&
-      (o.center - s.center).length < MotionFootprints.SameSpot) ||
-      s.counts.forall(count => FootstepRule.numberOfCount(count).exists(n => FootstepRule.matches(s.dancer, n, s.foot)) ||
-        exceptions(s.dancer, count)))
-    FootstepCheck(c.shown ++ kept, c.review)
+    // always keep stance marks: they mark where the weighted standing foot is right now on the floor
+    FootstepCheck(c.shown ++ stances, c.review)
 
   private def check(prints: Vector[Footprint])(stepOf: (Footprint, Int) => Option[(Int, Int, Boolean)]): FootstepCheck =
     val review = Vector.newBuilder[FootstepReview]

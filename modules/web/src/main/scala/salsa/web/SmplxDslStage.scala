@@ -262,6 +262,7 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
           place(ds._1, lf.placement, SmplxGrounding.grounded(ds._1.skeleton, lf.pose))
           place(ds._2, ff.placement, SmplxGrounding.grounded(ds._2.skeleton, ff.pose))
           root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+          for d <- Seq(ds._1, ds._2); m <- d.meshes do m.skeleton.update()
           val acc = Seq.newBuilder[((salsa.dsl.Dancer, Foot), SoleMark)]
           for (name, d, dancer) <- Seq(("Leader", ds._1, salsa.dsl.Dancer.Leader), ("Follower", ds._2, salsa.dsl.Dancer.Follower)) do
             for (side, foot) <- Seq(("Left", Foot.Left), ("Right", Foot.Right)); sm <- meshes.get(name) do
@@ -278,6 +279,7 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
             place(ds._2, ff.placement, SmplxGrounding.grounded(ds._2.skeleton, ff.pose))
           case None => ()
         root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+        for d <- Seq(ds._1, ds._2); m <- d.meshes do m.skeleton.update()
         soleSampleCache = Some((steps, out))
         out
       }

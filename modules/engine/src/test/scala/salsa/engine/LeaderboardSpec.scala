@@ -498,3 +498,72 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
     CapturedStepAnalysis.categoryOf(Dancer.Follower, 7, Some(Foot.Left), Some(CapturedStepAnalysis.Auto(None, 45.0, 0.02))) shouldBe "Turn"
   }
 
+  test("Pivot column: supporting-foot auto-analysis, edit, encode/decode backward compatibility, and reset") {
+    def fp(beat: Int, foot: Foot, dancer: Dancer = Dancer.Leader) =
+      Footprint(dancer, foot, Vector(MotionFootprints.countOf(beat)), Vector(beat), Vec2(0, 0), 0.0,
+        FootContact.Whole, FootprintStatus.Completed, Vector.empty)
+
+    // Leader steps R on count 5 (beat 4) while supporting Left foot pivots +23 deg on the floor -> rounds to +25
+    // Follower steps L on count 5 (beat 4) while supporting Right foot pivots -26 deg -> rounds to -25
+    val leaderSoles: Map[(Foot, Int), SoleMark] = Map(
+      (Foot.Left, 0)  -> SoleMark(Vec2(0, 0), 0.0),
+      (Foot.Right, 0) -> SoleMark(Vec2(-0.2, 0), 0.0),
+      (Foot.Left, 3)  -> SoleMark(Vec2(0, 0.2), math.toRadians(10.0)),
+      (Foot.Left, 4)  -> SoleMark(Vec2(0.02, 0.21), math.toRadians(33.0)), // +23 deg -> +25
+      (Foot.Right, 3) -> SoleMark(Vec2(-0.2, 0.1), 0.0),
+      (Foot.Right, 4) -> SoleMark(Vec2(-0.2, 0.5), math.toRadians(15.0))
+    )
+    val lPrints = Vector(fp(0, Foot.Left), fp(4, Foot.Right))
+    val lt = LeaderboardTable.fromCaptured("Crossbody Lead", 8, lPrints, Vector.empty,
+      dancer = Dancer.Leader, soleAt = (f, k) => leaderSoles.get((f, k)))
+    lt.rows(0).pivot shouldBe Some(0.0)
+    lt.rows(4).pivot shouldBe Some(25.0)
+    lt.rows(4).pivotLabel shouldBe "25°"
+
+    val followerSoles: Map[(Foot, Int), SoleMark] = Map(
+      (Foot.Left, 3)  -> SoleMark(Vec2(0, 0.2), 0.0),
+      (Foot.Left, 4)  -> SoleMark(Vec2(0, 0.6), 0.0),
+      (Foot.Right, 3) -> SoleMark(Vec2(-0.2, 0.1), math.toRadians(20.0)),
+      (Foot.Right, 4) -> SoleMark(Vec2(-0.19, 0.12), math.toRadians(-6.0)) // -26 deg -> -25
+    )
+    val fPrints = Vector(fp(4, Foot.Left, Dancer.Follower))
+    val ft = LeaderboardTable.fromCaptured("Crossbody Lead", 8, fPrints, Vector.empty,
+      dancer = Dancer.Follower, soleAt = (f, k) => followerSoles.get((f, k)))
+    ft.rows(4).pivot shouldBe Some(-25.0)
+
+    // Edit, persist, backward-compatible decode, and reset
+    val edits = LeaderboardEdits.Empty.set("Crossbody Lead", LeaderboardRowKey(1, 5), LeaderboardRowEdit(pivot = Some(Some(-45.0))))
+    val roundTripped = LeaderboardEdits.decode(LeaderboardEdits.encode(edits))
+    roundTripped shouldBe edits
+    val ltEdited = LeaderboardTable.fromCaptured("Crossbody Lead", 8, lPrints, Vector.empty,
+      edits = roundTripped, dancer = Dancer.Leader, soleAt = (f, k) => leaderSoles.get((f, k)))
+    ltEdited.rows(4).pivot shouldBe Some(-45.0)
+    ltEdited.hasEdits shouldBe true
+
+    // Legacy encoded edits without p= still decode cleanly with pivot = None
+    val legacy = LeaderboardEdits.decode("lb1\nBasicStep\t1\t1\tc=Step|t=90.0|d=F")
+    legacy.get("BasicStep", LeaderboardRowKey(1, 1)).get.pivot shouldBe None
+    legacy.get("BasicStep", LeaderboardRowKey(1, 1)).get.turn shouldBe Some(Some(90.0))
+  }
+
+  test("PivotArc.activeArcs builds floor arc arrows around the weighted supporting foot when Pivot != 0") {
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    // BasicStep default has pivot = 0 -> no arcs
+    val t0 = LeaderboardTable.fromTimeline(tl, activeBeat = Some(0), dancer = Dancer.Leader)
+    val fpL = Footprint(Dancer.Leader, Foot.Left, Vector(1), Vector(0), Vec2(0.1, 0.2), 0.3, FootContact.Whole, FootprintStatus.Completed, Vector.empty)
+    val fpR = Footprint(Dancer.Leader, Foot.Right, Vector(2), Vector(1), Vec2(-0.1, 0.0), 0.5, FootContact.Whole, FootprintStatus.Completed, Vector.empty, stance = true)
+    PivotArc.activeArcs(Seq(t0), Vector(fpL, fpR)) shouldBe empty
+
+    // When Leader count 1 (stepping L) has Pivot = +45, arc sits on supporting foot R
+    val edits = LeaderboardEdits.Empty.set("BasicStep", LeaderboardRowKey(1, 1), LeaderboardRowEdit(pivot = Some(Some(45.0))))
+    val t1 = LeaderboardTable.fromTimeline(tl, edits, activeBeat = Some(0), dancer = Dancer.Leader)
+    val arcs = PivotArc.activeArcs(Seq(t1), Vector(fpL, fpR))
+    arcs.size shouldBe 1
+    arcs.head.dancer shouldBe Dancer.Leader
+    arcs.head.foot shouldBe Foot.Right
+    arcs.head.center shouldBe Vec2(-0.1, 0.0)
+    arcs.head.pivotDeg shouldBe 45.0
+    arcs.head.label shouldBe "+45°"
+    arcs.head.radius shouldBe PivotArc.radiusFor(Dancer.Leader)
+  }
+

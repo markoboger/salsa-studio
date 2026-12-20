@@ -1209,10 +1209,13 @@ final class App:
     * gathered while the bars are danced so both boards number every bar of a multi-bar capture correctly.
     */
   private var capturedBoardFigure: String = ""
+  private var capturedBoardBars: Int = 0
+  private var capturedBoardMirrored: Boolean = false
   private var capturedLeaderMarks: Map[Int, Footprint] = Map.empty
   private var capturedLeaderReviews: Map[Int, FootstepReview] = Map.empty
   private var capturedFollowerMarks: Map[Int, Footprint] = Map.empty
   private var capturedFollowerReviews: Map[Int, FootstepReview] = Map.empty
+  private var capturedSoles: Map[(Dancer, Foot, Int), SoleMark] = Map.empty
   private def captureBeatOffset: Int = (barRange.from - 1) * BarButton.CountsPerBar
   private def rememberCapturedSteps(figure: String, prints: Vector[Footprint], reviews: Vector[FootstepReview]): Unit =
     if figure != capturedBoardFigure then
@@ -1235,6 +1238,46 @@ final class App:
     for rv <- reviews if rv.dancer == Dancer.Leader do capturedLeaderReviews += abs(rv.beat) -> rv.copy(beat = abs(rv.beat))
     for p <- followerPrints; k <- p.beats do capturedFollowerMarks += k -> p.copy(beats = Vector(k))
     for rv <- reviews if rv.dancer == Dancer.Follower do capturedFollowerReviews += abs(rv.beat) -> rv.copy(beat = abs(rv.beat))
+
+  /** Analyzes ALL bars of the loaded capture immediately so both boards show complete Direction, Turn, and Pivot
+    * across all bars without waiting for playback to reach later bars.
+    */
+  private def ensureCapturedBoardAnalyzed(c: CapturedFigure, figure: String): Unit =
+    val bars = math.max(1, activeBars)
+    val mirrored = c.controls.mirrored
+    if capturedBoardFigure == figure && capturedBoardBars == bars && capturedBoardMirrored == mirrored && capturedSoles.nonEmpty then return
+    val totalCounts = bars * BarButton.CountsPerBar
+    val firstAt = c.binding.firstCountAt
+    val spc     = c.binding.secondsPerCount
+    val soleMap = Map.newBuilder[(Dancer, Foot, Int), SoleMark]
+    for k <- 0 until totalCounts do
+      captureStage.soleMarks(firstAt + k * spc).foreach { m =>
+        for ((d, f), sm) <- m do soleMap += (d, f, k) -> sm
+      }
+    val allSoles = soleMap.result()
+    if allSoles.isEmpty then return
+    val exc = combinedBoardExceptions(figure, FootstepReview.exceptionsOf(dancePlayer.timeline))
+    val lMarks = Map.newBuilder[Int, Footprint]
+    val lRevs  = Map.newBuilder[Int, FootstepReview]
+    val fMarks = Map.newBuilder[Int, Footprint]
+    val fRevs  = Map.newBuilder[Int, FootstepReview]
+    for bar <- 1 to bars do
+      val barBeat = ((bar - 1) * BarButton.CountsPerBar).toDouble
+      val prints  = MotionFootprints.captured(figure, barBeat,
+        (d, f, k) => allSoles.getOrElse((d, f, k), SoleMark(Vec2(0, 0), 0)))
+      val chk = FootstepReview.checkCaptured(prints, exc)
+      for p <- prints if p.dancer == Dancer.Leader && !p.stance; k <- p.beats do lMarks += k -> p.copy(beats = Vector(k))
+      for rv <- chk.review if rv.dancer == Dancer.Leader do lRevs += rv.beat -> rv
+      for p <- prints if p.dancer == Dancer.Follower && !p.stance; k <- p.beats do fMarks += k -> p.copy(beats = Vector(k))
+      for rv <- chk.review if rv.dancer == Dancer.Follower do fRevs += rv.beat -> rv
+    capturedBoardFigure = figure
+    capturedBoardBars = bars
+    capturedBoardMirrored = mirrored
+    capturedSoles = allSoles
+    capturedLeaderMarks = lMarks.result()
+    capturedLeaderReviews = lRevs.result()
+    capturedFollowerMarks = fMarks.result()
+    capturedFollowerReviews = fRevs.result()
 
   /** Count button on the Leaderboard: an absolute beat of the figure / clip. */
   private def seekLeaderboardBeat(absBeat: Int): Unit =
@@ -1308,7 +1351,8 @@ final class App:
     if leaderboard.layout != desiredLeader then leaderboard.place(desiredLeader)
     if followerboard.layout != desiredFollower then followerboard.place(desiredFollower)
     val (leaderTable, followerTable) = captured match
-      case Some(_) =>
+      case Some(c) =>
+        if captureStage.ready then ensureCapturedBoardAnalyzed(c, activeFigureName)
         val totalCounts = math.max(1, activeBars) * BarButton.CountsPerBar
         val baseExc = FootstepReview.exceptionsOf(dancePlayer.timeline)
         val aBeat = Some(LeaderboardNav.absoluteBeat(math.max(0, math.floor(beat).toInt), barRange.from, barRange.to))
@@ -1321,7 +1365,8 @@ final class App:
             dslExceptions = baseExc,
             edits = leaderboardEdits,
             activeBeat = aBeat,
-            dancer = Dancer.Leader
+            dancer = Dancer.Leader,
+            soleAt = (f, k) => capturedSoles.get((Dancer.Leader, f, k))
           ),
           LeaderboardTable.fromCaptured(
             figureName = activeFigureName,
@@ -1331,7 +1376,8 @@ final class App:
             dslExceptions = baseExc,
             edits = followerboardEdits,
             activeBeat = aBeat,
-            dancer = Dancer.Follower
+            dancer = Dancer.Follower,
+            soleAt = (f, k) => capturedSoles.get((Dancer.Follower, f, k))
           )
         )
       case None =>
@@ -1342,6 +1388,10 @@ final class App:
         )
     leaderboard.update(leaderTable)
     followerboard.update(followerTable)
+    val arcs =
+      if videoView || boardView || staticPosition.isDefined then Vector.empty
+      else PivotArc.activeArcs(Seq(leaderTable, followerTable), footprintView.current, (d, f) => motionSoles(beat).flatMap(_.get((d, f))))
+    footprintView.setPivotArcs(arcs)
   private val videoWallBox = el[html.Input]("input", "capture-video-wall")
   /** The video's own music (the take's audio) with the wall: on = audible, off = muted. */
   private val videoAudioBox = el[html.Input]("input", "capture-video-audio")
@@ -1490,6 +1540,11 @@ final class App:
           js.Dynamic.literal(dancer = k._1.toString, foot = k._2.toString, wx = m.center.x, wz = m.center.z, yaw = m.yaw, soleY = m.soleY)
         })*),
       source = () => if videoDrivenActive then "video-basic-step" else if crossbodyMarkersActive then "crossbody-lead" else "dsl",
+      pivotArcs = () =>
+        js.Array(footprintView.currentPivotArcs.map(a => js.Dynamic.literal(
+          dancer = a.dancer.toString, foot = a.foot.toString, wx = a.center.x, wz = a.center.z,
+          startYaw = a.startYaw, pivotDeg = a.pivotDeg, radius = a.radius, label = a.label
+        ))*),
       // footsteps of the video-driven analysis flagged for review (not drawn): dancer, foot, footstep number, count, beat
       review = () =>
         js.Dynamic.literal(source = footstepReviewSource, count = footstepReview.size,
@@ -1609,7 +1664,7 @@ final class App:
       footstepReviewSource = "dsl"
       prints
     else
-      val moved = MotionFootprints.relocate(prints, (d, f, k) => motionSoles(k.toDouble).flatMap(_.get((d, f))))
+      val moved = MotionFootprints.relocate(prints, (d, f, k) => motionSoles(k.toDouble).flatMap(_.get((d, f))), Some(Footprints.landedBeat(beat)))
       val exc = combinedBoardExceptions(dancePlayer.timeline.figureName, FootstepReview.exceptionsOf(dancePlayer.timeline))
       checked("video-basic-step", FootstepReview.checkCaptured(moved, exc))
 
@@ -1626,7 +1681,7 @@ final class App:
           val exc = combinedBoardExceptions(CapturedFigures.CrossbodyLeadName, FootstepReview.exceptionsOf(dancePlayer.timeline))
           val shown = checked("crossbody-lead",
             FootstepReview.checkCaptured(prints, exc))
-          rememberCapturedSteps(CapturedFigures.CrossbodyLeadName, prints, footstepReview)
+          ensureCapturedBoardAnalyzed(c, CapturedFigures.CrossbodyLeadName)
           footprintView.show(shown, editMode = false, active = None, glowOn = footprintGlow)
 
 

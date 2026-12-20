@@ -92,3 +92,37 @@ class MotionFootprintsSpec extends AnyFunSuite with Matchers:
     MotionFootprints.countOf(7) shouldBe 8
     MotionFootprints.countOf(8) shouldBe 1
     MotionFootprints.countOf(-1) shouldBe 8
+
+  test("relocate splits merged DSL footprints when their real video soles diverge by >= SameSpot"):
+    // Merged footprint for counts 2 and 7 (beats 1 and 6), which in real video land 17 cm apart
+    val merged = Footprint(Dancer.Leader, Foot.Right, Vector(7, 2), Vector(6, 1), Vec2(0, 0), 0.0,
+      FootContact.Whole, FootprintStatus.Completed,
+      Vector(FootprintKey("BasicStep", Timing.On1, Dancer.Leader, 6), FootprintKey("BasicStep", Timing.On1, Dancer.Leader, 1)),
+      stance = true)
+    val soles: Map[Int, SoleMark] = Map(
+      1 -> SoleMark(Vec2(-0.055, 0.126), 1.43),
+      6 -> SoleMark(Vec2(-0.222, 0.130), 1.22)
+    )
+    val out = MotionFootprints.relocate(Vector(merged), (_, _, k) => soles.get(k), landedBeat = Some(1))
+    out.size shouldBe 2
+    val c2 = out.find(_.beats.contains(1)).get
+    val c7 = out.find(_.beats.contains(6)).get
+    c2.center shouldBe Vec2(-0.055, 0.126)
+    c2.stance shouldBe true
+    c7.center shouldBe Vec2(-0.222, 0.130)
+    c7.stance shouldBe false
+
+  test("captured footprints snap stance mark center and yaw to the live sole at the landed beat"):
+    val soles: Map[(Dancer, Foot, Int), SoleMark] = Map(
+      (Dancer.Leader, Foot.Left, 0)  -> SoleMark(Vec2(0.0, 0.0), 0.0, 0.0),
+      (Dancer.Leader, Foot.Right, 0) -> SoleMark(Vec2(0.2, 0.0), 0.0, 0.02),
+      (Dancer.Leader, Foot.Left, 1)  -> SoleMark(Vec2(0.02, 0.01), 0.45, 0.0), // pivoted +25 deg within SameSpot
+      (Dancer.Leader, Foot.Right, 1) -> SoleMark(Vec2(0.2, 0.3), 0.0, 0.03)
+    )
+    val prints = MotionFootprints.captured("Crossbody Lead", 1.0,
+      (d, f, k) => soles.getOrElse((d, f, k), SoleMark(Vec2(0, 0), 0.0, 0.05)))
+    val stance = prints.find(p => p.dancer == Dancer.Leader && p.stance).get
+    stance.foot shouldBe Foot.Left
+    stance.center shouldBe Vec2(0.02, 0.01)
+    stance.yaw shouldBe 0.45
+

@@ -325,6 +325,8 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 /* Leaderboard: Turn column and bar navigation */
 .leaderboard-editor input.lb-turn { width: 58px; padding: 4px 6px; font-size: 13px; font-variant-numeric: tabular-nums; background: #ffffff; color: #6d28d9; border: 1px solid #cbd5e1; border-radius: 5px; }
 .leaderboard-editor input.lb-turn.invalid { border-color: #dc2626; background: #fee2e2; }
+.leaderboard-editor input.lb-pivot { width: 58px; padding: 4px 6px; font-size: 13px; font-variant-numeric: tabular-nums; background: #ffffff; color: #0284c7; border: 1px solid #cbd5e1; border-radius: 5px; }
+.leaderboard-editor input.lb-pivot.invalid { border-color: #dc2626; background: #fee2e2; }
 .leaderboard-editor .lb-bar-nav { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
 .leaderboard-editor .lb-bar-nav button { padding: 4px 8px; font-size: 12px; background: #232838; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; cursor: pointer; }
 .leaderboard-editor .lb-bar-nav button:disabled { opacity: 0.4; cursor: default; }

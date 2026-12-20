@@ -173,9 +173,10 @@ final case class LeaderboardRowEdit(
     exception: Option[Boolean] = None,
     note: Option[String] = None,
     turn: Option[Option[Double]] = None,
-    direction: Option[Option[LeaderboardDirection]] = None
+    direction: Option[Option[LeaderboardDirection]] = None,
+    pivot: Option[Option[Double]] = None
 ):
-  def isEmpty: Boolean = category.isEmpty && foot.isEmpty && exception.isEmpty && note.isEmpty && turn.isEmpty && direction.isEmpty
+  def isEmpty: Boolean = category.isEmpty && foot.isEmpty && exception.isEmpty && note.isEmpty && turn.isEmpty && direction.isEmpty && pivot.isEmpty
 
 object LeaderboardRowEdit:
   val Empty: LeaderboardRowEdit = LeaderboardRowEdit()
@@ -194,11 +195,13 @@ final case class LeaderboardRow(
     note: String,
     edited: Boolean,
     turn: Option[Double] = None,
-    direction: Option[LeaderboardDirection] = None
+    direction: Option[LeaderboardDirection] = None,
+    pivot: Option[Double] = None
 ):
   def key: LeaderboardRowKey = LeaderboardRowKey(bar, count)
   def footLabel: String = foot.fold("\u2014")(f => if f == Foot.Left then "L" else "R")
   def turnLabel: String = LeaderboardTurn.label(turn)
+  def pivotLabel: String = LeaderboardTurn.label(pivot)
   def directionLabel: String = direction.fold("\u2014")(_.label)
   def directionShortLabel: String = direction.fold("\u2014")(_.shortLabel)
   def expectedFootLabel: String = expectedFoot.fold("\u2014")(f => if f == Foot.Left then "L" else "R")
@@ -258,11 +261,13 @@ object LeaderboardTable:
       dancer: Dancer = Dancer.Leader
   ): LeaderboardTable =
     val figName = timeline.figureName
-    val rows = timeline.frames.map { frame =>
+    val rows = timeline.frames.zipWithIndex.map { (frame, idx) =>
       val bar      = (frame.beat / 8) + 1
       val count    = frame.count
       val key      = LeaderboardRowKey(bar, count)
       val state    = if dancer == Dancer.Leader then frame.leader else frame.follower
+      val prevYaw  = if idx > 0 then (if dancer == Dancer.Leader then timeline.frames(idx - 1).leader else timeline.frames(idx - 1).follower).placement.yaw else state.placement.yaw
+      val dslPivot = CapturedStepAnalysis.turnOf(prevYaw, state.placement.yaw)
       val step     = state.step
       val defCat   = LeaderboardCategory.defaultFor(step, state.contact)
       val defFoot  = step.map(_.foot)
@@ -278,6 +283,8 @@ object LeaderboardTable:
       val note      = edit.flatMap(_.note).getOrElse(defNote)
       val edited    = edit.exists(!_.isEmpty)
       val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => 0.0))
+      val defPivot  = if dslPivot != 0.0 then Some(dslPivot) else defFoot.map(_ => 0.0)
+      val pivot     = edit.flatMap(_.pivot).getOrElse(defPivot)
       val direction = edit.flatMap(_.direction).getOrElse(LeaderboardDirection.defaultFor(step))
       val status    = statusOf(count, foot, exception, dancer, category)
 
@@ -294,7 +301,8 @@ object LeaderboardTable:
         note = note,
         edited = edited,
         turn = turn,
-        direction = direction
+        direction = direction,
+        pivot = pivot
       )
     }
     val (aBar, aCount) = activeBeat match
@@ -317,7 +325,8 @@ object LeaderboardTable:
       edits: LeaderboardEdits = LeaderboardEdits.Empty,
       activeBeat: Option[Int] = None,
       directionsByBeat: Map[Int, LeaderboardDirection] = Map.empty,
-      dancer: Dancer = Dancer.Leader
+      dancer: Dancer = Dancer.Leader,
+      soleAt: (Foot, Int) => Option[SoleMark] = (_, _) => None
   ): LeaderboardTable =
     val dancerPrints  = prints.filter(p => p.dancer == dancer && !p.stance)
     val dancerReviews = reviews.filter(_.dancer == dancer)
@@ -335,6 +344,7 @@ object LeaderboardTable:
     val reviewByBeat = dancerReviews.map(r => r.beat -> r).toMap
     val auto = CapturedStepAnalysis.analyze(dancerPrints)
     val countTotal   = math.max(8, totalCounts)
+    val autoPivots = CapturedStepAnalysis.analyzePivots(dancer, countTotal, footByBeat, soleAt)
 
     val rows = (0 until countTotal).toVector.map { beat =>
       val bar      = (beat / 8) + 1
@@ -360,6 +370,11 @@ object LeaderboardTable:
       val edited    = edit.exists(!_.isEmpty)
       val autoStep  = auto.get(beat)
       val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => autoStep.fold(0.0)(_.turn)))
+      val defPivot  = autoPivots.get(beat) match
+        case Some(p) if p != 0.0 => Some(p)
+        case Some(0.0)           => defFoot.map(_ => 0.0)
+        case None                => defFoot.map(_ => 0.0)
+      val pivot     = edit.flatMap(_.pivot).getOrElse(defPivot)
       val autoDir   = if defCat == "Rock" || defCat == "Turn" then None else autoStep.flatMap(_.direction)
       val direction = edit.flatMap(_.direction).getOrElse(directionsByBeat.get(beat).orElse(autoDir))
       val status    = statusOf(count, foot, exception, dancer, category)
@@ -377,7 +392,8 @@ object LeaderboardTable:
         note = note,
         edited = edited,
         turn = turn,
-        direction = direction
+        direction = direction,
+        pivot = pivot
       )
     }
 
@@ -480,6 +496,7 @@ object LeaderboardEdits:
       e.note.foreach(n => fields += ("n=" + esc(n)))
       e.turn.foreach(t => fields += ("t=" + t.fold("-")(_.toString)))
       e.direction.foreach(d => fields += ("d=" + LeaderboardDirection.encode(d)))
+      e.pivot.foreach(p => fields += ("p=" + p.fold("-")(_.toString)))
       lines += (esc(fig) + "\t" + key.bar + "\t" + key.count + "\t" + fields.result().mkString("|"))
     // per-bar Move names: count 0 marks a bar line (older decoders skip it)
     for (fig, moves) <- edits.barMoves.toVector.sortBy(_._1); (bar, m) <- moves.toVector.sortBy(_._1) do
@@ -510,7 +527,8 @@ object LeaderboardEdits:
                     exception = kv.get("e").collect { case "1" => true; case "0" => false },
                     note      = kv.get("n").map(unesc),
                     turn      = kv.get("t").flatMap(v => if v == "-" then Some(None) else v.toDoubleOption.map(Some(_))),
-                    direction = kv.get("d").flatMap(LeaderboardDirection.decode)
+                    direction = kv.get("d").flatMap(LeaderboardDirection.decode),
+                    pivot     = kv.get("p").flatMap(v => if v == "-" then Some(None) else v.toDoubleOption.map(Some(_)))
                   )
                   acc.set(unesc(figRaw), LeaderboardRowKey(bar, count), edit)
                 case _ => acc
@@ -708,4 +726,47 @@ object CapturedStepAnalysis:
         case Some(prev) => out += b -> Auto(directionOf(p.center - prev.center, prev.dancerYaw), turnOf(prev.yaw, p.yaw), (p.center - prev.center).length)
         case None       => out += b -> Auto(None, 0.0)
       last = last.updated(p.foot, p)
+    out.result()
+
+  /** Maximum floor drift (m) of the supporting foot across one count to still count as an on-floor Pivot. */
+  val MaxPivotDrift: Double = 0.35
+
+  private def otherFoot(f: Foot): Foot = if f == Foot.Left then Foot.Right else Foot.Left
+
+  /** Automatic supporting-foot Pivot (degrees, + = CCW, - = CW) per beat from captured SoleMarks.
+    * On a step count, the supporting foot is the foot opposite the stepping foot; on a pause count, it is the foot
+    * that stepped most recently (currently bearing weight).
+    */
+  def analyzePivots(
+      dancer: Dancer,
+      totalCounts: Int,
+      footByBeat: Map[Int, Foot],
+      soleAt: (Foot, Int) => Option[SoleMark]
+  ): Map[Int, Double] =
+    var lastWeight: Option[Foot] = None
+    val out = Map.newBuilder[Int, Double]
+    for beat <- 0 until totalCounts do
+      val support: Option[Foot] = footByBeat.get(beat) match
+        case Some(stepping) =>
+          val sup = otherFoot(stepping)
+          lastWeight = Some(stepping)
+          Some(sup)
+        case None =>
+          lastWeight.orElse {
+            // fallback: lower foot on the floor
+            (soleAt(Foot.Left, beat), soleAt(Foot.Right, beat)) match
+              case (Some(l), Some(r)) => Some(if l.soleY <= r.soleY then Foot.Left else Foot.Right)
+              case (Some(_), None)    => Some(Foot.Left)
+              case (None, Some(_))    => Some(Foot.Right)
+              case _                  => None
+          }
+      val pivotOpt: Option[Double] =
+        if beat == 0 then support.flatMap(sf => soleAt(sf, 0).map(_ => 0.0))
+        else
+          support.flatMap { sf =>
+            for prev <- soleAt(sf, beat - 1); curr <- soleAt(sf, beat) yield
+              if (curr.center - prev.center).length < MaxPivotDrift then turnOf(prev.yaw, curr.yaw)
+              else 0.0
+          }
+      pivotOpt.foreach(p => out += beat -> p)
     out.result()

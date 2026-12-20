@@ -147,7 +147,7 @@ final class LeaderboardStage(
   private val tableEl = dom.document.createElement("table").asInstanceOf[html.Table]
   tableEl.className = "lb-table"
   private val thead = dom.document.createElement("thead")
-  thead.innerHTML = "<tr><th>Bar</th><th>Count</th><th>Category</th><th>Foot</th><th>Direction</th><th title=\"Foot turn in degrees (Step: in the air, Turn: pivot on the floor)\">Turn</th><th>Rule</th><th>Exc</th><th>Status</th><th>Note</th></tr>"
+  thead.innerHTML = "<tr><th>Bar</th><th>Count</th><th>Category</th><th>Foot</th><th>Direction</th><th title=\"Foot turn in degrees (Step: in the air, Turn: pivot on the floor)\">Turn</th><th title=\"Pivot of the weighted supporting foot on the floor in degrees (+ CCW, - CW)\">Pivot</th><th>Rule</th><th>Exc</th><th>Status</th><th>Note</th></tr>"
   private val tbody = dom.document.createElement("tbody")
   tableEl.append(thead, tbody)
   tableWrap.append(tableEl)
@@ -166,6 +166,7 @@ final class LeaderboardStage(
   movesList.id = movesListId
   LeaderboardBarMove.Suggestions.foreach { m => val o = dom.document.createElement("option").asInstanceOf[html.Option]; o.value = m; movesList.appendChild(o) }
   private var turnInputs: Map[LeaderboardRowKey, html.Input] = Map.empty
+  private var pivotInputs: Map[LeaderboardRowKey, html.Input] = Map.empty
   private var dirSelects: Map[LeaderboardRowKey, html.Select] = Map.empty
   private var builtCategories: Vector[String] = Vector.empty
   private var rowEls: Vector[(LeaderboardRowKey, html.TableRow, html.Input, html.Select, html.Span, html.Input, html.Span, html.Input)] = Vector.empty
@@ -321,7 +322,8 @@ final class LeaderboardStage(
 
   private def rebuildRows(table: LeaderboardTable): Unit =
     tbody.innerHTML = ""
-    val turns = Map.newBuilder[LeaderboardRowKey, html.Input]
+    val turns  = Map.newBuilder[LeaderboardRowKey, html.Input]
+    val pivots = Map.newBuilder[LeaderboardRowKey, html.Input]
     val dirs  = Map.newBuilder[LeaderboardRowKey, html.Select]
     val built = Vector.newBuilder[(LeaderboardRowKey, html.TableRow, html.Input, html.Select, html.Span, html.Input, html.Span, html.Input)]
     val moves = Map.newBuilder[Int, html.Input]
@@ -333,7 +335,7 @@ final class LeaderboardStage(
         dtr.className = "lb-bar-divider"
         dtr.setAttribute("data-lb-divider", row.bar.toString)
         val td = dom.document.createElement("td").asInstanceOf[html.TableCell]
-        td.setAttribute("colspan", "10")
+        td.setAttribute("colspan", "11")
         val lbl = dom.document.createElement("span").asInstanceOf[html.Span]
         lbl.className = "lb-bar-divider-label"
         lbl.textContent = "Bar " + row.bar
@@ -447,6 +449,26 @@ final class LeaderboardStage(
       tdTurn.appendChild(turnInput)
       turns += (row.key -> turnInput)
 
+      val tdPivot = dom.document.createElement("td").asInstanceOf[html.TableCell]
+      val pivotInput = dom.document.createElement("input").asInstanceOf[html.Input]
+      pivotInput.setAttribute("type", "text")
+      pivotInput.setAttribute("inputmode", "decimal")
+      pivotInput.className = "lb-pivot"
+      pivotInput.placeholder = "0°"
+      pivotInput.value = LeaderboardTurn.text(row.pivot)
+      pivotInput.title = "Supporting-foot floor pivot in degrees (+ CCW, - CW)"
+      pivotInput.setAttribute("aria-label", s"Pivot for bar ${row.bar} count ${row.count}")
+      val commitPivot = () =>
+        LeaderboardTurn.parse(pivotInput.value) match
+          case Some(p) =>
+            pivotInput.classList.remove("invalid")
+            emitRowEdit(row.key, cur => cur.copy(pivot = Some(p)))
+          case None => pivotInput.classList.add("invalid")
+      pivotInput.oninput = _ => commitPivot()
+      pivotInput.onchange = _ => commitPivot()
+      tdPivot.appendChild(pivotInput)
+      pivots += (row.key -> pivotInput)
+
       val tdExp = dom.document.createElement("td").asInstanceOf[html.TableCell]
       val expSpan = dom.document.createElement("span").asInstanceOf[html.Span]
       expSpan.className = "lb-expected"
@@ -481,7 +503,7 @@ final class LeaderboardStage(
       noteInput.onchange = _ => commitNote()
       tdNote.appendChild(noteInput)
 
-      tr.append(tdBar, tdCount, tdCat, tdFoot, tdDir, tdTurn, tdExp, tdExc, tdStatus, tdNote)
+      tr.append(tdBar, tdCount, tdCat, tdFoot, tdDir, tdTurn, tdPivot, tdExp, tdExc, tdStatus, tdNote)
       tbody.appendChild(tr)
       applyRowState(table, row, tr, catInput, footSel, expSpan, excInput, statusSpan, noteInput)
       built += ((row.key, tr, catInput, footSel, expSpan, excInput, statusSpan, noteInput))
@@ -489,6 +511,7 @@ final class LeaderboardStage(
     rowEls = built.result()
     moveInputs = moves.result()
     turnInputs = turns.result()
+    pivotInputs = pivots.result()
     dirSelects = dirs.result()
 
   private def patchRows(table: LeaderboardTable): Unit =
@@ -502,6 +525,9 @@ final class LeaderboardStage(
         }
         turnInputs.get(key).foreach { ti =>
           if dom.document.activeElement != ti && LeaderboardTurn.parse(ti.value) != Some(row.turn) then ti.value = LeaderboardTurn.text(row.turn)
+        }
+        pivotInputs.get(key).foreach { pi =>
+          if dom.document.activeElement != pi && LeaderboardTurn.parse(pi.value) != Some(row.pivot) then pi.value = LeaderboardTurn.text(row.pivot)
         }
       }
     }
@@ -594,17 +620,18 @@ final class LeaderboardStage(
     g.fillStyle = "#e2e8f0"
     g.fillRect(24, colY, contentW, colH)
 
-    // Exact order: Bar, Count, Category, Foot, Direction, Turn, Rule, Status, Note
+    // Exact order: Bar, Count, Category, Foot, Direction, Turn, Pivot, Rule, Status, Note
     val cols = Array(
-      (36, "BAR"),
-      (108, "CNT"),
-      (192, "CATEGORY"),
-      (438, "FOOT"),
-      (528, "DIR"),
-      (658, "TURN"),
-      (785, "RULE"),
-      (880, "STATUS"),
-      (1115, "NOTE")
+      (34, "BAR"),
+      (98, "CNT"),
+      (172, "CATEGORY"),
+      (392, "FOOT"),
+      (474, "DIR"),
+      (584, "TURN"),
+      (692, "PIVOT"),
+      (804, "RULE"),
+      (888, "STATUS"),
+      (1112, "NOTE")
     )
     g.fillStyle = "#334155"
     g.font = "700 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
@@ -661,34 +688,38 @@ final class LeaderboardStage(
         g.textAlign = "left"
         g.fillStyle = "#475569"
         g.font = s"700 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.bar.toString, 44, cy)
+        g.fillText(row.bar.toString, 42, cy)
 
         g.fillStyle = if row.count == 1 || row.count == 5 then "#0f172a" else "#334155"
         g.font = s"${if row.count == 1 || row.count == 5 then 800 else 600} ${fontSize}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.count.toString, 120, cy)
+        g.fillText(row.count.toString, 108, cy)
 
         g.fillStyle = if row.category.equalsIgnoreCase("Pause") then "#64748b" else "#0f172a"
         g.font = s"600 ${fontSize}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(truncate(row.category, 13), 192, cy)
+        g.fillText(truncate(row.category, 12), 172, cy)
 
         g.fillStyle = row.foot match
           case Some(Foot.Left)  => "#1d4ed8"
           case Some(Foot.Right) => "#0369a1"
           case None             => "#94a3b8"
         g.font = s"700 ${fontSize}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.footLabel, 452, cy)
+        g.fillText(row.footLabel, 404, cy)
 
         g.fillStyle = if row.direction.isDefined then "#0f766e" else "#94a3b8"
         g.font = s"600 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.directionShortLabel, 528, cy)
+        g.fillText(row.directionShortLabel, 474, cy)
 
         g.fillStyle = if row.turn.exists(_ != 0.0) then "#7c3aed" else "#94a3b8"
         g.font = s"700 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.turnLabel, 658, cy)
+        g.fillText(row.turnLabel, 584, cy)
+
+        g.fillStyle = if row.pivot.exists(_ != 0.0) then "#0284c7" else "#94a3b8"
+        g.font = s"700 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+        g.fillText(row.pivotLabel, 692, cy)
 
         g.fillStyle = "#64748b"
         g.font = s"600 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.expectedFootLabel, 798, cy)
+        g.fillText(row.expectedFootLabel, 816, cy)
 
         val (sBg, sFg) = row.ruleStatus match
           case LeaderboardRuleStatus.Valid             => ("#dcfce7", "#166534")
@@ -696,11 +727,11 @@ final class LeaderboardStage(
           case LeaderboardRuleStatus.FlaggedOtherFoot  => ("#fecaca", "#991b1b")
           case LeaderboardRuleStatus.FlaggedPauseCount => ("#fecaca", "#991b1b")
         val pillH = math.min(36.0, rowH - 10)
-        drawPill(g, 880, cy - pillH / 2, 210, pillH, sBg, sFg, row.ruleStatus.label, smallFont - 2)
+        drawPill(g, 888, cy - pillH / 2, 204, pillH, sBg, sFg, row.ruleStatus.label, smallFont - 2)
 
         g.fillStyle = "#475569"
         g.font = s"500 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(truncate(row.note, 22), 1115, cy)
+        g.fillText(truncate(row.note, 20), 1112, cy)
       }
 
     // Visible scrollbar track & thumb when figure has more than 2 bars
@@ -785,6 +816,8 @@ final class LeaderboardStage(
           directionShort = r.directionShortLabel,
           turn = r.turn.fold[js.Any](null)(d => d),
           turnLabel = r.turnLabel,
+          pivot = r.pivot.fold[js.Any](null)(d => d),
+          pivotLabel = r.pivotLabel,
           edited = r.edited,
           active = currentTable.isActive(r)
         )
