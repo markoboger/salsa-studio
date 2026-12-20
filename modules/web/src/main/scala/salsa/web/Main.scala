@@ -430,11 +430,11 @@ final class App:
   private def applyCameraPreset(p: CameraPreset): Unit =
     cameraPreset = p
     syncCameraRadios()
-    leaderboard.setEditorOpen(p == CameraPreset.Leaderboard)
+    leaderboard.setPlacement(LeaderboardEditorPlacement.of(p))
     val specialCp =
       if p == CameraPreset.Video then Some(CameraPreset.videoPose(videoWall.wallLayout, 45.0, camera.aspect))
       else if p == CameraPreset.Leaderboard then
-        leaderboard.place(LeaderboardLayout.leftOf(videoWall.wallLayout))
+        leaderboard.place(LeaderboardLayout.Default)
         Some(CameraPreset.leaderboardPose(leaderboard.layout, 45.0, camera.aspect))
       else None
     for cp <- specialCp.orElse(couple.flatMap((l, f) => CameraPreset.pose(p, l, f))) do
@@ -532,7 +532,7 @@ final class App:
     syncCameraRadios()
     // the user orbits, pans or zooms: the view is free again (the top view's hiding follows the real camera direction)
     controls.asInstanceOf[js.Dynamic].addEventListener("start", ((_: js.Any) => {
-      if cameraPreset != CameraPreset.Free then { cameraPreset = CameraPreset.Free; syncCameraRadios(); leaderboard.setEditorOpen(false) }
+      if cameraPreset != CameraPreset.Free then { cameraPreset = CameraPreset.Free; syncCameraRadios(); leaderboard.setPlacement(LeaderboardEditorPlacement.SideRight) }
     }): js.Function1[js.Any, Unit])
     countView.setAttribute("type", "button")
     countIcon.setAttribute("aria-hidden", "true")
@@ -1185,7 +1185,48 @@ final class App:
   private var leaderboardEdits: LeaderboardEdits =
     try Option(dom.window.localStorage.getItem(LeaderboardEdits.StorageKey)).fold(LeaderboardEdits.Empty)(LeaderboardEdits.decode)
     catch case _: Throwable => LeaderboardEdits.Empty
-  private var lastCapturedPrints: Vector[Footprint] = Vector.empty
+  /** Leader marks and reviews of the captured figure, per ABSOLUTE beat of the clip (bar 1 count 1 = 0), gathered while
+    * the bars are danced, so the Leaderboard numbers every bar of a multi-bar capture (e.g. Crossbody Lead) correctly.
+    */
+  private var capturedLeaderFigure: String = ""
+  private var capturedLeaderMarks: Map[Int, Footprint] = Map.empty
+  private var capturedLeaderReviews: Map[Int, FootstepReview] = Map.empty
+  private def captureBeatOffset: Int = (barRange.from - 1) * BarButton.CountsPerBar
+  private def rememberCapturedLeader(figure: String, prints: Vector[Footprint], reviews: Vector[FootstepReview]): Unit =
+    if figure != capturedLeaderFigure then
+      capturedLeaderFigure = figure; capturedLeaderMarks = Map.empty; capturedLeaderReviews = Map.empty
+    val r = barRange
+    def abs(k: Int) = LeaderboardNav.absoluteBeat(k, r.from, r.to)
+    val leaderPrints = prints.filter(p => p.dancer == Dancer.Leader && !p.stance).map(p => p.copy(beats = p.beats.map(abs)))
+    val bar = leaderPrints.flatMap(_.beats).headOption.map(_ / BarButton.CountsPerBar)
+    bar.foreach { b =>
+      capturedLeaderMarks = capturedLeaderMarks.filter((k, _) => k / BarButton.CountsPerBar != b)
+      capturedLeaderReviews = capturedLeaderReviews.filter((k, _) => k / BarButton.CountsPerBar != b)
+    }
+    for p <- leaderPrints; k <- p.beats do capturedLeaderMarks += k -> p.copy(beats = Vector(k))
+    for rv <- reviews if rv.dancer == Dancer.Leader do capturedLeaderReviews += abs(rv.beat) -> rv.copy(beat = abs(rv.beat))
+
+  /** Count button on the Leaderboard: an absolute beat of the figure / clip. */
+  private def seekLeaderboardBeat(absBeat: Int): Unit =
+    if capture.active && activeBars > 1 then
+      val bar = absBeat / BarButton.CountsPerBar + 1
+      if !barRange.contains(bar) then tapBar(bar)
+      seekToRelativeBeat((absBeat - captureBeatOffset).toDouble)
+    else seekToRelativeBeat(absBeat.toDouble)
+
+  /** Previous / next bar on the Leaderboard: captures go through the bar strip (range and playhead stay in sync). */
+  private def stepLeaderboardBar(delta: Int): Unit =
+    if capture.active then
+      val bars = activeBars
+      val cur  = currentPlayingBar
+      val next = LeaderboardNav.step(cur, delta, bars)
+      if next != cur then tapBar(next)
+    else
+      val beats = math.max(1, dancePlayer.timeline.beats)
+      val bars  = math.max(1, (beats + BarButton.CountsPerBar - 1) / BarButton.CountsPerBar)
+      val cur   = Math.floorMod(math.max(0, math.floor(currentBeat).toInt), beats) / BarButton.CountsPerBar + 1
+      val next  = LeaderboardNav.step(cur, delta, bars)
+      if next != cur then seekToRelativeBeat(((next - 1) * BarButton.CountsPerBar).toDouble)
   private def saveLeaderboardEdits(next: LeaderboardEdits): Unit =
     leaderboardEdits = next
     try dom.window.localStorage.setItem(LeaderboardEdits.StorageKey, LeaderboardEdits.encode(next))
@@ -1202,24 +1243,25 @@ final class App:
       saveLeaderboardEdits(leaderboardEdits.resetFigure(fig))
       leaderboard.forceRebuild()
     },
-    onSeekBeat = b => seekToRelativeBeat(b.toDouble),
-    onClose = () => applyCameraPreset(CameraPreset.Front)
+    onSeekBeat = b => seekLeaderboardBeat(b),
+    onBarStep = d => leaderboard.stepViewport(d),
+    onClose = () => leaderboard.setEditorOpen(false)
   )
   private def updateLeaderboard(beat: Double): Unit =
-    val desiredLayout = LeaderboardLayout.leftOf(videoWall.wallLayout)
+    val desiredLayout = LeaderboardLayout.Default
     if leaderboard.layout != desiredLayout then leaderboard.place(desiredLayout)
     val table = captured match
       case Some(c) =>
-        val totalCounts = math.max(8, c.counts)
+        val totalCounts = math.max(1, activeBars) * BarButton.CountsPerBar
         val baseExc = FootstepReview.exceptionsOf(dancePlayer.timeline)
         LeaderboardTable.fromCaptured(
           figureName = activeFigureName,
           totalCounts = totalCounts,
-          prints = lastCapturedPrints,
-          reviews = footstepReview,
+          prints = capturedLeaderMarks.values.toVector,
+          reviews = capturedLeaderReviews.values.toVector,
           dslExceptions = baseExc,
           edits = leaderboardEdits,
-          activeBeat = Some(math.max(0, math.floor(beat).toInt))
+          activeBeat = Some(LeaderboardNav.absoluteBeat(math.max(0, math.floor(beat).toInt), barRange.from, barRange.to))
         )
       case None =>
         LeaderboardTable.fromTimeline(
@@ -1507,11 +1549,11 @@ final class App:
         case Some(_) =>
           val prints = MotionFootprints.captured(CapturedFigures.CrossbodyLeadName, beat,
             (d, f, k) => captureStage.soleMarks(c.clipTimeAt(k.toDouble)).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)))
-          lastCapturedPrints = prints
           // the Crossbody Lead has no DSL step list: exceptions marked in the figure or toggled on the Leaderboard
           val exc = leaderboardEdits.exceptionPredicate(CapturedFigures.CrossbodyLeadName, FootstepReview.exceptionsOf(dancePlayer.timeline))
           val shown = checked("crossbody-lead",
             FootstepReview.checkCaptured(prints, exc))
+          rememberCapturedLeader(CapturedFigures.CrossbodyLeadName, prints, footstepReview)
           footprintView.show(shown, editMode = false, active = None, glowOn = footprintGlow)
 
 
@@ -1542,7 +1584,7 @@ final class App:
     */
   private def pickFigure(name: String): Unit =
     if name == CapturedFigures.CrossbodyLeadName then
-      setCapture(capture.withTake(CaptureTake.CrossbodyLead))
+      setCapture(capture.withTake(CaptureTake.CrossbodyLead).withFullClip)
       figureMenu.value = name
     else if Figures.all.exists(_.name == name) then
       if capture.active then setCapture(capture.withModel(BodyModel.SmplxClothed))
@@ -1632,15 +1674,32 @@ final class App:
     buildScene()
     buildUi()
     resize()
-    leaderboard.place(LeaderboardLayout.leftOf(videoWall.wallLayout))
-    leaderboard.setEditorOpen(boardView)
+    leaderboard.place(LeaderboardLayout.Default)
+    leaderboard.setPlacement(LeaderboardEditorPlacement.of(cameraPreset))
+    leaderboard.setEditorOpen(false)
+    // Space toggles play / pause like the step counter, never while typing in a form field (KeyboardShortcuts)
+    def keyTarget(e: dom.KeyboardEvent): (String, Boolean) = e.target match
+      case el: dom.HTMLElement => (el.tagName, el.isContentEditable)
+      case _                   => ("", false)
+    dom.window.addEventListener("keydown", (e: dom.KeyboardEvent) => {
+      val (tag, editable) = keyTarget(e)
+      if KeyboardShortcuts.swallowsSpace(e.key, e.code, tag, editable) then
+        e.preventDefault()
+        e.stopPropagation()
+        if KeyboardShortcuts.togglesPlayback(e.key, e.code, tag, editable, e.ctrlKey, e.altKey, e.metaKey, e.repeat) then togglePlayback()
+    }, true)
+    dom.window.addEventListener("keyup", (e: dom.KeyboardEvent) => {
+      val (tag, editable) = keyTarget(e)
+      if KeyboardShortcuts.swallowsSpace(e.key, e.code, tag, editable) then e.preventDefault()
+    }, true)
     var boardDownX = 0.0
     var boardDownY = 0.0
     renderer.domElement.addEventListener("pointerdown", (e: dom.PointerEvent) => { boardDownX = e.clientX; boardDownY = e.clientY })
     renderer.domElement.addEventListener("pointerup", (e: dom.PointerEvent) => {
-      if !editMode && !boardView && math.hypot(e.clientX - boardDownX, e.clientY - boardDownY) < 6.0 then
+      if !editMode && math.hypot(e.clientX - boardDownX, e.clientY - boardDownY) < 6.0 then
         if leaderboard.hitsBoard(e.clientX, e.clientY, camera, renderer.domElement) then
-          applyCameraPreset(CameraPreset.Leaderboard)
+          leaderboard.setPlacement(LeaderboardEditorPlacement.of(cameraPreset))
+          leaderboard.setEditorOpen(!leaderboard.isEditorOpen)
     })
     dom.window.addEventListener("resize", (_: dom.Event) => { resize(); placeEditHint() })
     dom.window.addEventListener("beforeunload", (_: dom.Event) => save())

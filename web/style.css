@@ -259,7 +259,7 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 6;
-  width: min(860px, calc(100vw - 140px));
+  width: min(940px, calc(100vw - 150px));
   max-height: calc(100vh - 170px);
   background: rgba(248, 250, 252, 0.97);
   color: #0f172a;
@@ -319,4 +319,21 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
   .leaderboard-editor input.lb-category { width: 92px; font-size: 12px; }
   .leaderboard-editor input.lb-note { min-width: 64px; font-size: 11px; }
   .leaderboard-editor table.lb-table th, .leaderboard-editor table.lb-table td { padding: 4px 5px; font-size: 12px; }
+}
+
+/* Leaderboard: Turn column and bar navigation */
+.leaderboard-editor input.lb-turn { width: 58px; padding: 4px 6px; font-size: 13px; font-variant-numeric: tabular-nums; background: #ffffff; color: #6d28d9; border: 1px solid #cbd5e1; border-radius: 5px; }
+.leaderboard-editor input.lb-turn.invalid { border-color: #dc2626; background: #fee2e2; }
+.leaderboard-editor .lb-bar-nav { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
+.leaderboard-editor .lb-bar-nav button { padding: 4px 8px; font-size: 12px; background: #232838; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; cursor: pointer; }
+.leaderboard-editor .lb-bar-nav button:disabled { opacity: 0.4; cursor: default; }
+.leaderboard-editor .lb-bar-label { min-width: 64px; text-align: center; font-size: 12px; font-weight: 700; color: #f5c542; font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) { .leaderboard-editor .lb-header { flex-wrap: wrap; } .leaderboard-editor input.lb-turn { width: 48px; } }
+
+/* Leaderboard editor placement: centered (Leaderboard camera) vs side-right (other cameras, dancers stay visible) */
+.leaderboard-editor.centered { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); }
+.leaderboard-editor.side-right { left: auto; right: 122px; top: 52%; transform: translateY(-50%); width: min(740px, calc(100vw - 150px)); }
+.leaderboard-editor select.lb-direction { padding: 4px 6px; font-size: 12px; font-weight: 600; background: #ffffff; color: #0f766e; border: 1px solid #cbd5e1; border-radius: 5px; }
+@media (max-width: 680px) {
+  .leaderboard-editor.side-right { left: 8px; right: 8px; width: calc(100vw - 16px); transform: translateY(-50%); }
 }

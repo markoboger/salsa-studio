@@ -36,7 +36,20 @@ object LeaderboardLayout:
     val c     = videoWall.center - videoWall.edge * shift
     LeaderboardLayout(Vec3(c.x, bottom + height / 2, c.z), videoWall.yaw, width, height)
 
-  val Default: LeaderboardLayout = leftOf(VideoWallLayout.Default)
+  /** Half length of the yellow slot line (the studio's centre beam along the world x axis, ends at x = -3 and x = +3). */
+  val SlotHalfLength: Double = 3.0
+  /** Distance of the left whiteboard wall beyond the left end of the yellow slot line. */
+  val LeftWallGap: Double = 0.3
+
+  /** The Leaderboard as a second wall on the LEFT side of the studio: turned 90 degrees against the video wall, standing
+    * across the left end of the yellow slot line (x = -SlotHalfLength - gap), centred on the line (z = 0) and facing +x
+    * into the room towards the dancers.
+    */
+  def onLeftWall(width: Double = DefaultWidth, height: Double = DefaultHeight, bottom: Double = DefaultBottom,
+      slotHalfLength: Double = SlotHalfLength, gap: Double = LeftWallGap): LeaderboardLayout =
+    LeaderboardLayout(Vec3(-slotHalfLength - gap, bottom + height / 2, 0.0), math.Pi / 2, width, height)
+
+  val Default: LeaderboardLayout = onLeftWall()
 
 /** How a Leader step row on the Leaderboard compares to the default FootstepRule (odd footsteps Leader left, even
   * reversed; counts 4 and 8 are pauses).
@@ -58,7 +71,17 @@ enum LeaderboardRuleStatus(val label: String):
   * with any custom category the user discovers and enters.
   */
 object LeaderboardCategory:
-  val BuiltIn: Vector[String] = Vector("Step", "Rock", "Pause", "Tap", "Tipp")
+  val BuiltIn: Vector[String] = Vector("Step", "Turn", "Rock", "Pause", "Tap", "Tipp")
+
+  /** Short explanation of a category (tooltips): Step turns the foot in the air, Turn pivots it on the floor. */
+  def describe(category: String): String = category.trim.toLowerCase match
+    case "step"  => "Step: the foot moves; any turn happens while the foot is in the air"
+    case "turn"  => "Turn: the foot turns while it stays on the floor (pivot)"
+    case "rock"  => "Rock: weight change, no foot moves"
+    case "pause" => "Pause: everything holds"
+    case "tap"   => "Tap: only the ball of the foot touches the floor"
+    case "tipp"  => "Tipp: only the tip of the toes touches the floor"
+    case _       => "Custom category"
 
   def defaultFor(step: Option[Step], contact: FootContact = FootContact.Whole): String = step match
     case None => "Pause"
@@ -108,9 +131,11 @@ final case class LeaderboardRowEdit(
     category: Option[String] = None,
     foot: Option[Option[Foot]] = None,
     exception: Option[Boolean] = None,
-    note: Option[String] = None
+    note: Option[String] = None,
+    turn: Option[Option[Double]] = None,
+    direction: Option[Option[LeaderboardDirection]] = None
 ):
-  def isEmpty: Boolean = category.isEmpty && foot.isEmpty && exception.isEmpty && note.isEmpty
+  def isEmpty: Boolean = category.isEmpty && foot.isEmpty && exception.isEmpty && note.isEmpty && turn.isEmpty && direction.isEmpty
 
 object LeaderboardRowEdit:
   val Empty: LeaderboardRowEdit = LeaderboardRowEdit()
@@ -127,10 +152,15 @@ final case class LeaderboardRow(
     exception: Boolean,
     ruleStatus: LeaderboardRuleStatus,
     note: String,
-    edited: Boolean
+    edited: Boolean,
+    turn: Option[Double] = None,
+    direction: Option[LeaderboardDirection] = None
 ):
   def key: LeaderboardRowKey = LeaderboardRowKey(bar, count)
   def footLabel: String = foot.fold("\u2014")(f => if f == Foot.Left then "L" else "R")
+  def turnLabel: String = LeaderboardTurn.label(turn)
+  def directionLabel: String = direction.fold("\u2014")(_.label)
+  def directionShortLabel: String = direction.fold("\u2014")(_.shortLabel)
   def expectedFootLabel: String = expectedFoot.fold("\u2014")(f => if f == Foot.Left then "L" else "R")
 
 /** Editable Leader-only step & exception table shown on the Leaderboard whiteboard. */
@@ -146,6 +176,7 @@ final case class LeaderboardTable(
   def exceptionCount: Int                = rows.count(_.ruleStatus == LeaderboardRuleStatus.Exception)
   def hasEdits: Boolean                  = rows.exists(_.edited)
   def barCount: Int                      = rows.map(_.bar).maxOption.getOrElse(1)
+  def bars: Vector[Int]                  = rows.map(_.bar).distinct
   def isActive(row: LeaderboardRow): Boolean = row.bar == activeBar && row.count == activeCount
   def categorySuggestions: Vector[String] =
     LeaderboardCategory.suggestions(rows.map(_.category) ++ customCategories)
@@ -191,6 +222,8 @@ object LeaderboardTable:
       val exception = edit.flatMap(_.exception).getOrElse(defExc)
       val note      = edit.flatMap(_.note).getOrElse(defNote)
       val edited    = edit.exists(!_.isEmpty)
+      val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => 0.0))
+      val direction = edit.flatMap(_.direction).getOrElse(LeaderboardDirection.defaultFor(step))
       val status    = statusOf(count, foot, exception)
 
       LeaderboardRow(
@@ -204,7 +237,9 @@ object LeaderboardTable:
         exception = exception,
         ruleStatus = status,
         note = note,
-        edited = edited
+        edited = edited,
+        turn = turn,
+        direction = direction
       )
     }
     val (aBar, aCount) = activeBeat match
@@ -225,7 +260,8 @@ object LeaderboardTable:
       reviews: Vector[FootstepReview],
       dslExceptions: FootstepReview.Exceptions = FootstepReview.NoExceptions,
       edits: LeaderboardEdits = LeaderboardEdits.Empty,
-      activeBeat: Option[Int] = None
+      activeBeat: Option[Int] = None,
+      directionsByBeat: Map[Int, LeaderboardDirection] = Map.empty
   ): LeaderboardTable =
     val leaderPrints  = prints.filter(p => p.dancer == Dancer.Leader && !p.stance)
     val leaderReviews = reviews.filter(_.dancer == Dancer.Leader)
@@ -258,6 +294,8 @@ object LeaderboardTable:
       val exception = edit.flatMap(_.exception).getOrElse(defExc)
       val note      = edit.flatMap(_.note).getOrElse(defNote)
       val edited    = edit.exists(!_.isEmpty)
+      val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => 0.0))
+      val direction = edit.flatMap(_.direction).getOrElse(directionsByBeat.get(beat))
       val status    = statusOf(count, foot, exception)
 
       LeaderboardRow(
@@ -271,7 +309,9 @@ object LeaderboardTable:
         exception = exception,
         ruleStatus = status,
         note = note,
-        edited = edited
+        edited = edited,
+        turn = turn,
+        direction = direction
       )
     }
 
@@ -356,6 +396,8 @@ object LeaderboardEdits:
       e.foot.foreach(f => fields += ("f=" + encFoot(f)))
       e.exception.foreach(x => fields += ("e=" + (if x then "1" else "0")))
       e.note.foreach(n => fields += ("n=" + esc(n)))
+      e.turn.foreach(t => fields += ("t=" + t.fold("-")(_.toString)))
+      e.direction.foreach(d => fields += ("d=" + LeaderboardDirection.encode(d)))
       lines += (esc(fig) + "\t" + key.bar + "\t" + key.count + "\t" + fields.result().mkString("|"))
     lines.result().mkString("\n")
 
@@ -379,9 +421,134 @@ object LeaderboardEdits:
                     category  = kv.get("c").map(unesc),
                     foot      = kv.get("f").flatMap(decFoot),
                     exception = kv.get("e").collect { case "1" => true; case "0" => false },
-                    note      = kv.get("n").map(unesc)
+                    note      = kv.get("n").map(unesc),
+                    turn      = kv.get("t").flatMap(v => if v == "-" then Some(None) else v.toDoubleOption.map(Some(_))),
+                    direction = kv.get("d").flatMap(LeaderboardDirection.decode)
                   )
                   acc.set(unesc(figRaw), LeaderboardRowKey(bar, count), edit)
                 case _ => acc
             case _ => acc
         }
+
+/** The foot turn of a Leaderboard row in degrees (positive = counter-clockwise seen from above). The DSL has no
+  * per-step foot rotation, so every step defaults to 0 degrees and a pause to no value; the real amount is entered on
+  * the board.
+  */
+object LeaderboardTurn:
+  /** "90", "90°", " -45 deg " parse to Some(Some(deg)); an empty text clears the value (Some(None)); garbage is None. */
+  def parse(text: String): Option[Option[Double]] =
+    val t = text.trim.replace("°", "").replace("deg", "").trim
+    if t.isEmpty then Some(None)
+    else t.replace(",", ".").toDoubleOption.filter(d => !d.isNaN && !d.isInfinite).map(Some(_))
+
+  def label(turn: Option[Double]): String = turn.fold("—")(d => fmt(d) + "°")
+
+  /** The text shown in the editable field (empty for no value). */
+  def text(turn: Option[Double]): String = turn.fold("")(d => fmt(d) + "°")
+
+  private def fmt(v: Double): String =
+    val r = math.rint(v)
+    if math.abs(v - r) < 1e-6 then r.toLong.toString else f"$v%.1f"
+
+/** Previous / next bar on the Leaderboard, clamped to 1..bars. */
+object LeaderboardNav:
+  def step(current: Int, delta: Int, bars: Int): Int =
+    val n = math.max(1, bars)
+    math.max(1, math.min(n, current + delta))
+  def canStep(current: Int, delta: Int, bars: Int): Boolean = step(current, delta, bars) != current
+
+  /** The absolute beat (0-based, from the first bar of the clip) of a playback beat counted from the selected range's
+    * first bar (the capture clock starts at count 1 of range.from); it wraps inside the range.
+    */
+  def absoluteBeat(relativeBeat: Int, rangeFrom: Int, rangeTo: Int): Int =
+    val len = math.max(1, rangeTo - rangeFrom + 1) * 8
+    Math.floorMod(relativeBeat, len) + (math.max(1, rangeFrom) - 1) * 8
+
+/** Movement direction of a Leader step on the Leaderboard. */
+enum LeaderboardDirection(val label: String, val shortLabel: String, val code: String):
+  case Forward  extends LeaderboardDirection("Forward", "Fwd", "F")
+  case Backward extends LeaderboardDirection("Backward", "Back", "B")
+  case Left     extends LeaderboardDirection("Left", "Left", "L")
+  case Right    extends LeaderboardDirection("Right", "Right", "R")
+
+object LeaderboardDirection:
+  val Choices: Vector[LeaderboardDirection] = values.toVector
+
+  def parse(s: String): Option[LeaderboardDirection] =
+    val t = Option(s).getOrElse("").trim.toLowerCase
+    values.find(d => d.label.toLowerCase == t || d.shortLabel.toLowerCase == t || d.code.toLowerCase == t)
+
+  def encode(d: Option[LeaderboardDirection]): String = d.fold("-")(_.code)
+
+  def decode(s: String): Option[Option[LeaderboardDirection]] =
+    if s == "-" then Some(None) else parse(s).map(Some(_))
+
+  def defaultFor(step: Option[Step]): Option[LeaderboardDirection] = step.flatMap { s =>
+    s.move match
+      case Move.Forward               => Some(Forward)
+      case Move.Back                  => Some(Backward)
+      case Move.Cells(n) if n > 0     => Some(Forward)
+      case Move.Cells(n) if n < 0     => Some(Backward)
+      case Move.Side                  => Some(if s.foot == Foot.Left then Left else Right)
+      case Move.SideCells(n) if n > 0 => Some(if s.foot == Foot.Left then Left else Right)
+      case Move.SideCells(n) if n < 0 => Some(if s.foot == Foot.Left then Right else Left)
+      case _                          => None
+  }
+
+/** Scrollable 2-bar viewport for the 3D Leaderboard whiteboard so text stays large and readable even on 4+ bar figures. */
+final case class LeaderboardViewportWindow(
+    topBar: Int,
+    startBar: Int,
+    endBar: Int,
+    totalBars: Int,
+    scrollable: Boolean,
+    thumbTop: Double,
+    thumbHeight: Double
+):
+  def label: String =
+    if startBar == endBar then s"Bar $startBar / $totalBars"
+    else s"Bars $startBar\u2013$endBar / $totalBars"
+
+object LeaderboardViewport:
+  /** Number of 8-count bars shown at once on the 3D whiteboard (2 bars = 16 rows). */
+  val VisibleBars: Int = 2
+
+  def maxTopBar(totalBars: Int): Int = math.max(1, math.max(1, totalBars) - VisibleBars + 1)
+
+  def clampTopBar(topBar: Int, totalBars: Int): Int =
+    math.max(1, math.min(maxTopBar(totalBars), topBar))
+
+  def window(totalBars0: Int, topBar0: Int): LeaderboardViewportWindow =
+    val total   = math.max(1, totalBars0)
+    val top     = clampTopBar(topBar0, total)
+    val end     = math.min(total, top + VisibleBars - 1)
+    val scroll  = total > VisibleBars
+    val thumbH  = if !scroll then 1.0 else VisibleBars.toDouble / total.toDouble
+    val thumbT  = if !scroll then 0.0 else (top - 1).toDouble / total.toDouble
+    LeaderboardViewportWindow(top, top, end, total, scroll, thumbT, thumbH)
+
+  /** Shifts topBar only if activeBar falls outside the currently visible 2-bar window. */
+  def followActive(currentTopBar: Int, activeBar: Int, totalBars: Int): Int =
+    val w = window(totalBars, currentTopBar)
+    val a = math.max(1, math.min(w.totalBars, activeBar))
+    if a < w.startBar then clampTopBar(a, w.totalBars)
+    else if a > w.endBar then clampTopBar(a - VisibleBars + 1, w.totalBars)
+    else w.topBar
+
+  /** Steps the viewport by delta bars (-1 or +1) like a scrollbar step. */
+  def step(currentTopBar: Int, delta: Int, totalBars: Int): Int =
+    clampTopBar(clampTopBar(currentTopBar, totalBars) + delta, totalBars)
+
+  def canStep(currentTopBar: Int, delta: Int, totalBars: Int): Boolean =
+    step(currentTopBar, delta, totalBars) != clampTopBar(currentTopBar, totalBars)
+
+/** Where the interactive Leaderboard editor opens: centered when in the Leaderboard camera view, or docked on the right
+  * side (leaving the dancers visible) from any other camera perspective.
+  */
+enum LeaderboardEditorPlacement(val cssClass: String):
+  case Centered  extends LeaderboardEditorPlacement("centered")
+  case SideRight extends LeaderboardEditorPlacement("side-right")
+
+object LeaderboardEditorPlacement:
+  def of(preset: CameraPreset): LeaderboardEditorPlacement =
+    if preset == CameraPreset.Leaderboard then Centered else SideRight

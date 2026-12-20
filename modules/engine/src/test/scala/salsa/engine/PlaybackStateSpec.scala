@@ -52,8 +52,8 @@ class PlaybackStateSpec extends AnyFunSuite with Matchers with ScalaCheckPropert
 
   test("cameraPreset round-trips through PlaybackState, including Leaderboard") {
     val s = PlaybackState.Default.copy(cameraPreset = CameraPreset.Leaderboard)
-    PlaybackState.encode(s) should include("cp=Leaderboard")
+    PlaybackState.encode(s) should include("camPreset=Leaderboard")
     PlaybackState.decode(PlaybackState.encode(s)).get.cameraPreset shouldBe CameraPreset.Leaderboard
-    PlaybackState.encode(PlaybackState.Default) should not include "cp="
+    PlaybackState.encode(PlaybackState.Default) should not include "camPreset="
     PlaybackState.decode(PlaybackState.encode(PlaybackState.Default)).get.cameraPreset shouldBe CameraPreset.Free
   }

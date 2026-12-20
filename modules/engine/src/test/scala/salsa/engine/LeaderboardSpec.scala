@@ -24,9 +24,9 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
     for aspect <- Seq(16.0 / 10.0, 16.0 / 9.0, 390.0 / 844.0) do
       val pose = CameraPreset.leaderboardPose(board, fovDegrees = 45.0, aspect = aspect)
       pose.target shouldBe board.center
-      pose.position.x shouldBe (board.center.x +- 1e-9)
+      pose.position.z shouldBe (board.center.z +- 1e-9)
       pose.position.y shouldBe (board.center.y +- 1e-9)
-      val dist = pose.position.z - board.center.z
+      val dist = pose.position.x - board.center.x
       dist should be > 0.5
       val vHalf = math.toRadians(45.0) / 2
       val hHalf = math.atan(math.tan(vHalf) * aspect)
@@ -137,4 +137,155 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
     afterReset.hasEdits shouldBe false
     afterReset.rows(1).category shouldBe "Rock"
     afterReset.rows(0).foot shouldBe Some(Foot.Left)
+  }
+
+
+  test("the Leaderboard is a second wall on the left: turned 90 degrees at the left end of the yellow slot line") {
+    val b = LeaderboardLayout.Default
+    b shouldBe LeaderboardLayout.onLeftWall()
+    b.yaw shouldBe (math.Pi / 2 +- 1e-12)
+    b.normal.x shouldBe (1.0 +- 1e-9)
+    b.normal.z shouldBe (0.0 +- 1e-9)
+    b.center.x shouldBe (-(LeaderboardLayout.SlotHalfLength + LeaderboardLayout.LeftWallGap) +- 1e-9)
+    b.center.z shouldBe 0.0
+    // perpendicular to the video wall, in front of it and beyond the slot's left end
+    val wall = VideoWallLayout.Default
+    (b.normal.x * wall.normal.x + b.normal.z * wall.normal.z) shouldBe (0.0 +- 1e-9)
+    math.min(b.leftEdge.z, b.rightEdge.z) should be > wall.center.z
+    b.center.x should be < (wall.center.x - wall.width / 2)
+    b.center.x should be < -LeaderboardLayout.SlotHalfLength
+  }
+
+  test("the Leaderboard camera looks straight at the left wall from inside the room") {
+    val b = LeaderboardLayout.Default
+    for aspect <- Seq(16.0 / 9.0, 390.0 / 844.0) do
+      val p = CameraPreset.leaderboardPose(b, 45.0, aspect)
+      p.target shouldBe b.center
+      p.position.x should be > b.center.x + 1.0
+      p.position.z shouldBe (0.0 +- 1e-9)
+      p.position.y shouldBe (b.center.y +- 1e-9)
+  }
+
+  test("Turn: a category of its own, default 0 degrees on steps, editable, persisted, reset") {
+    LeaderboardCategory.BuiltIn should contain allOf ("Step", "Turn", "Rock", "Pause", "Tap", "Tipp")
+    LeaderboardCategory.describe("Turn") should include ("floor")
+    LeaderboardCategory.describe("Step") should include ("air")
+    LeaderboardTurn.parse("90") shouldBe Some(Some(90.0))
+    LeaderboardTurn.parse(" -90\u00b0 ") shouldBe Some(Some(-90.0))
+    LeaderboardTurn.parse("") shouldBe Some(None)
+    LeaderboardTurn.parse("abc") shouldBe None
+    LeaderboardTurn.label(Some(180.0)) shouldBe "180\u00b0"
+    LeaderboardTurn.label(None) shouldBe "\u2014"
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val plain = LeaderboardTable.fromTimeline(tl)
+    plain.rows.map(_.turn) shouldBe Vector(Some(0.0), Some(0.0), Some(0.0), None, Some(0.0), Some(0.0), Some(0.0), None)
+    val e = LeaderboardEdits.Empty.set("BasicStep", LeaderboardRowKey(1, 5), LeaderboardRowEdit(category = Some("Turn"), turn = Some(Some(-90.0))))
+      .set("BasicStep", LeaderboardRowKey(1, 1), LeaderboardRowEdit(turn = Some(None)))
+    val d = LeaderboardEdits.decode(LeaderboardEdits.encode(e))
+    d shouldBe e
+    val t = LeaderboardTable.fromTimeline(tl, d)
+    t.rows(4).category shouldBe "Turn"
+    t.rows(4).turn shouldBe Some(-90.0)
+    t.rows(4).turnLabel shouldBe "-90\u00b0"
+    t.rows(0).turn shouldBe None
+    LeaderboardTable.fromTimeline(tl, d.resetFigure("BasicStep")).rows(4).turn shouldBe Some(0.0)
+    // edits stored before the Turn column still decode
+    LeaderboardEdits.decode("lb1\nBasicStep\t1\t2\tc=Rock|e=1").get("BasicStep", LeaderboardRowKey(1, 2)) shouldBe
+      Some(LeaderboardRowEdit(category = Some("Rock"), exception = Some(true)))
+  }
+
+  test("bars are numbered 1..N for multi-bar captures and DSL timelines") {
+    def fp(beat: Int, foot: Foot) = Footprint(Dancer.Leader, foot, Vector(MotionFootprints.countOf(beat)), Vector(beat), Vec2(0, 0), 0.0,
+      FootContact.Whole, FootprintStatus.Completed, Vector.empty)
+    val t = LeaderboardTable.fromCaptured("Crossbody Lead", 32, Vector(fp(8, Foot.Left), fp(17, Foot.Right), fp(24, Foot.Left)), Vector.empty,
+      activeBeat = Some(26))
+    t.rows.map(_.bar).distinct shouldBe Vector(1, 2, 3, 4)
+    t.barCount shouldBe 4
+    t.rows(8).bar shouldBe 2; t.rows(8).count shouldBe 1; t.rows(8).foot shouldBe Some(Foot.Left)
+    t.rows(17).bar shouldBe 3; t.rows(17).count shouldBe 2; t.rows(17).foot shouldBe Some(Foot.Right)
+    t.rows(24).bar shouldBe 4
+    (t.activeBar, t.activeCount) shouldBe (4, 3)
+    val base = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val two  = base.copy(frames = base.frames ++ base.frames.map(f => f.copy(beat = f.beat + 8)))
+    val dt   = LeaderboardTable.fromTimeline(two, activeBeat = Some(12))
+    dt.rows.map(_.bar) shouldBe (Vector.fill(8)(1) ++ Vector.fill(8)(2))
+    (dt.activeBar, dt.activeCount) shouldBe (2, 5)
+  }
+
+  test("bar navigation: previous / next clamp to the bars; range-relative beats map to absolute beats") {
+    LeaderboardNav.step(1, -1, 4) shouldBe 1
+    LeaderboardNav.step(1, +1, 4) shouldBe 2
+    LeaderboardNav.step(4, +1, 4) shouldBe 4
+    LeaderboardNav.step(3, -1, 4) shouldBe 2
+    LeaderboardNav.canStep(1, -1, 4) shouldBe false
+    LeaderboardNav.canStep(1, +1, 1) shouldBe false
+    LeaderboardNav.absoluteBeat(0, 1, 4) shouldBe 0
+    LeaderboardNav.absoluteBeat(3, 3, 4) shouldBe 19
+    LeaderboardNav.absoluteBeat(17, 3, 4) shouldBe 17 // wraps inside range 3-4 (16 counts)
+  }
+
+
+  test("Direction column: defaults on BasicStep, Left/Right on side moves, edit, persistence and reset") {
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val t0 = LeaderboardTable.fromTimeline(tl)
+    t0.rows.map(_.direction) shouldBe Vector(
+      Some(LeaderboardDirection.Forward),  // 1: L +1
+      None,                                // 2: R rock
+      Some(LeaderboardDirection.Backward), // 3: L -1
+      None,                                // 4: pause
+      Some(LeaderboardDirection.Backward), // 5: R -1
+      None,                                // 6: L rock
+      Some(LeaderboardDirection.Forward),  // 7: R +1
+      None                                 // 8: pause
+    )
+    LeaderboardDirection.defaultFor(Some(Step(Foot.Left, Move.Side))) shouldBe Some(LeaderboardDirection.Left)
+    LeaderboardDirection.defaultFor(Some(Step(Foot.Right, Move.Side))) shouldBe Some(LeaderboardDirection.Right)
+
+    val ed = LeaderboardEdits.Empty
+      .set("BasicStep", LeaderboardRowKey(1, 2), LeaderboardRowEdit(direction = Some(Some(LeaderboardDirection.Left))))
+      .set("BasicStep", LeaderboardRowKey(1, 1), LeaderboardRowEdit(direction = Some(None)))
+    val rt = LeaderboardEdits.decode(LeaderboardEdits.encode(ed))
+    rt shouldBe ed
+    val t1 = LeaderboardTable.fromTimeline(tl, rt)
+    t1.rows(1).direction shouldBe Some(LeaderboardDirection.Left)
+    t1.rows(1).directionLabel shouldBe "Left"
+    t1.rows(0).direction shouldBe None
+    // backwards-compatible with edits saved before Direction existed
+    LeaderboardEdits.decode("lb1\nBasicStep\t1\t5\tc=Turn|t=-90.0").get("BasicStep", LeaderboardRowKey(1, 5)) shouldBe
+      Some(LeaderboardRowEdit(category = Some("Turn"), turn = Some(Some(-90.0)), direction = None))
+    // reset restores default direction
+    LeaderboardTable.fromTimeline(tl, rt.resetFigure("BasicStep")).rows(0).direction shouldBe Some(LeaderboardDirection.Forward)
+  }
+
+  test("LeaderboardViewport: 2-bar scrollable window, auto-follow active bar, scrollbar stepping") {
+    LeaderboardViewport.VisibleBars shouldBe 2
+    val w1 = LeaderboardViewport.window(totalBars0 = 4, topBar0 = 1)
+    (w1.startBar, w1.endBar, w1.scrollable) shouldBe ((1, 2, true))
+    w1.thumbTop shouldBe (0.0 +- 1e-9)
+    w1.thumbHeight shouldBe (0.5 +- 1e-9)
+
+    val top2 = LeaderboardViewport.step(1, +1, 4)
+    top2 shouldBe 2
+    val w2 = LeaderboardViewport.window(4, top2)
+    (w2.startBar, w2.endBar) shouldBe ((2, 3))
+    LeaderboardViewport.step(top2, +1, 4) shouldBe 3
+    LeaderboardViewport.step(3, +1, 4) shouldBe 3 // clamped at maxTopBar = 3 (Bars 3-4)
+    LeaderboardViewport.canStep(3, +1, 4) shouldBe false
+    LeaderboardViewport.canStep(3, -1, 4) shouldBe true
+
+    // Auto-follow active bar on a 6-bar figure
+    LeaderboardViewport.followActive(currentTopBar = 1, activeBar = 2, totalBars = 6) shouldBe 1
+    LeaderboardViewport.followActive(currentTopBar = 1, activeBar = 3, totalBars = 6) shouldBe 2
+    LeaderboardViewport.followActive(currentTopBar = 1, activeBar = 6, totalBars = 6) shouldBe 5
+    LeaderboardViewport.followActive(currentTopBar = 4, activeBar = 1, totalBars = 6) shouldBe 1
+
+    // Single-bar and 2-bar figures are not scrollable
+    LeaderboardViewport.window(1, 1).scrollable shouldBe false
+    LeaderboardViewport.window(2, 1).scrollable shouldBe false
+  }
+
+  test("LeaderboardEditorPlacement: Centered in Leaderboard camera, SideRight in all other presets") {
+    LeaderboardEditorPlacement.of(CameraPreset.Leaderboard) shouldBe LeaderboardEditorPlacement.Centered
+    for p <- CameraPreset.Choices.filterNot(_ == CameraPreset.Leaderboard) do
+      LeaderboardEditorPlacement.of(p) shouldBe LeaderboardEditorPlacement.SideRight
   }

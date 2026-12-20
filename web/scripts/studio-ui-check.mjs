@@ -230,22 +230,45 @@ async function open(port, width, height, mobile) {
   const wall = (await c.studio()).capture.videoWall;
   console.log("     video view camera " + JSON.stringify(vw.camera) + " target " + JSON.stringify(vw.target) + " wall " + JSON.stringify(wall && { visible: wall.visible }));
   await c.shot("ui-video-view.png");
-  // Leaderboard whiteboard view & editable table (Leader-only, free-text category + datalist, exception toggle, reset)
+  // Leaderboard whiteboard view (read-only on camera click; click 3D board to edit centered; other cameras dock side-right)
   await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Leaderboard').click()"); await sleep(600);
+  const lbRead = await c.json("window.salsaStudioLeaderboard()");
+  check(lbRead && lbRead.visible && lbRead.editorOpen === false, "Leaderboard camera preset opens in read-only mode (editor closed)");
+  // Click center of the 3D whiteboard canvas while in Leaderboard camera -> opens centered editor
+  await c.ev("(() => { const cv = document.querySelector('#app canvas'); const r = cv.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2; cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: cx, clientY: cy })); cv.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: cx, clientY: cy })); })()"); await sleep(350);
   const lb1 = await c.json("window.salsaStudioLeaderboard()");
-  const lbDom = await c.json("(() => { const ed = document.getElementById('leaderboard-editor'); const cat = ed.querySelector('input.lb-category'); const camBar = document.getElementById('camera-bar').getBoundingClientRect(); const soundBar = document.querySelector('.instrument-strip').getBoundingClientRect(); return { open: ed.classList.contains('open'), tag: cat && cat.tagName, type: cat && cat.type, list: cat && cat.getAttribute('list'), dlCount: document.querySelectorAll('#leaderboard-categories option').length, camBottom: Math.round(camBar.bottom), soundTop: Math.round(soundBar.top) }; })()");
-  check(lb1 && lb1.visible && lb1.editorOpen && lb1.layout.rightEdgeX < -2.5, "Leaderboard whiteboard stands to the left of Video Wall and opens editor (" + JSON.stringify(lb1 && { visible: lb1.visible, editorOpen: lb1.editorOpen, rightEdgeX: lb1.layout && +lb1.layout.rightEdgeX.toFixed(2) }) + ")");
-  check(lbDom.open && lbDom.tag === "INPUT" && lbDom.type === "text" && lbDom.list === "leaderboard-categories" && lbDom.dlCount >= 5, "Leaderboard category is a free-text input with datalist suggestions (" + JSON.stringify(lbDom) + ")");
+  const lbDom = await c.json("(() => { const ed = document.getElementById('leaderboard-editor'); const cat = ed.querySelector('input.lb-category'); const camBar = document.getElementById('camera-bar').getBoundingClientRect(); const soundBar = document.querySelector('.instrument-strip').getBoundingClientRect(); return { open: ed.classList.contains('open'), centered: ed.classList.contains('centered'), tag: cat && cat.tagName, type: cat && cat.type, list: cat && cat.getAttribute('list'), dlCount: document.querySelectorAll('#leaderboard-categories option').length, camBottom: Math.round(camBar.bottom), soundTop: Math.round(soundBar.top) }; })()");
+  check(lb1 && lb1.visible && lb1.editorOpen && lb1.placement === "centered" && lbDom.centered, "Clicking 3D whiteboard in Leaderboard camera opens centered editor (" + JSON.stringify({ editorOpen: lb1.editorOpen, placement: lb1.placement }) + ")");
+  check(lbDom.open && lbDom.tag === "INPUT" && lbDom.type === "text" && lbDom.list === "leaderboard-categories" && lbDom.dlCount >= 6, "Leaderboard category is a free-text input with datalist suggestions (" + JSON.stringify(lbDom) + ")");
   check(lbDom.camBottom <= lbDom.soundTop + 2, "Camera bar does not overlap Sound bar (camera bottom " + lbDom.camBottom + " px, sound top " + lbDom.soundTop + " px)");
-  // Type a brand-new custom category + toggle exception and verify 3D canvas redraws and datalist grows
+  const lbW = await c.json("(() => { const s = window.salsaStudioLeaderboard(); const ed = document.getElementById('leaderboard-editor'); return { yaw: s.layout.yaw, cx: s.layout.center[0], cz: s.layout.center[2], dir: !!ed.querySelector('select.lb-direction'), turn: !!ed.querySelector('input.lb-turn'), th: [...ed.querySelectorAll('thead th')].map(t => t.textContent).join(','), bar: (ed.querySelector('.lb-bar-label') || {}).textContent, prev: !!ed.querySelector('button.lb-prev-bar'), next: !!ed.querySelector('button.lb-next-bar'), cats: s.categories }; })()");
+  check(Math.abs(lbW.yaw - Math.PI / 2) < 1e-6 && lbW.cx < -3 && Math.abs(lbW.cz) < 1e-6, "Leaderboard is the left wall, turned 90 degrees at the yellow line (" + JSON.stringify({ yaw: lbW.yaw, x: lbW.cx, z: lbW.cz }) + ")");
+  check(lbW.dir && lbW.turn && lbW.th === "Bar,Count,Category,Foot,Direction,Turn,Rule,Exc,Status,Note" && lbW.cats.includes("Turn") && lbW.prev && lbW.next, "Leaderboard has exact column order incl. Direction & Turn (" + lbW.th + ")");
+  // Type custom category + direction + turn + exception and verify 3D canvas redraws
   const drawsBefore = lb1.canvasDraws;
-  await c.ev("(() => { const inp = document.querySelector('#leaderboard-editor tbody tr:nth-child(2) input.lb-category'); inp.value = 'Heel Twist'; inp.dispatchEvent(new Event('input', { bubbles: true })); const exc = document.querySelector('#leaderboard-editor tbody tr:nth-child(1) input.lb-exception'); exc.checked = true; exc.dispatchEvent(new Event('change', { bubbles: true })); })()"); await sleep(350);
+  await c.ev("(() => { const inp = document.querySelector('#leaderboard-editor tbody tr:nth-child(2) input.lb-category'); inp.value = 'Heel Twist'; inp.dispatchEvent(new Event('input', { bubbles: true })); const dir = document.querySelector('#leaderboard-editor tbody tr:nth-child(2) select.lb-direction'); dir.value = 'L'; dir.dispatchEvent(new Event('change', { bubbles: true })); const t = document.querySelector('#leaderboard-editor tbody tr:nth-child(5) input.lb-turn'); t.value = '-90'; t.dispatchEvent(new Event('input', { bubbles: true })); const exc = document.querySelector('#leaderboard-editor tbody tr:nth-child(1) input.lb-exception'); exc.checked = true; exc.dispatchEvent(new Event('change', { bubbles: true })); })()"); await sleep(350);
   const lb2 = await c.json("window.salsaStudioLeaderboard()");
-  check(lb2.hasEdits && lb2.rows[1].category === "Heel Twist" && lb2.categories.includes("Heel Twist") && lb2.rows[0].exception === true && lb2.rows[0].status === "Exception" && lb2.canvasDraws > drawsBefore, "Leaderboard edits update row, custom category suggestions, exception status and 3D canvas (" + JSON.stringify({ cat: lb2.rows[1].category, exc: lb2.rows[0].exception, status: lb2.rows[0].status, draws: lb2.canvasDraws }) + ")");
+  check(lb2.hasEdits && lb2.rows[1].category === "Heel Twist" && lb2.rows[1].direction === "Left" && lb2.rows[4].turn === -90 && lb2.categories.includes("Heel Twist") && lb2.rows[0].exception === true && lb2.rows[0].status === "Exception" && lb2.canvasDraws > drawsBefore, "Leaderboard edits update Category, Direction, Turn, Exception and 3D canvas");
   await c.shot("ui-leaderboard-view.png");
+  // Space inside input does NOT toggle playback; outside input DOES toggle playback
+  const playing0 = (await c.studio()).playing;
+  await c.ev("(() => { const t = document.querySelector('#leaderboard-editor input.lb-note'); t.focus(); t.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true })); })()"); await sleep(250);
+  check((await c.studio()).playing === playing0, "Space inside a Leaderboard field does not toggle playback");
+  const prevented = await c.ev("(() => { document.activeElement && document.activeElement.blur(); const e = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; })()"); await sleep(400);
+  const playing1 = (await c.studio()).playing;
+  check(playing1 !== playing0 && prevented === true, "Space toggles play/pause with preventDefault (" + playing0 + " -> " + playing1 + ")");
+  await c.ev("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }))"); await sleep(400);
+  check((await c.studio()).playing === playing0, "Space again toggles back");
+  // Reset restores defaults
   await c.click("#leaderboard-editor button.lb-reset"); await sleep(300);
   const lb3 = await c.json("window.salsaStudioLeaderboard()");
   check(!lb3.hasEdits && lb3.rows[0].exception === false, "Leaderboard Reset restores figure defaults");
+  // Switching to Standard camera while editor is open docks it side-right (no overlap with Camera bar)
+  await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()"); await sleep(400);
+  const lbSide = await c.json("(() => { const s = window.salsaStudioLeaderboard(); const er = document.getElementById('leaderboard-editor').getBoundingClientRect(); const cr = document.getElementById('camera-bar').getBoundingClientRect(); return { open: s.editorOpen, placement: s.placement, edRight: Math.round(er.right), camLeft: Math.round(cr.left) }; })()");
+  check(lbSide.open && lbSide.placement === "side-right" && lbSide.edRight <= lbSide.camLeft + 2, "Other camera docks open Leaderboard editor side-right without overlapping Camera bar (" + JSON.stringify(lbSide) + ")");
+  await c.click("#leaderboard-editor button.lb-close"); await sleep(200);
+  check(!(await c.json("window.salsaStudioLeaderboard()")).editorOpen, "Leaderboard close button closes editor");
   // hair + footprints screenshot on BasicStep clothed
   await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()");
   await c.set("#capture-figure", "BasicStep"); await c.set("#capture-model", "smplx-clothed"); await sleep(1500);
@@ -349,6 +372,19 @@ async function open(port, width, height, mobile) {
     if (name === "Leader") await c.shot("cam-leader.png");
     if (name === "Follower") await c.shot("cam-follower.png");
   }
+  await press("Leaderboard");
+  // Click 3D board to open centered editor on Crossbody Lead
+  await c.ev("(() => { const cv = document.querySelector('#app canvas'); const r = cv.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2; cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: cx, clientY: cy })); cv.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: cx, clientY: cy })); })()"); await sleep(350);
+  const cb0 = await c.json("window.salsaStudioLeaderboard()");
+  check(cb0.viewport.scrollable && cb0.viewport.startBar === 1 && cb0.viewport.endBar === 2 && cb0.viewport.totalBars === 4, "Crossbody Lead Leaderboard: 2-bar scrollable viewport (" + JSON.stringify(cb0.viewport) + ")");
+  await c.click("#leaderboard-editor button.lb-next-bar"); await sleep(350);
+  const cb1 = await c.json("window.salsaStudioLeaderboard()");
+  const barsSeen = [...new Set(cb1.rows.map(r => r.bar))];
+  check(cb1.barCount === 4 && barsSeen.join(",") === "1,2,3,4" && cb1.viewport.startBar === 2 && cb1.viewport.endBar === 3, "Crossbody Lead Leaderboard: bars 1..4, Next Bar shifts 2-bar viewport 1-2 -> 2-3 (" + JSON.stringify(cb1.viewport) + ")");
+  await c.click("#leaderboard-editor button.lb-prev-bar"); await sleep(350);
+  const cb2 = await c.json("window.salsaStudioLeaderboard()");
+  check(cb2.viewport.startBar === 1 && cb2.viewport.endBar === 2, "Crossbody Lead Leaderboard: Prev Bar shifts viewport back to 1-2 (" + JSON.stringify(cb2.viewport) + ")");
+  await c.shot("ui-leaderboard-crossbody.png");
   c.chrome.proc?.kill?.();
 }
 

@@ -64,7 +64,7 @@ object PlaybackState:
       .++(Option.when(s.travel != TravelChoice.Default)(s"tr=${TravelChoice.value(s.travel)}"))
       .++(Option.when(s.variant != FigureTree.DefaultVariant)(s"fv=${FigureTree.value(s.variant)}"))
       .++(CaptureSettings.encodeParts(s.capture))
-      .++(Option.when(s.cameraPreset != CameraPreset.Free)(s"cp=${s.cameraPreset}"))
+      .++(Option.when(s.cameraPreset != CameraPreset.Free)(s"camPreset=${s.cameraPreset}"))
       .mkString(";")
 
   /** Lenient decoding: unknown or broken input yields None, out-of-range tempo is clamped. */
@@ -96,5 +96,5 @@ object PlaybackState:
           kv.get("tr").flatMap(TravelChoice.parse).getOrElse(TravelChoice.Default),
           kv.get("fv").flatMap(FigureTree.parse).getOrElse(FigureTree.DefaultVariant),
           CaptureSettings.decodeParts(kv),
-          kv.get("cp").flatMap(CameraPreset.parse).getOrElse(CameraPreset.Free) )
+          kv.get("camPreset").flatMap(CameraPreset.parse).getOrElse(CameraPreset.Free) )
     else None
