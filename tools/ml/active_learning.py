@@ -1,7 +1,9 @@
 """Active-Learning label store and ground-truth / heuristic baseline builder.
 
-Bridges Marko's manual board corrections (Leaderboard & Followerboard) with the
-8-count sequence model's training dataset.
+Bridges Marko's manual corrections from BOTH:
+  - 3D floor footprint & pivot editing (position offset, yaw, contact, pivotDeg)
+  - Leaderboard & Followerboard tables (category, foot, direction, turn, pivot, exception, note)
+directly with the 8-count sequence model's training dataset.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from .augment import (
     FEET,
     FOOT_TO_ID,
     BarSample,
+    quantize_pivot_deg,
 )
 from .features import BarWindow
 
@@ -67,11 +70,12 @@ def _direction_from_delta(dfwd: float, dright: float, min_step: float = HEURISTI
     return "Right" if dright > 0.0 else "Left"
 
 
-def predict_heuristic(window: BarWindow) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+def predict_heuristic(window: BarWindow) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Replicate the existing geometric threshold heuristic (MotionFootprints.StepDistance + CapturedStepAnalysis)."""
     cat_pred = np.zeros(8, dtype=np.int64)
     foot_pred = np.zeros(8, dtype=np.int64)
     dir_pred = np.zeros(8, dtype=np.int64)
+    pivot_pred = np.zeros(8, dtype=np.int64)
 
     for c in range(8):
         count = c + 1
@@ -91,11 +95,14 @@ def predict_heuristic(window: BarWindow) -> Tuple[np.ndarray, np.ndarray, np.nda
         if foot == "None":
             cat = "Pause"
             direction = "None"
+            p_deg = float(window.pelvis_dyaw_deg[c]) if abs(window.pelvis_dyaw_deg[c]) >= HEURISTIC_NOISE_DEG else 0.0
         else:
             moved = window.l_moved[c] if foot == "Left" else window.r_moved[c]
             dyaw = window.l_dyaw_deg[c] if foot == "Left" else window.r_dyaw_deg[c]
+            sup_dyaw = window.r_dyaw_deg[c] if foot == "Left" else window.l_dyaw_deg[c]
             dfwd = window.l_dfwd[c] if foot == "Left" else window.r_dfwd[c]
             dright = window.l_dright[c] if foot == "Left" else window.r_dright[c]
+            p_deg = float(sup_dyaw) if abs(sup_dyaw) >= HEURISTIC_NOISE_DEG else 0.0
             on_spot_turn = moved < HEURISTIC_MIN_DIR_STEP and abs(dyaw) >= HEURISTIC_NOISE_DEG
             is_rock = (count in (2, 6)) and (foot == exp)
             if on_spot_turn:
@@ -111,8 +118,9 @@ def predict_heuristic(window: BarWindow) -> Tuple[np.ndarray, np.ndarray, np.nda
         cat_pred[c] = CATEGORY_TO_ID[cat]
         foot_pred[c] = FOOT_TO_ID[foot]
         dir_pred[c] = DIRECTION_TO_ID[direction]
+        pivot_pred[c] = quantize_pivot_deg(p_deg)
 
-    return cat_pred, foot_pred, dir_pred
+    return cat_pred, foot_pred, dir_pred, pivot_pred
 
 
 def _normalize_category(raw: Optional[str]) -> Optional[str]:
@@ -164,7 +172,7 @@ CorrectionKey = Tuple[str, str, int, int]  # (figure_name, role, bar, count)
 
 
 def load_active_learning_labels(path: Path) -> Dict[CorrectionKey, dict]:
-    """Load persisted board corrections keyed by (figure, role, bar, count)."""
+    """Load persisted unified board + footprint/pivot corrections keyed by (figure, role, bar, count)."""
     if not path.exists():
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -181,7 +189,7 @@ def load_active_learning_labels(path: Path) -> Dict[CorrectionKey, dict]:
 
 
 def merge_active_learning_labels(path: Path, incoming_corrections: List[dict]) -> Dict[CorrectionKey, dict]:
-    """Merge new board corrections into the persistent active_learning_labels.json store."""
+    """Merge new board and/or 3D footprint/pivot corrections into the persistent active_learning_labels.json store."""
     merged = load_active_learning_labels(path)
     now = datetime.now(timezone.utc).isoformat()
     for item in incoming_corrections:
@@ -191,12 +199,18 @@ def merge_active_learning_labels(path: Path, incoming_corrections: List[dict]) -
             int(item["bar"]),
             int(item["count"]),
         )
-        rec = dict(item)
+        rec = dict(merged.get(key, {}))
+        for k, v in item.items():
+            if k == "footprintEdit" and isinstance(v, dict):
+                prev_fp = rec.get("footprintEdit") if isinstance(rec.get("footprintEdit"), dict) else {}
+                rec["footprintEdit"] = {**prev_fp, **v}
+            else:
+                rec[k] = v
         rec["updatedAt"] = now
         merged[key] = rec
 
     payload = {
-        "version": 1,
+        "version": 2,
         "updatedAt": now,
         "count": len(merged),
         "corrections": [merged[k] for k in sorted(merged.keys())],
@@ -212,14 +226,16 @@ def build_labeled_sample(
     use_frame_features: bool = False,
     human_weight: float = 3.0,
 ) -> BarSample:
-    """Build a labeled BarSample from structural Salsa On1 ground truth + Marko's board corrections.
+    """Build a labeled BarSample from structural Salsa On1 ground truth + Marko's board & 3D footprint/pivot edits.
 
-    Any cell corrected by Marko in the Leaderboard/Followerboard overrides the bootstrap label
-    and receives weight human_weight during training so the Active-Learning loop adapts directly.
+    Any cell corrected by Marko in the Leaderboard/Followerboard or on the 3D floor footprints
+    overrides the bootstrap label and receives weight human_weight during training so the
+    Active-Learning loop adapts directly.
     """
     cat_labels = np.zeros(8, dtype=np.int64)
     foot_labels = np.zeros(8, dtype=np.int64)
     dir_labels = np.zeros(8, dtype=np.int64)
+    pivot_labels = np.zeros(8, dtype=np.int64)
     turn_deg = np.zeros(8, dtype=np.float32)
     pivot_deg = np.zeros(8, dtype=np.float32)
     weights = np.ones(8, dtype=np.float32)
@@ -250,23 +266,39 @@ def build_labeled_sample(
                 direction = "None"
             elif count in (2, 6):
                 cat = "Rock"
-                direction = _direction_from_delta(dfwd, dright, min_step=0.07)
+                direction = "None"
             else:
                 cat = "Step"
-                direction = _direction_from_delta(dfwd, dright, min_step=0.07)
+                direction = _direction_from_delta(dfwd, dright, min_step=0.05)
 
-        key = (window.figure_name, window.role, window.bar, count)
-        corr = corrections.get(key)
+        # Apply human active-learning override (board table and/or 3D footprint/pivot edit)
+        corr = corrections.get((window.figure_name, window.role, window.bar, count))
         if corr is not None:
-            c_cat = _normalize_category(corr.get("category"))
-            c_foot = _normalize_foot(corr.get("foot"))
-            c_dir = _normalize_direction(corr.get("direction"))
-            if c_cat is not None:
-                cat = c_cat
-            if c_foot is not None:
-                foot = c_foot
-            if c_dir is not None:
-                direction = c_dir
+            fp_edit = corr.get("footprintEdit") if isinstance(corr.get("footprintEdit"), dict) else None
+            if fp_edit is not None:
+                # 3D footprint edit cues (used unless overridden by explicit board fields)
+                contact = str(fp_edit.get("contact") or "").strip().lower()
+                if contact in ("ball", "toe") and "category" not in corr:
+                    cat = "Pause"
+                if fp_edit.get("pivotDeg") is not None and corr.get("pivot") is None:
+                    p_deg = float(fp_edit["pivotDeg"])
+                if fp_edit.get("yawDeg") is not None and corr.get("turn") is None:
+                    t_deg = float(fp_edit["yawDeg"])
+                dx = float(fp_edit.get("dx") or 0.0)
+                dz = float(fp_edit.get("dz") or 0.0)
+                if "direction" not in corr and math.hypot(dx, dz) >= HEURISTIC_STEP_DISTANCE:
+                    # dancer-local: +z forward, +x left (so dright = -dx)
+                    direction = _direction_from_delta(dz, -dx, min_step=HEURISTIC_STEP_DISTANCE)
+
+            c_ov = _normalize_category(corr.get("category"))
+            f_ov = _normalize_foot(corr.get("foot"))
+            d_ov = _normalize_direction(corr.get("direction"))
+            if c_ov is not None:
+                cat = c_ov
+            if f_ov is not None:
+                foot = f_ov
+            if d_ov is not None:
+                direction = d_ov
             if corr.get("turn") is not None:
                 t_deg = float(corr["turn"])
             if corr.get("pivot") is not None:
@@ -276,6 +308,7 @@ def build_labeled_sample(
         cat_labels[c] = CATEGORY_TO_ID[cat]
         foot_labels[c] = FOOT_TO_ID[foot]
         dir_labels[c] = DIRECTION_TO_ID[direction]
+        pivot_labels[c] = quantize_pivot_deg(p_deg)
         turn_deg[c] = t_deg
         pivot_deg[c] = p_deg
 
@@ -285,12 +318,13 @@ def build_labeled_sample(
         figure_name=window.figure_name,
         role=window.role,
         bar=window.bar,
-        features=feats.copy(),
+        features=feats.astype(np.float32),
         cat_labels=cat_labels,
         foot_labels=foot_labels,
         dir_labels=dir_labels,
         turn_deg=turn_deg,
         pivot_deg=pivot_deg,
         sample_weight=weights,
+        pivot_labels=pivot_labels,
         is_augmented=False,
     )

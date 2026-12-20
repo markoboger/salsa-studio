@@ -506,6 +506,81 @@ async function countThenArrows(c, board, bar, count, tag) {
     check(lDirs > 0 && fDirs > 0 && (lTurns + fTurns) > 0 && (lPiv + fPiv) > 0,
       spec.name + ": automatic Direction/Turn/Pivot analysis (L dirs=" + lDirs + " turns=" + lTurns + " piv=" + lPiv + ", F dirs=" + fDirs + " turns=" + fTurns + " piv=" + fPiv + ")");
   }
+  // Captured figure footprint & pivot Edit mode + bidirectional board sync + unified ML Learn
+  {
+    // Return to Standard camera (previous board tests leave camera on Followerboard, which hides floor footprints)
+    await c.ev("[...document.querySelectorAll('#camera-bar button.camera-radio')].find(b => b.textContent.trim() === 'Standard').click()");
+    await sleep(300);
+    await c.set("#capture-figure", "Crossbody Lead");
+    for (let i = 0; i < 100; i++) {
+      await sleep(200);
+      s = await c.studio();
+      if (s.capture && s.capture.state === "ready" && s.captureTake === "crossbody-lead") break;
+    }
+    await sleep(400);
+    await c.ev("window.salsaStudioCapture.seek(1.2)");
+    await sleep(350);
+
+    // 1. Enable Edit mode on captured video figure
+    await c.click("button.edit-toggle");
+    await sleep(300);
+    const fpInfo = await c.json("window.salsaFootprints");
+    const editSt0 = await c.json("window.salsaFootprintEdit.status()");
+    const pivotBarVis = await c.visible("#edit-pivot-bar");
+    check(fpInfo && fpInfo.editMode === true && fpInfo.count > 0 && editSt0.editMode === true && pivotBarVis,
+      "Capture Edit mode active on Crossbody Lead (" + (fpInfo ? fpInfo.count : 0) + " footprints, pivot HUD visible=" + pivotBarVis + ")");
+
+    // 2. Move a captured footprint on the floor via pointer drag
+    const beforeScreen = await c.json("window.salsaFootprintsScreen()");
+    const targetFp = beforeScreen.find(f => f.dancer === "Leader" && f.x > 40 && f.x < 1380 && f.y > 120 && f.y < 820) || beforeScreen[0];
+    await c.ev("(() => {" +
+      "const cv = document.querySelector('canvas');" +
+      "const x0 = " + targetFp.x + ", y0 = " + targetFp.y + ";" +
+      "cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 11, clientX: x0, clientY: y0, buttons: 1 }));" +
+      "window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 11, clientX: x0 + 42, clientY: y0 - 24, buttons: 1 }));" +
+      "window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 11, clientX: x0 + 42, clientY: y0 - 24, buttons: 0 }));" +
+    "})()");
+    await sleep(350);
+    const afterMove = await c.json("window.salsaFootprintsScreen()");
+    const movedFp = afterMove.find(f => f.dancer === targetFp.dancer && f.label === targetFp.label);
+    const distMoved = movedFp ? Math.hypot(movedFp.wx - targetFp.wx, movedFp.wz - targetFp.wz) : 0;
+    check(distMoved > 0.02, "Capture footprint moved on floor by pointer drag (" + (distMoved * 100).toFixed(1) + " cm)");
+
+    // 3. Rotate the captured footprint via wheel event over the footprint
+    const yawBefore = movedFp.yaw;
+    await c.ev("(() => {" +
+      "const cv = document.querySelector('canvas');" +
+      "cv.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: " + movedFp.x + ", clientY: " + movedFp.y + ", deltaY: 200, deltaMode: 0 }));" +
+    "})()");
+    await sleep(350);
+    const afterRot = await c.json("window.salsaFootprintsScreen()");
+    const rotFp = afterRot.find(f => f.dancer === targetFp.dancer && f.label === targetFp.label);
+    const dyaw = rotFp ? Math.abs(rotFp.yaw - yawBefore) : 0;
+    check(dyaw > 0.1, "Capture footprint rotated on floor (delta yaw " + (dyaw * 180 / Math.PI).toFixed(1) + " deg)");
+
+    // 4. Edit Pivot directly via inline Pivot HUD -> verify bidirectional sync with board + 3D Pivot arc
+    await c.click('#edit-pivot-bar button[data-pivot-deg="-180"]');
+    await sleep(350);
+    const editSt1 = await c.json("window.salsaFootprintEdit.status()");
+    const boardAfter = await c.json(targetFp.dancer === "Leader" ? "window.salsaStudioLeaderboard()" : "window.salsaStudioFollowerboard()");
+    const syncedRow = boardAfter.rows.find(r => r.pivot === -180);
+    check(editSt1.pivotDeg === -180 && !!syncedRow,
+      "Inline Pivot edit (-180 deg) synced bidirectionally with " + targetFp.dancer + " board (pivotDeg=" + editSt1.pivotDeg + ", syncedRow=" + (syncedRow ? "B" + syncedRow.bar + "C" + syncedRow.count : "none") + ")");
+
+    // 5. Verify Learn button (replaces Speichern) + unified JSON payload + ML status API
+    const learnBtnText = await c.ev("document.getElementById('edit-learn-btn').textContent.trim()");
+    const payload = JSON.parse(editSt1.payloadJson || "{}");
+    const hasUnified = Array.isArray(payload.corrections) && payload.corrections.some(x => x.source === "unified" && x.footprintEdit && x.pivot === -180);
+    const mlStatus = await c.ev("fetch('/api/ml/status').then(r => r.ok ? r.json() : null).then(d => d ? d.metrics.sequence_model.pivot_accuracy : -1)");
+    check(/^Learn \([1-9]\d*\)$/.test(learnBtnText) && hasUnified && mlStatus > 0.5,
+      "Learn button active (" + learnBtnText + "), unified footprint+pivot+board JSON ready, /api/ml/status pivot_accuracy=" + mlStatus);
+
+    // 6. Clean up edits & exit Edit mode
+    await c.click("button.edit-reset");
+    await sleep(250);
+    await c.click("button.edit-toggle");
+    await sleep(250);
+  }
   c.chrome.proc?.kill?.();
 }
 

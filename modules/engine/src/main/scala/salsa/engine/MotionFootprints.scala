@@ -159,7 +159,7 @@ object MotionFootprints:
     def mark(k: Int, dancer: Dancer, foot: Foot, status: FootprintStatus): Footprint =
       val s = soleAt(dancer, foot, k)
       Footprint(dancer, foot, Vector(countOf(k)), Vector(k), s.center, s.yaw, FootContact.Whole, status,
-        Vector(FootprintKey(figure, timing, dancer, Math.floorMod(k, Counts))))
+        Vector(FootprintKey(figure, timing, dancer, k)))
     val landed = Footprints.landedBeat(beat)
     val bar    = barBeats(beat)
     Dancer.values.toVector.flatMap { dancer =>

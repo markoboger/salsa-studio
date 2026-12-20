@@ -1,4 +1,4 @@
-"""Lightweight sequence models over 8-count Salsa bar windows."""
+"""8-count sequence classifier (1D-CNN + 2-layer Transformer) and isolated-count MLP baseline."""
 
 from __future__ import annotations
 
@@ -7,12 +7,16 @@ from typing import Tuple
 import torch
 import torch.nn as nn
 
-from .augment import CATEGORIES, DIRECTIONS, FEET
+from .augment import CATEGORIES, DIRECTIONS, FEET, PIVOTS
 from .features import NUM_FEATURES
 
 
 class BarSequenceClassifier(nn.Module):
-    """Lightweight 1D-CNN + Transformer sequence model over 8-count bar windows (~35k params)."""
+    """Lightweight 8-count sequence model over per-count aggregated kinematic features.
+
+    Input:  (batch, 8, NUM_FEATURES)
+    Output: (cat_logits, foot_logits, dir_logits, pivot_logits) each of shape (batch, 8, C)
+    """
 
     def __init__(
         self,
@@ -23,9 +27,6 @@ class BarSequenceClassifier(nn.Module):
         dropout: float = 0.15,
     ) -> None:
         super().__init__()
-        self.in_features = in_features
-        self.d_model = d_model
-
         self.input_proj = nn.Sequential(
             nn.Linear(in_features, d_model),
             nn.LayerNorm(d_model),
@@ -34,7 +35,9 @@ class BarSequenceClassifier(nn.Module):
         self.pos_emb = nn.Parameter(torch.randn(1, 8, d_model) * 0.02)
 
         self.conv_block = nn.Sequential(
-            nn.Conv1d(d_model, d_model, kernel_size=3, padding=1, groups=d_model),
+            nn.Conv1d(d_model, d_model, kernel_size=3, padding=1),
+            nn.GELU(),
+            nn.Dropout(dropout),
             nn.Conv1d(d_model, d_model, kernel_size=1),
             nn.GELU(),
             nn.Dropout(dropout),
@@ -56,13 +59,14 @@ class BarSequenceClassifier(nn.Module):
         self.cat_head = nn.Linear(d_model, len(CATEGORIES))
         self.foot_head = nn.Linear(d_model, len(FEET))
         self.dir_head = nn.Linear(d_model, len(DIRECTIONS))
+        self.pivot_head = nn.Linear(d_model, len(PIVOTS))
 
-    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         h = self.input_proj(x) + self.pos_emb[:, : x.size(1), :]
         c = self.conv_block(h.transpose(1, 2)).transpose(1, 2)
         h = self.conv_norm(h + c)
         h = self.final_norm(self.transformer(h))
-        return self.cat_head(h), self.foot_head(h), self.dir_head(h)
+        return self.cat_head(h), self.foot_head(h), self.dir_head(h), self.pivot_head(h)
 
 
 class IsolatedCountMLP(nn.Module):
@@ -81,7 +85,8 @@ class IsolatedCountMLP(nn.Module):
         self.cat_head = nn.Linear(hidden, len(CATEGORIES))
         self.foot_head = nn.Linear(hidden, len(FEET))
         self.dir_head = nn.Linear(hidden, len(DIRECTIONS))
+        self.pivot_head = nn.Linear(hidden, len(PIVOTS))
 
-    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         h = self.net(x)
-        return self.cat_head(h), self.foot_head(h), self.dir_head(h)
+        return self.cat_head(h), self.foot_head(h), self.dir_head(h), self.pivot_head(h)

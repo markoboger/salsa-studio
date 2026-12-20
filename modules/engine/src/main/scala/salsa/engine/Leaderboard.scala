@@ -372,10 +372,13 @@ object LeaderboardTable:
       val edited    = edit.exists(!_.isEmpty)
       val autoStep  = auto.get(beat)
       val turn      = edit.flatMap(_.turn).getOrElse(defFoot.map(_ => autoStep.fold(0.0)(_.turn)))
-      val defPivot  = autoPivots.get(beat) match
+      val defPivot  = mlPred.flatMap(_.pivot) match
         case Some(p) if p != 0.0 => Some(p)
-        case Some(0.0)           => defFoot.map(_ => 0.0)
-        case None                => defFoot.map(_ => 0.0)
+        case Some(_)             => defFoot.map(_ => 0.0)
+        case None =>
+          autoPivots.get(beat) match
+            case Some(p) if p != 0.0 => Some(p)
+            case _                   => defFoot.map(_ => 0.0)
       val pivot     = edit.flatMap(_.pivot).getOrElse(defPivot)
       val autoDir   = mlPred.map(_.direction).getOrElse(if defCat == "Rock" || defCat == "Turn" then None else autoStep.flatMap(_.direction))
       val direction = edit.flatMap(_.direction).getOrElse(directionsByBeat.get(beat).orElse(autoDir))

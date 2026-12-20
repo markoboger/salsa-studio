@@ -314,8 +314,22 @@ object Footprints:
   * another contact (Step, Tap, Tipp). The offset is DANCER-LOCAL (metres, x = the dancer's left, z = forward), so it
   * survives the dancer's facing and placement (another position, a travelling figure).
   */
-final case class FootprintEdit(offset: Vec2 = Vec2.Zero, yaw: Double = 0.0, contact: Option[FootContact] = None):
-  def isNeutral: Boolean = offset.length < 1e-12 && math.abs(yaw) < 1e-12 && contact.isEmpty
+final case class FootprintEdit(
+    offset: Vec2 = Vec2.Zero,
+    yaw: Double = 0.0,
+    contact: Option[FootContact] = None,
+    pivotDeg: Option[Double] = None
+):
+  def isNeutral: Boolean =
+    offset.length < 1e-12 && math.abs(yaw) < 1e-12 && contact.isEmpty && pivotDeg.isEmpty
+
+  /** Step direction implied by the dancer-local footprint offset when moved at least StepDistance (6 cm). */
+  def derivedDirection: Option[LeaderboardDirection] =
+    if offset.length < MotionFootprints.StepDistance then None
+    else if math.abs(offset.z) >= math.abs(offset.x) then
+      Some(if offset.z > 0.0 then LeaderboardDirection.Forward else LeaderboardDirection.Backward)
+    else
+      Some(if offset.x > 0.0 then LeaderboardDirection.Left else LeaderboardDirection.Right)
 
 /** The edit-mode overrides by FootprintKey (in memory; FootprintEditStore saves and loads them). They are deltas relative
   * to the position the figure computes, so an edit follows the couple when the figure travels and is the same on every bar.
@@ -357,6 +371,14 @@ final case class FootprintEdits(byKey: Map[FootprintKey, FootprintEdit] = Map.em
   /** Shows the footprint(s) with a contact (Step, Tap, Tipp) instead of the figure's own. */
   def withContact(keys: Seq[FootprintKey], contact: FootContact): FootprintEdits =
     update(keys)(e => e.copy(contact = Some(contact)))
+
+  /** Sets (or with None clears) the supporting-foot floor pivot in degrees (+ CCW, - CW) for these footprint key(s). */
+  def withPivot(keys: Seq[FootprintKey], pivotDeg: Option[Double]): FootprintEdits =
+    update(keys)(e => e.copy(pivotDeg = pivotDeg.map(d => math.rint(d * 10.0) / 10.0)))
+
+  /** The edited pivot angle in degrees for these footprint key(s), if any. */
+  def pivotOf(keys: Seq[FootprintKey]): Option[Double] =
+    keys.iterator.flatMap(byKey.get).flatMap(_.pivotDeg).nextOption()
 
   /** The figures that have edits. */
   def figures: Set[String] = byKey.keySet.map(_.figure)

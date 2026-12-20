@@ -11,7 +11,8 @@ final case class StepPrediction(
     category: String,
     foot: Option[Foot],
     direction: Option[LeaderboardDirection],
-    confidence: Double
+    confidence: Double,
+    pivot: Option[Double] = None
 )
 
 /** Summary video-level cross-validation metrics exported by tools/ml/train.py. */
@@ -22,7 +23,8 @@ final case class StepClassifierMetrics(
     sequenceFootAcc: Double,
     sequenceDirectionAcc: Double,
     activeLearningCorrections: Int,
-    clipsCount: Int
+    clipsCount: Int,
+    sequencePivotAcc: Double = 0.0
 ):
   def accuracyPercent: Int = math.round(sequenceStepNeutralAcc * 100.0).toInt
 
@@ -43,23 +45,6 @@ final case class StepClassifierBundle(
 object StepClassifierBundle:
   val Empty: StepClassifierBundle = StepClassifierBundle()
 
-  private val PredObjRe =
-    """\{\s*"figure"\s*:\s*"([^"]+)"\s*,\s*"role"\s*:\s*"([^"]+)"\s*,\s*"bar"\s*:\s*(\d+)\s*,\s*"count"\s*:\s*(\d+)\s*,\s*"category"\s*:\s*"([^"]+)"\s*,\s*"foot"\s*:\s*"([^"]+)"\s*,\s*"direction"\s*:\s*"([^"]+)"\s*,\s*"confidence"\s*:\s*([0-9.eE+-]+)\s*\}""".r
-
-  private def extractNumber(block: String, key: String): Option[Double] =
-    val re = (""""""" + key + """"\s*:\s*([0-9.eE+-]+)""").r
-    re.findFirstMatchIn(block).flatMap(m => m.group(1).toDoubleOption)
-
-  private def extractBlock(json: String, key: String): Option[String] =
-    val idx = json.indexOf("\"" + key + "\"")
-    if idx < 0 then None
-    else
-      val open = json.indexOf('{', idx)
-      if open < 0 then None
-      else
-        val close = json.indexOf('}', open)
-        if close < 0 then None else Some(json.substring(open, close + 1))
-
   private def parseFoot(raw: String): Option[Foot] = raw.trim.toLowerCase match
     case "left" | "l"  => Some(Foot.Left)
     case "right" | "r" => Some(Foot.Right)
@@ -70,44 +55,53 @@ object StepClassifierBundle:
     case "follower" => Some(Dancer.Follower)
     case _          => None
 
-  /** Pure, zero-dependency parser for web/public/mocap/step_classifier_predictions.json. */
+  /** Pure, zero-dependency parser for web/public/mocap/step_classifier_predictions.json (supports v1 & v2). */
   def parseJson(json: String): StepClassifierBundle =
     if json == null || json.trim.isEmpty then Empty
     else
-      val preds = Map.newBuilder[(String, Dancer, Int, Int), StepPrediction]
-      for m <- PredObjRe.findAllMatchIn(json) do
-        parseRole(m.group(2)).foreach { role =>
-          val fig  = m.group(1)
-          val bar  = m.group(3).toInt
-          val cnt  = m.group(4).toInt
-          val cat  = m.group(5)
-          val foot = parseFoot(m.group(6))
-          val dir  = LeaderboardDirection.parse(m.group(7))
-          val conf = m.group(8).toDoubleOption.getOrElse(0.0)
-          preds += (fig, role, bar, cnt) -> StepPrediction(fig, role, bar, cnt, cat, foot, dir, conf)
-        }
+      Json.parse(json) match
+        case Left(_) => Empty
+        case Right(root) =>
+          val preds = Map.newBuilder[(String, Dancer, Int, Int), StepPrediction]
+          for items <- root.field("predictions").flatMap(_.arr); item <- items do
+            for
+              fig  <- item.field("figure").flatMap(_.str)
+              role <- item.field("role").flatMap(_.str).flatMap(parseRole)
+              bar  <- item.field("bar").flatMap(_.num).map(_.toInt)
+              cnt  <- item.field("count").flatMap(_.num).map(_.toInt)
+              cat  <- item.field("category").flatMap(_.str)
+              ft   <- item.field("foot").flatMap(_.str)
+              dirS <- item.field("direction").flatMap(_.str)
+            yield
+              val foot = parseFoot(ft)
+              val dir  = LeaderboardDirection.parse(dirS)
+              val conf = item.field("confidence").flatMap(_.num).getOrElse(0.0)
+              val piv  = item.field("pivot").flatMap(_.num)
+              preds += (fig, role, bar, cnt) -> StepPrediction(fig, role, bar, cnt, cat, foot, dir, conf, piv)
 
-      val metrics = for
-        hBlock <- extractBlock(json, "heuristic_baseline")
-        sBlock <- extractBlock(json, "sequence_model")
-        hSn    <- extractNumber(hBlock, "step_vs_neutral_accuracy")
-        sSn    <- extractNumber(sBlock, "step_vs_neutral_accuracy")
-        sCat   <- extractNumber(sBlock, "category_accuracy")
-        sFoot  <- extractNumber(sBlock, "foot_accuracy")
-        sDir   <- extractNumber(sBlock, "direction_accuracy")
-      yield StepClassifierMetrics(
-        heuristicStepNeutralAcc = hSn,
-        sequenceStepNeutralAcc = sSn,
-        sequenceCategoryAcc = sCat,
-        sequenceFootAcc = sFoot,
-        sequenceDirectionAcc = sDir,
-        activeLearningCorrections = extractNumber(json, "activeLearningCorrections").map(_.toInt).getOrElse(0),
-        clipsCount = extractNumber(json, "clipsCount").map(_.toInt).getOrElse(0)
-      )
+          val metrics = for
+            mObj   <- root.field("metrics")
+            hBlock <- mObj.field("heuristic_baseline")
+            sBlock <- mObj.field("sequence_model")
+            hSn    <- hBlock.field("step_vs_neutral_accuracy").flatMap(_.num)
+            sSn    <- sBlock.field("step_vs_neutral_accuracy").flatMap(_.num)
+            sCat   <- sBlock.field("category_accuracy").flatMap(_.num)
+            sFoot  <- sBlock.field("foot_accuracy").flatMap(_.num)
+            sDir   <- sBlock.field("direction_accuracy").flatMap(_.num)
+          yield StepClassifierMetrics(
+            heuristicStepNeutralAcc = hSn,
+            sequenceStepNeutralAcc = sSn,
+            sequenceCategoryAcc = sCat,
+            sequenceFootAcc = sFoot,
+            sequenceDirectionAcc = sDir,
+            activeLearningCorrections = root.field("activeLearningCorrections").flatMap(_.num).map(_.toInt).getOrElse(0),
+            clipsCount = root.field("clipsCount").flatMap(_.num).map(_.toInt).getOrElse(0),
+            sequencePivotAcc = sBlock.field("pivot_accuracy").flatMap(_.num).getOrElse(0.0)
+          )
 
-      StepClassifierBundle(metrics = metrics, predictions = preds.result())
+          StepClassifierBundle(metrics = metrics, predictions = preds.result())
 
-/** One ground-truth correction captured from Marko's Leaderboard or Followerboard edits. */
+/** One ground-truth correction captured from Marko's Leaderboard, Followerboard, and/or 3D floor footprint & pivot edits. */
 final case class ActiveLearningCorrection(
     figure: String,
     role: Dancer,
@@ -119,10 +113,14 @@ final case class ActiveLearningCorrection(
     turn: Option[Option[Double]],
     pivot: Option[Option[Double]],
     exception: Option[Boolean],
-    note: Option[String]
+    note: Option[String],
+    footprintEdit: Option[FootprintEdit] = None,
+    source: String = "board"
 )
 
-/** Collects manual board edits from Leaderboard and Followerboard into structured JSON for active-learning retraining. */
+/** Collects manual edits from Leaderboard, Followerboard, and 3D floor footprints/pivots into structured JSON
+  * for active-learning retraining (POST /api/ml/retrain).
+  */
 object ActiveLearning:
   def collectFromEdits(
       role: Dancer,
@@ -149,7 +147,9 @@ object ActiveLearning:
           turn = edit.turn.orElse(cur.map(_.turn)),
           pivot = edit.pivot.orElse(cur.map(_.pivot)),
           exception = edit.exception.orElse(cur.map(_.exception)),
-          note = edit.note.orElse(cur.map(_.note))
+          note = edit.note.orElse(cur.map(_.note)),
+          footprintEdit = None,
+          source = "board"
         )
     out.result()
 
@@ -162,17 +162,68 @@ object ActiveLearning:
     collectFromEdits(Dancer.Leader, leaderEdits, leaderTable) ++
       collectFromEdits(Dancer.Follower, followerEdits, followerTable)
 
-  private def jsonStr(s: String): String =
-    val sb = new StringBuilder("\"")
-    for ch <- s do
-      ch match
-        case '"'  => sb.append("\\\"")
-        case '\\' => sb.append("\\\\")
-        case '\n' => sb.append("\\n")
-        case '\r' => sb.append("\\r")
-        case '\t' => sb.append("\\t")
-        case c    => sb.append(c)
-    sb.append('"').toString
+  /** Collects 3D floor footprint & pivot edits into structured ActiveLearningCorrection entries. */
+  def collectFromFootprintEdits(edits: FootprintEdits): Vector[ActiveLearningCorrection] =
+    edits.byKey.toVector
+      .filterNot(_._2.isNeutral)
+      .sortBy((k, _) => (k.figure, k.dancer.ordinal, k.cycleBeat))
+      .map { (k, e) =>
+        val bar     = math.max(0, k.cycleBeat) / 8 + 1
+        val count   = Math.floorMod(k.cycleBeat, 8) + 1
+        val cat = e.contact.map {
+          case FootContact.Whole => "Step"
+          case FootContact.Ball  => "Tap"
+          case FootContact.Toe   => "Tipp"
+        }
+        val yawDeg  = math.rint(math.toDegrees(e.yaw) * 10.0) / 10.0
+        val turnOpt = if math.abs(yawDeg) >= 1.0 then Some(Some(yawDeg)) else None
+        val pivOpt  = e.pivotDeg.map(d => Some(d))
+        val dirOpt  = e.derivedDirection.map(d => Some(d))
+        ActiveLearningCorrection(
+          figure = k.figure,
+          role = k.dancer,
+          bar = bar,
+          count = count,
+          category = cat,
+          foot = None,
+          direction = dirOpt,
+          turn = turnOpt,
+          pivot = pivOpt,
+          exception = None,
+          note = None,
+          footprintEdit = Some(e),
+          source = "footprint"
+        )
+      }
+
+  /** Unifies board edits (Leaderboard + Followerboard) and 3D floor footprint/pivot edits by (figure, role, bar, count). */
+  def collectUnified(
+      leaderEdits: LeaderboardEdits,
+      followerEdits: LeaderboardEdits,
+      footprintEdits: FootprintEdits,
+      leaderTable: Option[LeaderboardTable] = None,
+      followerTable: Option[LeaderboardTable] = None
+  ): Vector[ActiveLearningCorrection] =
+    val boardCorrs = collectAll(leaderEdits, followerEdits, leaderTable, followerTable)
+    val fpCorrs    = collectFromFootprintEdits(footprintEdits)
+    val byKey      = scala.collection.mutable.LinkedHashMap.empty[(String, Dancer, Int, Int), ActiveLearningCorrection]
+    for c <- boardCorrs do byKey((c.figure, c.role, c.bar, c.count)) = c
+    for fc <- fpCorrs do
+      val k = (fc.figure, fc.role, fc.bar, fc.count)
+      byKey.get(k) match
+        case None => byKey(k) = fc
+        case Some(bc) =>
+          byKey(k) = bc.copy(
+            category = bc.category.orElse(fc.category),
+            direction = bc.direction.orElse(fc.direction),
+            turn = bc.turn.orElse(fc.turn),
+            pivot = bc.pivot.orElse(fc.pivot),
+            footprintEdit = fc.footprintEdit,
+            source = "unified"
+          )
+    byKey.values.toVector.sortBy(c => (c.figure, c.role.ordinal, c.bar, c.count))
+
+  private def jsonStr(s: String): String = Json.quote(s)
 
   private def footJson(f: Option[Foot]): String = f match
     case Some(Foot.Left)  => "\"Left\""
@@ -187,6 +238,16 @@ object ActiveLearning:
     case Some(d) => f"$d%.2f"
     case None    => "null"
 
+  private def footprintEditJson(e: FootprintEdit): String =
+    val yawDeg = math.rint(math.toDegrees(e.yaw) * 10.0) / 10.0
+    val fs = Vector.newBuilder[String]
+    fs += f"\"dx\":${e.offset.x}%.4f"
+    fs += f"\"dz\":${e.offset.z}%.4f"
+    fs += f"\"yawDeg\":$yawDeg%.2f"
+    e.contact.foreach(c => fs += "\"contact\":" + jsonStr(c.toString))
+    e.pivotDeg.foreach(p => fs += f"\"pivotDeg\":$p%.2f")
+    "{" + fs.result().mkString(",") + "}"
+
   /** Serializes collected corrections to JSON compatible with tools/ml/active_learning.py and POST /api/ml/retrain. */
   def toJson(corrections: Vector[ActiveLearningCorrection]): String =
     val items = corrections.map { c =>
@@ -195,6 +256,7 @@ object ActiveLearning:
       fields += "\"role\":" + jsonStr(if c.role == Dancer.Leader then "Leader" else "Follower")
       fields += "\"bar\":" + c.bar
       fields += "\"count\":" + c.count
+      fields += "\"source\":" + jsonStr(c.source)
       c.category.foreach(v => fields += "\"category\":" + jsonStr(v))
       c.foot.foreach(v => fields += "\"foot\":" + footJson(v))
       c.direction.foreach(v => fields += "\"direction\":" + dirJson(v))
@@ -202,6 +264,7 @@ object ActiveLearning:
       c.pivot.foreach(v => fields += "\"pivot\":" + optDoubleJson(v))
       c.exception.foreach(v => fields += "\"exception\":" + v)
       c.note.foreach(v => fields += "\"note\":" + jsonStr(v))
+      c.footprintEdit.foreach(fe => fields += "\"footprintEdit\":" + footprintEditJson(fe))
       "{" + fields.result().mkString(",") + "}"
     }
-    "{\"version\":1,\"corrections\":[" + items.mkString(",") + "]}"
+    "{\"version\":2,\"corrections\":[" + items.mkString(",") + "]}"

@@ -23,6 +23,9 @@ from .augment import (
     CATEGORY_TO_ID,
     DIRECTIONS,
     FEET,
+    PIVOT_ID_TO_DEG,
+    PIVOT_TO_ID,
+    PIVOTS,
     BarSample,
     augment_training_samples,
 )
@@ -48,17 +51,19 @@ def _samples_to_tensors(
     samples: List[BarSample],
     mean: np.ndarray,
     std: np.ndarray,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     x = np.stack([(s.features - mean) / std for s in samples], axis=0)
     y_cat = np.stack([s.cat_labels for s in samples], axis=0)
     y_foot = np.stack([s.foot_labels for s in samples], axis=0)
     y_dir = np.stack([s.dir_labels for s in samples], axis=0)
+    y_piv = np.stack([s.pivot_labels for s in samples], axis=0)
     w = np.stack([s.sample_weight for s in samples], axis=0)
     return (
         torch.from_numpy(x),
         torch.from_numpy(y_cat),
         torch.from_numpy(y_foot),
         torch.from_numpy(y_dir),
+        torch.from_numpy(y_piv),
         torch.from_numpy(w),
     )
 
@@ -73,8 +78,8 @@ def _train_model(
 ) -> Tuple[nn.Module, np.ndarray, np.ndarray]:
     _set_seed(seed)
     mean, std = _compute_norm_stats(train_samples)
-    x, y_cat, y_foot, y_dir, w = _samples_to_tensors(train_samples, mean, std)
-    ds = TensorDataset(x, y_cat, y_foot, y_dir, w)
+    x, y_cat, y_foot, y_dir, y_piv, w = _samples_to_tensors(train_samples, mean, std)
+    ds = TensorDataset(x, y_cat, y_foot, y_dir, y_piv, w)
     loader = DataLoader(ds, batch_size=min(batch_size, len(ds)), shuffle=True)
 
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
@@ -82,13 +87,15 @@ def _train_model(
 
     model.train()
     for _ in range(epochs):
-        for bx, bc, bf, bd, bw in loader:
+        for bx, bc, bf, bd, bp, bw in loader:
             opt.zero_grad()
-            lc, lf, ld = model(bx)
-            loss_c = (ce(lc.reshape(-1, lc.size(-1)), bc.reshape(-1)) * bw.reshape(-1)).mean()
-            loss_f = (ce(lf.reshape(-1, lf.size(-1)), bf.reshape(-1)) * bw.reshape(-1)).mean()
-            loss_d = (ce(ld.reshape(-1, ld.size(-1)), bd.reshape(-1)) * bw.reshape(-1)).mean()
-            loss = loss_c + 0.8 * loss_f + 0.8 * loss_d
+            lc, lf, ld, lp = model(bx)
+            bw_flat = bw.reshape(-1)
+            loss_c = (ce(lc.reshape(-1, lc.size(-1)), bc.reshape(-1)) * bw_flat).mean()
+            loss_f = (ce(lf.reshape(-1, lf.size(-1)), bf.reshape(-1)) * bw_flat).mean()
+            loss_d = (ce(ld.reshape(-1, ld.size(-1)), bd.reshape(-1)) * bw_flat).mean()
+            loss_p = (ce(lp.reshape(-1, lp.size(-1)), bp.reshape(-1)) * bw_flat).mean()
+            loss = loss_c + 0.8 * loss_f + 0.8 * loss_d + 0.8 * loss_p
             loss.backward()
             opt.step()
 
@@ -102,15 +109,16 @@ def _predict_samples(
     samples: List[BarSample],
     mean: np.ndarray,
     std: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    x, _, _, _, _ = _samples_to_tensors(samples, mean, std)
-    lc, lf, ld = model(x)
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    x, _, _, _, _, _ = _samples_to_tensors(samples, mean, std)
+    lc, lf, ld, lp = model(x)
     pc = torch.softmax(lc, dim=-1)
     cat_pred = pc.argmax(dim=-1).numpy()
     cat_conf = pc.max(dim=-1).values.numpy()
     foot_pred = lf.argmax(dim=-1).numpy()
     dir_pred = ld.argmax(dim=-1).numpy()
-    return cat_pred, foot_pred, dir_pred, cat_conf
+    pivot_pred = lp.argmax(dim=-1).numpy()
+    return cat_pred, foot_pred, dir_pred, pivot_pred, cat_conf
 
 
 def compute_metrics(
@@ -120,6 +128,8 @@ def compute_metrics(
     foot_pred: np.ndarray,
     dir_true: np.ndarray,
     dir_pred: np.ndarray,
+    pivot_true: np.ndarray,
+    pivot_pred: np.ndarray,
 ) -> Dict[str, float]:
     ct = cat_true.reshape(-1)
     cp = cat_pred.reshape(-1)
@@ -127,6 +137,8 @@ def compute_metrics(
     fp = foot_pred.reshape(-1)
     dt = dir_true.reshape(-1)
     dp = dir_pred.reshape(-1)
+    pt = pivot_true.reshape(-1)
+    pp = pivot_pred.reshape(-1)
 
     pause_id = CATEGORY_TO_ID["Pause"]
     true_is_step = ct != pause_id
@@ -144,6 +156,11 @@ def compute_metrics(
     neutral_recall = float(np.mean((~pred_is_step)[neutral_mask])) if np.any(neutral_mask) else 1.0
     step_recall = float(np.mean(pred_is_step[true_is_step])) if np.any(true_is_step) else 1.0
 
+    zero_piv = PIVOT_TO_ID["0"]
+    piv_acc = float(np.mean(pt == pp))
+    nz_mask = pt != zero_piv
+    piv_nz_recall = float(np.mean((pp != zero_piv)[nz_mask])) if np.any(nz_mask) else 1.0
+
     return {
         "step_vs_neutral_accuracy": round(sn_acc, 4),
         "step_vs_neutral_f1": round(sn_f1, 4),
@@ -152,6 +169,8 @@ def compute_metrics(
         "category_accuracy": round(float(np.mean(ct == cp)), 4),
         "foot_accuracy": round(float(np.mean(ft == fp)), 4),
         "direction_accuracy": round(float(np.mean(dt == dp)), 4),
+        "pivot_accuracy": round(piv_acc, 4),
+        "pivot_nonzero_recall": round(piv_nz_recall, 4),
         "total_counts": int(len(ct)),
     }
 
@@ -167,23 +186,26 @@ def evaluate_video_level_cv(
     video_ids = [w.video_id for w in windows]
     splits = video_level_kfold(video_ids, n_splits=min(5, len(set(video_ids))), seed=seed)
 
-    h_cats, h_foots, h_dirs = [], [], []
+    h_cats, h_foots, h_dirs, h_pivs = [], [], [], []
     for w in windows:
-        hc, hf, hd = predict_heuristic(w)
+        hc, hf, hd, hp = predict_heuristic(w)
         h_cats.append(hc)
         h_foots.append(hf)
         h_dirs.append(hd)
+        h_pivs.append(hp)
     y_cat_all = np.stack([s.cat_labels for s in agg_samples])
     y_foot_all = np.stack([s.foot_labels for s in agg_samples])
     y_dir_all = np.stack([s.dir_labels for s in agg_samples])
+    y_piv_all = np.stack([s.pivot_labels for s in agg_samples])
     heuristic_metrics = compute_metrics(
-        y_cat_all, np.stack(h_cats), y_foot_all, np.stack(h_foots), y_dir_all, np.stack(h_dirs)
+        y_cat_all, np.stack(h_cats), y_foot_all, np.stack(h_foots), y_dir_all, np.stack(h_dirs), y_piv_all, np.stack(h_pivs)
     )
 
     def _run_cv(samples: List[BarSample], model_cls, use_aug: bool) -> Dict[str, float]:
         oof_cat = np.zeros((len(samples), 8), dtype=np.int64)
         oof_foot = np.zeros((len(samples), 8), dtype=np.int64)
         oof_dir = np.zeros((len(samples), 8), dtype=np.int64)
+        oof_piv = np.zeros((len(samples), 8), dtype=np.int64)
         for fold_i, (tr_idx, va_idx) in enumerate(splits):
             verify_no_video_leakage(video_ids, tr_idx, va_idx)
             tr = [samples[i] for i in tr_idx]
@@ -192,12 +214,13 @@ def evaluate_video_level_cv(
                 tr = augment_training_samples(tr, enable_mirror=True, time_stretch_copies=2, seed=seed + fold_i)
             model = model_cls(in_features=NUM_FEATURES)
             model, mean, std = _train_model(model, tr, epochs=epochs, seed=seed + fold_i)
-            pc, pf, pd, _ = _predict_samples(model, va, mean, std)
+            pc, pf, pd, pp, _ = _predict_samples(model, va, mean, std)
             for j, idx in enumerate(va_idx):
                 oof_cat[idx] = pc[j]
                 oof_foot[idx] = pf[j]
                 oof_dir[idx] = pd[j]
-        return compute_metrics(y_cat_all, oof_cat, y_foot_all, oof_foot, y_dir_all, oof_dir)
+                oof_piv[idx] = pp[j]
+        return compute_metrics(y_cat_all, oof_cat, y_foot_all, oof_foot, y_dir_all, oof_dir, y_piv_all, oof_piv)
 
     frame_mlp_metrics = _run_cv(frm_samples, IsolatedCountMLP, use_aug=False)
     per_count_mlp_metrics = _run_cv(agg_samples, IsolatedCountMLP, use_aug=False)
@@ -252,11 +275,12 @@ def run_pipeline(
             "categories": list(CATEGORIES),
             "feet": list(FEET),
             "directions": list(DIRECTIONS),
+            "pivots": list(PIVOTS),
         },
         ckpt_path,
     )
 
-    cat_pred, foot_pred, dir_pred, cat_conf = _predict_samples(final_model, all_samples, mean, std)
+    cat_pred, foot_pred, dir_pred, pivot_pred, cat_conf = _predict_samples(final_model, all_samples, mean, std)
     predictions_list: List[dict] = []
     for i, s in enumerate(all_samples):
         for c in range(8):
@@ -269,13 +293,14 @@ def run_pipeline(
                     "category": CATEGORIES[int(cat_pred[i, c])],
                     "foot": FEET[int(foot_pred[i, c])],
                     "direction": DIRECTIONS[int(dir_pred[i, c])],
+                    "pivot": float(PIVOT_ID_TO_DEG[int(pivot_pred[i, c])]),
                     "confidence": round(float(cat_conf[i, c]), 4),
                 }
             )
 
     now = datetime.now(timezone.utc).isoformat()
     report = {
-        "version": 1,
+        "version": 2,
         "trainedAt": now,
         "model": "BarSequenceClassifier (1D-CNN + 2-layer Transformer over 8-count bar windows)",
         "splitStrategy": "strict_video_level_kfold",

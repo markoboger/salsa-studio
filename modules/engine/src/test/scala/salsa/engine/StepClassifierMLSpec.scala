@@ -113,3 +113,91 @@ class StepClassifierMLSpec extends AnyFlatSpec with Matchers with OptionValues:
     json should include("\"figure\":\"Spot Turn\"")
     json should include("\"role\":\"Follower\"")
     json should include("\"foot\":\"None\"")
+
+  "StepClassifierBundle.parseJson (v2 with pivot)" should "parse pivot predictions and pivot_accuracy" in:
+    val v2Json =
+      """{
+        |  "version": 2,
+        |  "clipsCount": 4,
+        |  "activeLearningCorrections": 1,
+        |  "metrics": {
+        |    "heuristic_baseline": { "step_vs_neutral_accuracy": 0.6295, "pivot_accuracy": 0.9464 },
+        |    "sequence_model": {
+        |      "step_vs_neutral_accuracy": 0.9911,
+        |      "category_accuracy": 0.9688,
+        |      "foot_accuracy": 0.9732,
+        |      "direction_accuracy": 0.9688,
+        |      "pivot_accuracy": 0.9196
+        |    }
+        |  },
+        |  "predictions": [
+        |    {"figure": "Spot Turn", "role": "Follower", "bar": 2, "count": 5, "category": "Step", "foot": "Left", "direction": "Forward", "pivot": -180.0, "confidence": 0.96}
+        |  ]
+        |}""".stripMargin
+    val bundle = StepClassifierBundle.parseJson(v2Json)
+    bundle.metrics.value.sequencePivotAcc shouldBe 0.9196 +- 1e-4
+    val fp = bundle.forFigure("Spot Turn", Dancer.Follower)
+    fp((2, 5)).pivot shouldBe Some(-180.0)
+
+    val tMl = LeaderboardTable.fromCaptured(
+      figureName = "Spot Turn",
+      totalCounts = 16,
+      prints = Vector.empty,
+      reviews = Vector.empty,
+      dancer = Dancer.Follower,
+      mlPredictions = fp
+    )
+    tMl.rows(12).pivot shouldBe Some(-180.0)
+
+    // Manual pivot edit overrides ML pivot prediction
+    val edits = LeaderboardEdits.Empty.set("Spot Turn", LeaderboardRowKey(2, 5), LeaderboardRowEdit(pivot = Some(Some(-360.0))))
+    val tEdited = LeaderboardTable.fromCaptured(
+      figureName = "Spot Turn",
+      totalCounts = 16,
+      prints = Vector.empty,
+      reviews = Vector.empty,
+      edits = edits,
+      dancer = Dancer.Follower,
+      mlPredictions = fp
+    )
+    tEdited.rows(12).pivot shouldBe Some(-360.0)
+
+  "Captured footprint & pivot editing" should "use distinct keys across bars, persist pivotDeg in FootprintEditCodec, and unify with board edits for ActiveLearning" in:
+    val bar1 = MotionFootprints.captured("Crossbody Lead", 1.0, (_, _, k) => SoleMark(Vec2(0, 0.2 * k), 0.0))
+    val bar2 = MotionFootprints.captured("Crossbody Lead", 9.0, (_, _, k) => SoleMark(Vec2(0, 0.2 * k), 0.0))
+    val k1 = bar1.head.keys.head
+    val k2 = bar2.head.keys.head
+    k1.cycleBeat should not be k2.cycleBeat
+
+    val fpEdits = FootprintEdits.Empty
+      .moveBy(Seq(k2), Vec2(0.0, 0.14), dancerYaw = 0.0)
+      .rotateBy(Seq(k2), math.toRadians(30.0))
+      .withPivot(Seq(k2), Some(-180.0))
+    fpEdits.pivotOf(Seq(k2)) shouldBe Some(-180.0)
+
+    // Codec round-trip preserves pivotDeg
+    val encoded = FootprintEditCodec.encode("Crossbody Lead", fpEdits)
+    encoded should include("\"pivotDeg\":-180")
+    val (fig, decoded) = FootprintEditCodec.decode(encoded).toOption.value
+    fig shouldBe "Crossbody Lead"
+    decoded.pivotOf(Seq(k2)) shouldBe Some(-180.0)
+
+    // Placed captured footprint moves and rotates
+    val placed = fpEdits.placed(bar2.head)
+    (placed.center - bar2.head.center).z shouldBe 0.14 +- 1e-6
+    placed.yaw shouldBe math.toRadians(30.0) +- 1e-6
+    placed.edited shouldBe true
+
+    // Unified ActiveLearning merges board edit + footprint/pivot edit
+    val barNum   = k2.cycleBeat / 8 + 1
+    val countNum = Math.floorMod(k2.cycleBeat, 8) + 1
+    val lBoard = LeaderboardEdits.Empty.set("Crossbody Lead", LeaderboardRowKey(barNum, countNum), LeaderboardRowEdit(category = Some("Step")))
+    val unified = ActiveLearning.collectUnified(lBoard, LeaderboardEdits.Empty, fpEdits)
+    unified.size shouldBe 1
+    unified.head.source shouldBe "unified"
+    unified.head.pivot shouldBe Some(Some(-180.0))
+    unified.head.footprintEdit shouldBe defined
+    val json = ActiveLearning.toJson(unified)
+    json should include("\"source\":\"unified\"")
+    json should include("\"footprintEdit\":")
+    json should include("\"pivotDeg\":-180.00")

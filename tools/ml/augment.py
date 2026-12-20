@@ -4,7 +4,8 @@
    - Swaps all Left <-> Right foot/leg kinematic channels.
    - Negates lateral displacements, yaw deltas, torso twist, and L-R difference channels.
    - Flips Foot labels (Left <-> Right), Direction labels (Left <-> Right; Forward/Backward invariant),
-     negates Turn/Pivot degrees, and preserves Category (Step/Rock/Pause/Turn) and Step-vs-Neutral.
+     flips Pivot classes (+90 <-> -90, +180 <-> -180, +360 <-> -360), negates Turn/Pivot degrees,
+     and preserves Category (Step/Rock/Pause/Turn) and Step-vs-Neutral.
    - Doubles the effective dataset size.
 
 2. Light time-stretching / temporal jittering:
@@ -32,6 +33,24 @@ FOOT_TO_ID = {f: i for i, f in enumerate(FEET)}
 
 DIRECTIONS = ("None", "Forward", "Backward", "Left", "Right")
 DIRECTION_TO_ID = {d: i for i, d in enumerate(DIRECTIONS)}
+
+PIVOTS = ("0", "+90", "-90", "+180", "-180", "+360", "-360")
+PIVOT_TO_ID = {p: i for i, p in enumerate(PIVOTS)}
+PIVOT_ID_TO_DEG = (0.0, 90.0, -90.0, 180.0, -180.0, 360.0, -360.0)
+
+
+def quantize_pivot_deg(deg: float) -> int:
+    """Quantize a signed pivot angle in degrees (+ CCW, - CW) into PIVOTS class id."""
+    a = abs(float(deg))
+    if a < 25.0:
+        return PIVOT_TO_ID["0"]
+    sign = "+" if deg >= 0.0 else "-"
+    if a < 135.0:
+        return PIVOT_TO_ID[f"{sign}90"]
+    if a < 270.0:
+        return PIVOT_TO_ID[f"{sign}180"]
+    return PIVOT_TO_ID[f"{sign}360"]
+
 
 # Indices whose values are negated under Left-Right mirroring
 _MIRROR_NEGATE_INDICES = tuple(
@@ -82,7 +101,12 @@ class BarSample:
     turn_deg: np.ndarray  # (8,) float32
     pivot_deg: np.ndarray  # (8,) float32
     sample_weight: np.ndarray  # (8,) float32 (higher for human active-learning corrections)
+    pivot_labels: Optional[np.ndarray] = None  # (8,) int64
     is_augmented: bool = False
+
+    def __post_init__(self) -> None:
+        if self.pivot_labels is None:
+            self.pivot_labels = np.array([quantize_pivot_deg(float(v)) for v in self.pivot_deg], dtype=np.int64)
 
 
 def mirror_features(features: np.ndarray, flip_role: bool = True) -> np.ndarray:
@@ -125,6 +149,18 @@ def mirror_direction_labels(dir_labels: np.ndarray) -> np.ndarray:
     return out
 
 
+def mirror_pivot_labels(pivot_labels: np.ndarray) -> np.ndarray:
+    """Flip signed pivot classes (+90 <-> -90, +180 <-> -180, +360 <-> -360), keeping 0 unchanged."""
+    out = pivot_labels.copy()
+    for pos, neg in (("+90", "-90"), ("+180", "-180"), ("+360", "-360")):
+        p_id, n_id = PIVOT_TO_ID[pos], PIVOT_TO_ID[neg]
+        p_mask = pivot_labels == p_id
+        n_mask = pivot_labels == n_id
+        out[p_mask] = n_id
+        out[n_mask] = p_id
+    return out
+
+
 def mirror_sample(sample: BarSample, flip_role: bool = True) -> BarSample:
     """Mirror a BarSample left-to-right with exact feature swaps and label/sign flips."""
     new_role = ("Follower" if sample.role == "Leader" else "Leader") if flip_role else sample.role
@@ -140,6 +176,7 @@ def mirror_sample(sample: BarSample, flip_role: bool = True) -> BarSample:
         turn_deg=-sample.turn_deg.copy(),
         pivot_deg=-sample.pivot_deg.copy(),
         sample_weight=sample.sample_weight.copy(),
+        pivot_labels=mirror_pivot_labels(sample.pivot_labels),
         is_augmented=True,
     )
 
@@ -151,20 +188,16 @@ def time_stretch_features(
     noise_std: float = 0.0,
     rng: Optional[np.random.Generator] = None,
 ) -> np.ndarray:
-    """Apply light time-stretching and temporal jitter to an (8, F) count window.
+    """Apply light time-stretching and temporal jitter to an (8, F) count window."""
+    assert features.shape == (8, NUM_FEATURES)
+    t_orig = np.arange(8, dtype=np.float32)
+    center = 3.5
+    t_src = np.clip((t_orig - center) / stretch_factor + center + phase_shift, 0.0, 7.0)
 
-    - stretch_factor > 1.0 means slightly slower tempo (velocities scale by 1/stretch_factor).
-    - Resamples continuous kinematic channels along the 8-count axis around the bar center (3.5)
-      with a small phase_shift (in counts), preserving phase_sin/phase_cos/role_follower.
-    """
     out = features.copy()
-    grid = np.arange(8, dtype=np.float64)
-    # Warped sampling positions clamped to [0, 7]
-    src = np.clip(3.5 + (grid - 3.5) / stretch_factor + phase_shift, 0.0, 7.0)
     for idx in _KINEMATIC_INDICES:
-        out[:, idx] = np.interp(src, grid, features[:, idx]).astype(np.float32)
-    # Scale velocity channels inversely with time stretch
-    vel_scale = np.float32(1.0 / stretch_factor)
+        out[:, idx] = np.interp(t_src, t_orig, features[:, idx]).astype(np.float32)
+    vel_scale = np.float32(1.0 / max(0.5, stretch_factor))
     for idx in _VELOCITY_INDICES:
         out[:, idx] *= vel_scale
     if noise_std > 0.0:
@@ -196,6 +229,7 @@ def time_stretch_sample(
         turn_deg=sample.turn_deg.copy(),
         pivot_deg=sample.pivot_deg.copy(),
         sample_weight=sample.sample_weight.copy(),
+        pivot_labels=sample.pivot_labels.copy(),
         is_augmented=True,
     )
 

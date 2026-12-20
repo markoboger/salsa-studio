@@ -136,11 +136,13 @@ object FootprintEditCodec:
           "variant" -> Json.Str(k.variant),
           "dancer" -> Json.Str(k.dancer.toString),
           "cycleBeat" -> Json.Num(k.cycleBeat),
-          "count" -> Json.Num(k.cycleBeat % 8 + 1),
+          "bar" -> Json.Num(k.cycleBeat / 8 + 1),
+          "count" -> Json.Num(Math.floorMod(k.cycleBeat, 8) + 1),
           "dx" -> Json.Num(round(e.offset.x)),
           "dz" -> Json.Num(round(e.offset.z)),
           "yaw" -> Json.Num(round(e.yaw)),
-          "contact" -> e.contact.fold(Json.Null)(c => Json.Str(c.toString))))
+          "contact" -> e.contact.fold(Json.Null)(c => Json.Str(c.toString)),
+          "pivotDeg" -> e.pivotDeg.fold(Json.Null)(d => Json.Num(round(d)))))
       }
     Json.Obj(Vector(
       "format" -> Json.Str(Format), "version" -> Json.Num(Version), "figure" -> Json.Str(figure),
@@ -171,7 +173,8 @@ object FootprintEditCodec:
           dx      = it.field("dx").flatMap(_.num).getOrElse(0.0)
           dz      = it.field("dz").flatMap(_.num).getOrElse(0.0)
           yaw     = it.field("yaw").flatMap(_.num).getOrElse(0.0)
-          edit    = FootprintEdit(Vec2(dx, dz), yaw, contact)
+          piv     = it.field("pivotDeg").flatMap(_.num)
+          edit    = FootprintEdit(Vec2(dx, dz), yaw, contact, piv)
           if !edit.isNeutral
         yield FootprintKey(figure, timing, dancer, beat, variant) -> edit
       }

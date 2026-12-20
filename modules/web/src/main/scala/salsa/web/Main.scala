@@ -106,7 +106,8 @@ final class App:
   /** Where "Speichern" keeps the footprint edits (localStorage, one versioned entry per figure); loaded on startup. */
   private val footprintStore: FootprintEditStore = LocalStorageFootprintEditStore()
   /** The footprint edits as last saved / loaded (to show unsaved changes on the "Speichern" button). */
-  private var savedFootprintEdits: FootprintEdits = footprintStore.loadAll(Figures.all.map(_.name))
+  private var savedFootprintEdits: FootprintEdits =
+    footprintStore.loadAll(Figures.all.map(_.name) ++ CaptureTake.values.map(_.label))
   /** The edit-mode overrides of the footprints: dancer-local deltas by figure, timing, variant, dancer and beat of the cycle
     * (FootprintEdits). The dance follows them live (dancePlayer): the mannequins step onto the edited spots with the edited
     * foot turn. The figure's own data (DSL) stays as written. Unsaved until "Speichern".
@@ -236,37 +237,113 @@ final class App:
   private val editGroup  = el[html.Div]("div", "edit-group")
   private val editButton = el[html.Button]("button", "edit-toggle", "Edit")
   private val editReset  = el[html.Button]("button", "edit-reset", "Zur\u00fccksetzen")
-  /** "Speichern": stores the footprint edits (FootprintEditStore); shows "Speichern •" while there are unsaved changes. */
-  private val saveButton = el[html.Button]("button", "edit-save", "Speichern")
+  /** "Learn": unifies 3D footprint/pivot edits + board edits into the ML Active-Learning loop (POST /api/ml/retrain). */
+  private val saveButton = el[html.Button]("button", "edit-save edit-learn", "Learn")
+  private val editPivotBar    = el[html.Div]("div", "edit-pivot-bar")
+  private val editPivotTarget = el[html.Span]("span", "edit-pivot-target", "Pivot: \u2014")
+  private val editPivotInput  = el[html.Input]("input", "edit-pivot-input")
+  private val editPivotBtns   = Vector(-360, -180, -90, 0, 90, 180, 360).map { deg =>
+    val lbl = if deg > 0 then "+" + deg + "\u00b0" else deg.toString + "\u00b0"
+    val b   = el[html.Button]("button", "edit-pivot-btn", lbl)
+    b.setAttribute("type", "button")
+    b.setAttribute("data-pivot-deg", deg.toString)
+    b
+  }
+  private val editPivotClear = el[html.Button]("button", "edit-pivot-btn edit-pivot-clear", "Clear")
 
-  /** Figures whose edits differ from what is stored. */
+  /** Figures whose edits differ from what is stored (kept for backward compatibility; edits auto-persist now). */
   private def unsavedFigures: Set[String] =
     (footprintEdits.figures ++ savedFootprintEdits.figures).filter(f => footprintEdits.forFigure(f) != savedFootprintEdits.forFigure(f))
 
-  private def updateSaveButton(): Unit =
-    val dirty = unsavedFigures.nonEmpty
-    val text  = if dirty then "Speichern \u2022" else "Speichern"
-    if saveButton.textContent != text then saveButton.textContent = text
-    saveButton.className = if dirty then "edit-save dirty" else "edit-save"
-    saveButton.disabled = !dirty
-    saveButton.title = if dirty then "Ungespeicherte \u00c4nderungen an den Fu\u00dfspuren speichern" else "Fu\u00dfspuren sind gespeichert"
+  private def updateSaveButton(): Unit = refreshMlButtons()
 
+  /** Persists footprint & pivot edits automatically as structured data in localStorage and refreshes Learn count + HUD. */
   private def setFootprintEdits(e: FootprintEdits): Unit =
+    val changed = (e.figures ++ footprintEdits.figures ++ savedFootprintEdits.figures)
+      .filter(f => e.forFigure(f) != savedFootprintEdits.forFigure(f))
     footprintEdits = e
-    updateSaveButton()
+    changed.foreach(f => footprintStore.save(f, footprintEdits))
+    savedFootprintEdits = footprintEdits
+    refreshMlButtons()
+    syncEditPivotUi()
 
-  /** Stores the edits of every figure that changed. */
+  /** Stores the edits of every figure that changed (also called on demand). */
   private def saveFootprintEdits(): Unit =
     unsavedFigures.foreach(f => footprintStore.save(f, footprintEdits))
     savedFootprintEdits = footprintEdits
-    updateSaveButton()
+    refreshMlButtons()
 
-  /** "Zurücksetzen": drops this figure's edits, in memory and in the store. */
+  /** "Zurücksetzen": drops this figure's edits (DSL or capture), in memory and in the store. */
   private def resetFootprintEdits(): Unit =
-    val f = player.timeline.figureName
+    val f = activeFigureName
     footprintStore.clear(f)
     savedFootprintEdits = savedFootprintEdits.resetFigure(f)
     setFootprintEdits(footprintEdits.resetFigure(f))
+
+  /** The footprint targeted by the inline Pivot editor: selected footprint, else current stance footprint. */
+  private def activePivotTargetFootprint: Option[Footprint] =
+    footprintEditor.flatMap(_.selectedFootprint)
+      .orElse(footprintView.baseCurrent.find(_.stance))
+      .orElse(footprintView.baseCurrent.headOption)
+
+  private def rowKeyOf(fp: Footprint): LeaderboardRowKey =
+    val beat  = fp.beats.headOption.orElse(fp.keys.headOption.map(_.cycleBeat)).getOrElse(0)
+    val bar   = math.max(0, beat) / 8 + 1
+    val count = Math.floorMod(beat, 8) + 1
+    LeaderboardRowKey(bar, count)
+
+  private def currentPivotFor(fp: Footprint): Double =
+    val rk  = rowKeyOf(fp)
+    val fig = activeFigureName
+    val boardPivot =
+      if fp.dancer == Dancer.Leader then
+        leaderboardEdits.get(fig, rk).flatMap(_.pivot).flatten
+          .orElse(lastLeaderTable.flatMap(_.rows.find(r => r.bar == rk.bar && r.count == rk.count)).flatMap(_.pivot))
+      else
+        followerboardEdits.get(fig, rk).flatMap(_.pivot).flatten
+          .orElse(lastFollowerTable.flatMap(_.rows.find(r => r.bar == rk.bar && r.count == rk.count)).flatMap(_.pivot))
+    footprintEdits.pivotOf(fp.keys).orElse(boardPivot).getOrElse(0.0)
+
+  /** Updates Pivot on the targeted footprint AND bidirectionally syncs the Leaderboard / Followerboard Pivot column. */
+  private def applyPivotToTarget(deg: Double): Unit =
+    activePivotTargetFootprint.foreach { fp =>
+      val clean  = math.rint(deg * 10.0) / 10.0
+      val rk     = rowKeyOf(fp)
+      val fig    = activeFigureName
+      val nextFp = footprintEdits.withPivot(fp.keys, Some(clean))
+      if fp.dancer == Dancer.Leader then
+        val cur = leaderboardEdits.get(fig, rk).getOrElse(LeaderboardRowEdit.Empty)
+        saveLeaderboardEdits(leaderboardEdits.set(fig, rk, cur.copy(pivot = Some(Some(clean)))))
+        leaderboard.forceRebuild()
+      else
+        val cur = followerboardEdits.get(fig, rk).getOrElse(LeaderboardRowEdit.Empty)
+        saveFollowerboardEdits(followerboardEdits.set(fig, rk, cur.copy(pivot = Some(Some(clean)))))
+        followerboard.forceRebuild()
+      setFootprintEdits(nextFp)
+    }
+
+  private def syncEditPivotUi(): Unit =
+    activePivotTargetFootprint match
+      case None =>
+        editPivotTarget.textContent = "Pivot: \u2014"
+        editPivotInput.value = "0"
+        editPivotInput.disabled = true
+        editPivotBtns.foreach(_.disabled = true)
+        editPivotClear.disabled = true
+      case Some(fp) =>
+        val rk  = rowKeyOf(fp)
+        val deg = currentPivotFor(fp)
+        val who = if fp.dancer == Dancer.Leader then "Leader" else "Follower"
+        editPivotTarget.textContent = "Pivot (" + who + " \u00b7 B" + rk.bar + " C" + rk.count + " " + Footprints.footLetter(fp.foot) + "):"
+        if document.activeElement ne editPivotInput then
+          editPivotInput.value = if deg == math.rint(deg) then deg.toInt.toString else deg.toString
+        editPivotInput.disabled = false
+        editPivotBtns.foreach { b =>
+          b.disabled = false
+          val bDeg = b.getAttribute("data-pivot-deg").toDoubleOption.getOrElse(0.0)
+          b.className = if math.abs(deg - bDeg) < 1.0 then "edit-pivot-btn active" else "edit-pivot-btn"
+        }
+        editPivotClear.disabled = false
   /** The glow switches next to Edit / Speichern (FootprintGlow), both on by default, kept in localStorage. */
   private var footprintGlow: FootprintGlow =
     try Option(org.scalajs.dom.window.localStorage.getItem(FootprintGlow.StorageKey)).fold(FootprintGlow.Default)(FootprintGlow.parse)
@@ -297,7 +374,10 @@ final class App:
     editReset.style.display = if on then "" else "none"
     editHint.style.display = if on then "" else "none"
     placeEditHint()
-    if !on then renderer.domElement.style.cursor = ""
+    if on then syncEditPivotUi()
+    else
+      footprintEditor.foreach(_.selectKeys(None))
+      renderer.domElement.style.cursor = ""
 
   /** The edit hint sits just below the top bar (which may wrap into two rows on narrow windows). */
   private def placeEditHint(): Unit =
@@ -313,8 +393,9 @@ final class App:
     editReset.setAttribute("type", "button")
     editReset.title = "\u00c4nderungen an den Fu\u00dfspuren dieser Figur verwerfen"
     editReset.onclick = _ => resetFootprintEdits()
+    saveButton.id = "edit-learn-btn"
     saveButton.setAttribute("type", "button")
-    saveButton.onclick = _ => saveFootprintEdits()
+    saveButton.onclick = _ => triggerActiveLearningRetrain()
     nextStepGlowButton.setAttribute("type", "button")
     nextStepGlowButton.title = "Neon-Ring um den n\u00e4chsten Schritt ein/aus"
     nextStepGlowButton.onclick = _ => setFootprintGlow(footprintGlow.copy(nextStep = !footprintGlow.nextStep))
@@ -324,17 +405,62 @@ final class App:
     editGroup.append(editButton, saveButton, nextStepGlowButton, stepsGlowButton)
     updateSaveButton()
     updateGlowButtons()
+    editPivotBar.id = "edit-pivot-bar"
+    editPivotTarget.id = "edit-pivot-target"
+    editPivotInput.id = "edit-pivot-input"
+    editPivotInput.setAttribute("type", "number")
+    editPivotInput.setAttribute("step", "15")
+    editPivotInput.setAttribute("min", "-720")
+    editPivotInput.setAttribute("max", "720")
+    editPivotInput.setAttribute("aria-label", "Pivot angle in degrees (+ CCW, - CW)")
+    editPivotInput.title = "Supporting-foot floor pivot in degrees (+ CCW, - CW)"
+    editPivotInput.onchange = _ => editPivotInput.value.trim.toDoubleOption.foreach(applyPivotToTarget)
+    editPivotBtns.foreach { b =>
+      val deg = b.getAttribute("data-pivot-deg").toDouble
+      b.onclick = _ => applyPivotToTarget(deg)
+    }
+    editPivotClear.setAttribute("type", "button")
+    editPivotClear.onclick = _ => applyPivotToTarget(0.0)
+    editPivotBar.append(editPivotTarget)
+    editPivotBtns.foreach(editPivotBar.append(_))
+    editPivotBar.append(editPivotInput, editPivotClear)
     val help = el[html.Div]("div", "edit-help",
-      "Fu\u00dfspur ziehen: verschieben \u00b7 Griff (Punkt vor der Spitze) ziehen: drehen \u00b7 auch Shift+Ziehen, rechte Maustaste, Mausrad \u00b7 Doppelklick: Step / Tap / Tipp")
+      "Fu\u00dfspur ziehen: verschieben \u00b7 Griff (Punkt vor der Spitze) ziehen: drehen \u00b7 Pivot unten einstellen \u00b7 Doppelklick: Step / Tap / Tipp \u00b7 danach Learn klicken")
     val legend = el[html.Div]("div", "edit-legend",
       "Leader blau \u00b7 Follower rot \u00b7 kr\u00e4ftig: n\u00e4chster Schritt \u00b7 immer blasser: sp\u00e4tere \u00b7 ganz blass: getanzt \u00b7 Step: ganzer Fu\u00df \u00b7 Tap: Ballen \u00b7 Tipp: Spitze")
-    editHint.append(help, legend, editReset)
+    editHint.append(help, editPivotBar, legend, editReset)
     footprintEditor = Some(FootprintEditor(
       renderer.domElement, camera, controls, footprintView,
       editMode = () => editMode,
       edits = () => footprintEdits,
       setEdits = e => setFootprintEdits(e),
-      beforeEdit = () => if clock.isDefined then pauseHere()))
+      beforeEdit = () => if clock.isDefined then pauseHere(),
+      onSelect = _ => syncEditPivotUi()))
+    dom.window.asInstanceOf[js.Dynamic].salsaFootprintEdit = js.Dynamic.literal(
+      select = (dancerStr: String, count: Int) => {
+        val d = if dancerStr.equalsIgnoreCase("Follower") then Dancer.Follower else Dancer.Leader
+        val hit = footprintView.current.find(fp => fp.dancer == d && fp.counts.contains(count))
+          .orElse(footprintView.current.find(_.dancer == d))
+        footprintEditor.foreach(_.selectKeys(hit.map(_.keys)))
+        hit.isDefined
+      },
+      setPivot = (deg: Double) => { applyPivotToTarget(deg); true },
+      status = () => {
+        val tgt = activePivotTargetFootprint
+        val corrs = ActiveLearning.collectUnified(leaderboardEdits, followerboardEdits, footprintEdits, lastLeaderTable, lastFollowerTable)
+        js.Dynamic.literal(
+          editMode = editMode,
+          activeFigure = activeFigureName,
+          selectedLabel = tgt.map(_.label).getOrElse(""),
+          selectedDancer = tgt.map(_.dancer.toString).getOrElse(""),
+          pivotDeg = tgt.map(currentPivotFor).getOrElse(0.0),
+          footprintEditsCount = footprintEdits.forFigure(activeFigureName).size,
+          unifiedCorrections = corrs.size,
+          learnLabel = saveButton.textContent,
+          payloadJson = ActiveLearning.toJson(corrs)
+        )
+      }
+    )
     setEditMode(false)
     // for automated checks: the footprints' screen positions (CSS pixels)
     dom.window.asInstanceOf[js.Dynamic].salsaFootprintsScreen = () =>
@@ -1315,6 +1441,8 @@ final class App:
     onEdit = (fig, key, fn) => {
       val cur = leaderboardEdits.get(fig, key).getOrElse(LeaderboardRowEdit.Empty)
       saveLeaderboardEdits(leaderboardEdits.set(fig, key, fn(cur)))
+      refreshMlButtons()
+      syncEditPivotUi()
     },
     onReset = fig => {
       saveLeaderboardEdits(leaderboardEdits.resetFigure(fig))
@@ -1334,6 +1462,8 @@ final class App:
     onEdit = (fig, key, fn) => {
       val cur = followerboardEdits.get(fig, key).getOrElse(LeaderboardRowEdit.Empty)
       saveFollowerboardEdits(followerboardEdits.set(fig, key, fn(cur)))
+      refreshMlButtons()
+      syncEditPivotUi()
     },
     onReset = fig => {
       saveFollowerboardEdits(followerboardEdits.resetFigure(fig))
@@ -1352,18 +1482,23 @@ final class App:
   private var lastFollowerTable: Option[LeaderboardTable] = None
 
   private def refreshMlButtons(): Unit =
-    val corrCount = ActiveLearning.collectAll(leaderboardEdits, followerboardEdits, lastLeaderTable, lastFollowerTable).size
-    val (label, tip) =
-      if mlBusy then ("Training...", "Retraining 8-count ML sequence classifier with board corrections")
+    val corrCount = ActiveLearning.collectUnified(leaderboardEdits, followerboardEdits, footprintEdits, lastLeaderTable, lastFollowerTable).size
+    val (label, topLabel, tip) =
+      if mlBusy then ("Learning...", "Learning...", "Retraining 8-count ML sequence classifier with footprint, pivot & board edits")
       else
-        val accPart = mlBundle.metrics.map(mt => "ML " + mt.accuracyPercent + "%").getOrElse("Train ML")
-        val lbl = if corrCount > 0 then accPart + " · Train (" + corrCount + ")" else accPart + " · Train"
+        val accPart = mlBundle.metrics.map(mt => "ML " + mt.accuracyPercent + "%").getOrElse("ML")
+        val lbl     = if corrCount > 0 then accPart + " · Learn (" + corrCount + ")" else accPart + " · Learn"
+        val topLbl  = if corrCount > 0 then "Learn (" + corrCount + ")" else "Learn"
         val tipText = mlBundle.metrics.map { mt =>
-          "8-count sequence model: Step/Neutral " + math.round(mt.sequenceStepNeutralAcc * 1000) / 10.0 + "% (was " + math.round(mt.heuristicStepNeutralAcc * 1000) / 10.0 + "%), Category " + math.round(mt.sequenceCategoryAcc * 1000) / 10.0 + "%, Foot " + math.round(mt.sequenceFootAcc * 1000) / 10.0 + "%, Dir " + math.round(mt.sequenceDirectionAcc * 1000) / 10.0 + "%. Click to retrain with " + corrCount + " board correction(s)."
-        }.getOrElse("Retrain 8-count ML step classifier with " + corrCount + " board correction(s)")
-        (lbl, tipText)
+          "8-count sequence model: Step/Neutral " + math.round(mt.sequenceStepNeutralAcc * 1000) / 10.0 + "% (was " + math.round(mt.heuristicStepNeutralAcc * 1000) / 10.0 + "%), Category " + math.round(mt.sequenceCategoryAcc * 1000) / 10.0 + "%, Foot " + math.round(mt.sequenceFootAcc * 1000) / 10.0 + "%, Dir " + math.round(mt.sequenceDirectionAcc * 1000) / 10.0 + "%, Pivot " + math.round(mt.sequencePivotAcc * 1000) / 10.0 + "%. Click Learn to train with " + corrCount + " footprint/pivot/board edit(s)."
+        }.getOrElse("Learn from " + corrCount + " footprint, pivot & board edit(s)")
+        (lbl, topLbl, tipText)
     leaderboard.setMlStatus(label, tip, mlBusy)
     followerboard.setMlStatus(label, tip, mlBusy)
+    if saveButton.textContent != topLabel then saveButton.textContent = topLabel
+    saveButton.className = if corrCount > 0 then "edit-save edit-learn dirty" else "edit-save edit-learn"
+    saveButton.disabled = mlBusy
+    saveButton.title = tip
 
   private def loadMlPredictions(): Unit =
     val url = "mocap/step_classifier_predictions.json?t=" + js.Date.now().toLong
@@ -1392,7 +1527,7 @@ final class App:
 
   private def triggerActiveLearningRetrain(): Unit =
     if mlBusy then return
-    val corrections = ActiveLearning.collectAll(leaderboardEdits, followerboardEdits, lastLeaderTable, lastFollowerTable)
+    val corrections = ActiveLearning.collectUnified(leaderboardEdits, followerboardEdits, footprintEdits, lastLeaderTable, lastFollowerTable)
     val payload = ActiveLearning.toJson(corrections)
     mlBusy = true
     refreshMlButtons()
@@ -1727,7 +1862,7 @@ final class App:
 
   /** Whether the shown capture is a capture-only take on an SMPL-X capture body (the captures with foot markers). */
   private def crossbodyMarkersActive: Boolean =
-    capture.active && capture.take.isCaptureOnly &&
+    capture.active &&
       (capture.model == BodyModel.Smplx || capture.model == BodyModel.SmplxClothedCapture)
 
   private def captureClothed: Boolean = capture.model == BodyModel.SmplxClothedCapture
@@ -1762,9 +1897,10 @@ final class App:
       footstepReviewSource = "dsl"
       prints
     else
-      val moved = MotionFootprints.relocate(prints, (d, f, k) => motionSoles(k.toDouble).flatMap(_.get((d, f))), Some(Footprints.landedBeat(beat)))
-      val exc = combinedBoardExceptions(dancePlayer.timeline.figureName, FootstepReview.exceptionsOf(dancePlayer.timeline))
-      checked("video-basic-step", FootstepReview.checkCaptured(moved, exc))
+      val moved  = MotionFootprints.relocate(prints, (d, f, k) => motionSoles(k.toDouble).flatMap(_.get((d, f))), Some(Footprints.landedBeat(beat)))
+      val placed = moved.map(footprintEdits.placed)
+      val exc    = combinedBoardExceptions(dancePlayer.timeline.figureName, FootstepReview.exceptionsOf(dancePlayer.timeline))
+      checked("video-basic-step", FootstepReview.checkCaptured(placed, exc))
 
   /** Capture-only takes: footprints of both feet of both dancers under their captured soles; otherwise hidden. */
   private def showCaptureFootprints(c: CapturedFigure, beat: Double): Unit =
@@ -1773,15 +1909,16 @@ final class App:
       captureStage.soleMarks(captureClipTime) match
         case None => footprintView.hide() // the GLB is still loading
         case Some(_) =>
-          val takeName = capture.take.label
-          val prints = MotionFootprints.captured(takeName, beat,
+          val takeName = if capture.take.isCaptureOnly then capture.take.label else c.figure.name
+          val rawPrints = MotionFootprints.captured(takeName, beat,
             (d, f, k) => captureStage.soleMarks(c.clipTimeAt(k.toDouble)).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)))
-          // capture-only takes have no DSL step list: exceptions marked in the figure or toggled on the boards
+          val prints = rawPrints.map(footprintEdits.placed)
           val exc = combinedBoardExceptions(takeName, FootstepReview.exceptionsOf(dancePlayer.timeline))
-          val shown = checked(capture.take.id,
+          val shown = checked(if capture.take.isCaptureOnly then capture.take.id else "basic-capture",
             FootstepReview.checkCaptured(prints, exc))
           ensureCapturedBoardAnalyzed(c, takeName)
-          footprintView.show(shown, editMode = false, active = None, glowOn = footprintGlow)
+          footprintView.show(shown, editMode = editMode, active = footprintEditor.flatMap(_.active),
+            handles = footprintEditor.filter(_ => editMode).map(_.handles).getOrElse(Set.empty), glowOn = footprintGlow)
 
 
   /** The procedural models: the wall (and its music) on the GVHMR beat schedule of the DSL beat. */

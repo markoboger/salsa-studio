@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "trainedAt": "2026-12-20T16:10:32.293645+00:00",
+  "version": 2,
+  "trainedAt": "2026-12-20T18:04:09.746939+00:00",
   "model": "BarSequenceClassifier (1D-CNN + 2-layer Transformer over 8-count bar windows)",
   "splitStrategy": "strict_video_level_kfold",
   "augmentation": [
@@ -18,7 +18,9 @@
       "neutral_recall": 0.0,
       "category_accuracy": 0.5938,
       "foot_accuracy": 0.5938,
-      "direction_accuracy": 0.6384,
+      "direction_accuracy": 0.7232,
+      "pivot_accuracy": 0.9464,
+      "pivot_nonzero_recall": 0.6897,
       "total_counts": 224
     },
     "frame_level_mlp": {
@@ -26,29 +28,35 @@
       "step_vs_neutral_f1": 0.9704,
       "step_recall": 0.9762,
       "neutral_recall": 0.8929,
-      "category_accuracy": 0.8661,
-      "foot_accuracy": 0.8705,
-      "direction_accuracy": 0.875,
+      "category_accuracy": 0.8259,
+      "foot_accuracy": 0.8438,
+      "direction_accuracy": 0.9018,
+      "pivot_accuracy": 0.9107,
+      "pivot_nonzero_recall": 0.4138,
       "total_counts": 224
     },
     "per_count_mlp": {
-      "step_vs_neutral_accuracy": 0.9464,
-      "step_vs_neutral_f1": 0.9643,
-      "step_recall": 0.9643,
-      "neutral_recall": 0.8929,
-      "category_accuracy": 0.8661,
-      "foot_accuracy": 0.8616,
-      "direction_accuracy": 0.8571,
+      "step_vs_neutral_accuracy": 0.9286,
+      "step_vs_neutral_f1": 0.9527,
+      "step_recall": 0.9583,
+      "neutral_recall": 0.8393,
+      "category_accuracy": 0.8438,
+      "foot_accuracy": 0.875,
+      "direction_accuracy": 0.8884,
+      "pivot_accuracy": 0.9062,
+      "pivot_nonzero_recall": 0.4138,
       "total_counts": 224
     },
     "sequence_model": {
-      "step_vs_neutral_accuracy": 0.9732,
-      "step_vs_neutral_f1": 0.9819,
-      "step_recall": 0.9702,
-      "neutral_recall": 0.9821,
-      "category_accuracy": 0.942,
-      "foot_accuracy": 0.9598,
-      "direction_accuracy": 0.9062,
+      "step_vs_neutral_accuracy": 0.9911,
+      "step_vs_neutral_f1": 0.994,
+      "step_recall": 0.9881,
+      "neutral_recall": 1.0,
+      "category_accuracy": 0.9688,
+      "foot_accuracy": 0.9732,
+      "direction_accuracy": 0.9688,
+      "pivot_accuracy": 0.9196,
+      "pivot_nonzero_recall": 0.5862,
       "total_counts": 224
     }
   }

@@ -507,7 +507,8 @@ final class FootprintEditor(
     editMode: () => Boolean,
     edits: () => FootprintEdits,
     setEdits: FootprintEdits => Unit,
-    beforeEdit: () => Unit
+    beforeEdit: () => Unit,
+    onSelect: Option[Footprint] => Unit = _ => ()
 ):
   import FootprintThree.*
 
@@ -521,6 +522,12 @@ final class FootprintEditor(
   def active: Option[Seq[FootprintKey]] = drag.map(_.keys)
   /** The keys of the footprints that show a rotation handle: the dragged, the hovered and the selected one. */
   def handles: Set[FootprintKey] = (drag.map(_.keys).toSeq ++ hovered.toSeq ++ selected.toSeq).flatten.toSet
+  /** The currently selected footprint on screen, if any. */
+  def selectedFootprint: Option[Footprint] = selected.flatMap(ks => view.current.find(_.keys.exists(ks.contains)))
+  /** Programmatically selects a footprint (by keys) or clears selection. */
+  def selectKeys(keys: Option[Seq[FootprintKey]]): Unit =
+    selected = keys
+    onSelect(selectedFootprint)
 
   private def withHandles: Vector[Footprint] = view.current.filter(_.keys.exists(handles.contains))
 
@@ -560,12 +567,14 @@ final class FootprintEditor(
           beforeEdit()
           drag = Some(Drag(fp.keys, fp.dancerYaw, fp.center, p, e.pointerId, rotate))
           selected = Some(fp.keys)
+          onSelect(Some(fp))
           controls.asInstanceOf[js.Dynamic].enabled = false
           canvas.setPointerCapture(e.pointerId)
           canvas.style.cursor = if rotate then "crosshair" else "grabbing"
           swallow(e)
         case None =>
           selected = None // a click on the free floor deselects; the camera works as usual
+          onSelect(None)
   }
 
   listen[dom.PointerEvent]("pointermove") { e =>

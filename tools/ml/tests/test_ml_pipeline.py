@@ -24,6 +24,10 @@ from tools.ml.augment import (
     CATEGORY_TO_ID,
     DIRECTION_TO_ID,
     FOOT_TO_ID,
+    PIVOT_TO_ID,
+    PIVOTS,
+    mirror_pivot_labels,
+    quantize_pivot_deg,
     BarSample,
     augment_training_samples,
     mirror_direction_labels,
@@ -200,10 +204,11 @@ def test_augment_training_samples_doubles_and_keeps_video_id():
 def test_sequence_model_forward_shapes():
     model = BarSequenceClassifier(in_features=NUM_FEATURES)
     x = torch.randn(4, 8, NUM_FEATURES)
-    lc, lf, ld = model(x)
+    lc, lf, ld, lp = model(x)
     assert lc.shape == (4, 8, 4)
     assert lf.shape == (4, 8, 3)
     assert ld.shape == (4, 8, 5)
+    assert lp.shape == (4, 8, len(PIVOTS))
 
 
 def test_active_learning_merge_and_retrain(tmp_path: Path):
@@ -253,3 +258,92 @@ def test_active_learning_merge_and_retrain(tmp_path: Path):
     data = json.loads(out_pred.read_text(encoding="utf-8"))
     assert len(data["predictions"]) == report["barsCount"] * 8
     assert data["metrics"]["sequence_model"]["step_vs_neutral_accuracy"] > data["metrics"]["heuristic_baseline"]["step_vs_neutral_accuracy"]
+
+
+def test_pivot_quantization_and_mirroring_involution():
+    assert quantize_pivot_deg(0.0) == PIVOT_TO_ID["0"]
+    assert quantize_pivot_deg(15.0) == PIVOT_TO_ID["0"]
+    assert quantize_pivot_deg(90.0) == PIVOT_TO_ID["+90"]
+    assert quantize_pivot_deg(-90.0) == PIVOT_TO_ID["-90"]
+    assert quantize_pivot_deg(180.0) == PIVOT_TO_ID["+180"]
+    assert quantize_pivot_deg(-180.0) == PIVOT_TO_ID["-180"]
+    assert quantize_pivot_deg(360.0) == PIVOT_TO_ID["+360"]
+    assert quantize_pivot_deg(-360.0) == PIVOT_TO_ID["-360"]
+
+    s = _make_dummy_sample(role="Leader")
+    m = mirror_sample(s, flip_role=True)
+    m2 = mirror_sample(m, flip_role=True)
+    assert np.array_equal(m2.pivot_labels, s.pivot_labels)
+    # Positive +90 at index 1 (25 deg -> +90) flips to -90
+    assert s.pivot_labels[1] == PIVOT_TO_ID["+90"]
+    assert m.pivot_labels[1] == PIVOT_TO_ID["-90"]
+    # Time stretch preserves pivot labels
+    ts = time_stretch_sample(s, rng=np.random.default_rng(77))
+    assert np.array_equal(ts.pivot_labels, s.pivot_labels)
+
+
+def test_unified_footprint_and_pivot_active_learning(tmp_path: Path):
+    labels_file = tmp_path / "active_learning_labels.json"
+    incoming = [
+        {
+            "figure": "Spot Turn",
+            "role": "Follower",
+            "bar": 2,
+            "count": 2,
+            "source": "footprint",
+            "pivot": -180.0,
+            "footprintEdit": {
+                "dx": 0.0,
+                "dz": 0.14,
+                "yawDeg": 30.0,
+                "pivotDeg": -180.0,
+                "contact": "Whole",
+            },
+        },
+        {
+            "figure": "Spot Turn",
+            "role": "Leader",
+            "bar": 1,
+            "count": 1,
+            "source": "unified",
+            "category": "Step",
+            "foot": "Left",
+            "direction": "Forward",
+            "pivot": 90.0,
+            "footprintEdit": {
+                "dx": -0.02,
+                "dz": 0.11,
+                "yawDeg": 12.0,
+                "pivotDeg": 90.0,
+            },
+        },
+    ]
+    merged = merge_active_learning_labels(labels_file, incoming)
+    assert ("Spot Turn", "Follower", 2, 2) in merged
+    assert merged[("Spot Turn", "Follower", 2, 2)]["footprintEdit"]["pivotDeg"] == -180.0
+
+    loaded = load_active_learning_labels(labels_file)
+    clips = load_manifest(REPO_ROOT / "tools/ml/clips_manifest.json", REPO_ROOT)
+    st = next(c for c in clips if c.figure_name == "Spot Turn")
+    windows = extract_clip_windows(st)
+    w_f_b2 = next(w for w in windows if w.role == "Follower" and w.bar == 2)
+    sample = build_labeled_sample(w_f_b2, loaded, human_weight=3.0)
+    # Count 2 -> index 1: direction derived from dz=+0.14 -> Forward, pivot=-180 -> -180 class, weight=3.0
+    assert sample.dir_labels[1] == DIRECTION_TO_ID["Forward"]
+    assert sample.pivot_labels[1] == PIVOT_TO_ID["-180"]
+    assert sample.pivot_deg[1] == pytest.approx(-180.0)
+    assert sample.sample_weight[1] == pytest.approx(3.0)
+
+    out_pred = tmp_path / "predictions.json"
+    report = run_pipeline(
+        repo_root=REPO_ROOT,
+        labels_path=labels_file,
+        predictions_out=out_pred,
+        artifacts_dir=tmp_path / "artifacts",
+        epochs=20,
+        seed=42,
+    )
+    assert report["activeLearningCorrections"] == 2
+    assert "pivot_accuracy" in report["metrics"]["sequence_model"]
+    data = json.loads(out_pred.read_text(encoding="utf-8"))
+    assert all("pivot" in item for item in data["predictions"])
