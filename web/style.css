@@ -292,6 +292,9 @@ button.bar-toggle { flex: none; font-size: 12px; padding: 3px 8px; color: #c9d1e
 .leaderboard-editor .lb-actions { display: flex; align-items: center; gap: 6px; }
 .leaderboard-editor button.lb-reset { padding: 4px 10px; font-size: 12px; background: #232838; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; cursor: pointer; }
 .leaderboard-editor button.lb-reset:disabled { opacity: 0.45; cursor: default; }
+.leaderboard-editor button.lb-train-ml { padding: 4px 10px; font-size: 12px; font-weight: 600; background: #1e3a5f; color: #dbeafe; border: 1px solid #3b82f6; border-radius: 6px; cursor: pointer; }
+.leaderboard-editor button.lb-train-ml:hover:not(:disabled) { background: #2563eb; color: #ffffff; }
+.leaderboard-editor button.lb-train-ml:disabled { opacity: 0.55; cursor: wait; }
 .leaderboard-editor button.lb-close { width: 26px; height: 26px; padding: 0; font-size: 18px; line-height: 1; background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; cursor: pointer; }
 .leaderboard-editor .lb-table-wrap { overflow: auto; flex: 1 1 auto; }
 .leaderboard-editor table.lb-table { width: 100%; border-collapse: collapse; font-size: 13px; }

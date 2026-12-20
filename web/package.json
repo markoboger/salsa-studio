@@ -11,7 +11,9 @@
     "build:mocap": "vite build --config vite.mocap.config.js",
     "test:studio-capture": "node scripts/studio-capture-check.mjs",
     "test:smplx-dsl": "node scripts/studio-smplx-dsl-check.mjs",
-    "test:video-wall": "node scripts/studio-video-wall-check.mjs"
+    "test:video-wall": "node scripts/studio-video-wall-check.mjs",
+    "ml:train": "cd .. && /Users/markoboger/rgb-mocap-prototype/freemocap-venv/bin/python -m tools.ml.train",
+    "ml:test": "cd .. && /Users/markoboger/rgb-mocap-prototype/freemocap-venv/bin/python -m pytest tools/ml/tests/test_ml_pipeline.py -v"
   },
   "dependencies": {
     "three": "^0.187.0"

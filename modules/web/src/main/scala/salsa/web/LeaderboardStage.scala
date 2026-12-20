@@ -23,7 +23,8 @@ final class LeaderboardStage(
     onBarStep: Int => Unit,
     onClose: () => Unit,
     val dancer: Dancer = Dancer.Leader,
-    onMoveEdit: (String, Int, Option[String]) => Unit = (_, _, _) => ()
+    onMoveEdit: (String, Int, Option[String]) => Unit = (_, _, _) => (),
+    onTrainMl: () => Unit = () => ()
 ):
   private val isLeader: Boolean = dancer == Dancer.Leader
   private val boardName: String = if isLeader then "Leaderboard" else "Followerboard"
@@ -136,7 +137,18 @@ final class LeaderboardStage(
   nextBarBtn.setAttribute("aria-label", "Next bar")
   nextBarBtn.onclick = _ => onBarStep(+1)
   barNav.append(prevBarBtn, barLabelEl, nextBarBtn)
-  actionsEl.append(barNav, resetBtn, closeBtn)
+  private val trainMlBtn = dom.document.createElement("button").asInstanceOf[html.Button]
+  trainMlBtn.setAttribute("type", "button")
+  trainMlBtn.className = "lb-train-ml"
+  trainMlBtn.textContent = "Train ML"
+  trainMlBtn.title = "Retrain 8-count ML step classifier with board corrections"
+  trainMlBtn.onclick = _ => onTrainMl()
+  actionsEl.append(barNav, trainMlBtn, resetBtn, closeBtn)
+
+  def setMlStatus(label: String, tooltip: String, busy: Boolean = false): Unit =
+    trainMlBtn.textContent = label
+    trainMlBtn.title = tooltip
+    trainMlBtn.disabled = busy
   headerEl.append(titleWrap, actionsEl)
 
   private val datalist = dom.document.createElement("datalist").asInstanceOf[dom.HTMLDataListElement]

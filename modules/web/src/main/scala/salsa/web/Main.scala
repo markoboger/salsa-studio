@@ -1324,7 +1324,8 @@ final class App:
     onBarStep = d => leaderboard.stepViewport(d),
     onClose = () => leaderboard.setEditorOpen(false),
     dancer = Dancer.Leader,
-    onMoveEdit = (fig, bar, m) => saveLeaderboardEdits(leaderboardEdits.setMove(fig, bar, m))
+    onMoveEdit = (fig, bar, m) => saveLeaderboardEdits(leaderboardEdits.setMove(fig, bar, m)),
+    onTrainMl = () => triggerActiveLearningRetrain()
   )
   /** The 3D "Followerboard" (-45 deg right wing) whiteboard wall + interactive editable table overlay. */
   private lazy val followerboard: LeaderboardStage = LeaderboardStage(
@@ -1342,8 +1343,86 @@ final class App:
     onBarStep = d => followerboard.stepViewport(d),
     onClose = () => followerboard.setEditorOpen(false),
     dancer = Dancer.Follower,
-    onMoveEdit = (fig, bar, m) => saveFollowerboardEdits(followerboardEdits.setMove(fig, bar, m))
+    onMoveEdit = (fig, bar, m) => saveFollowerboardEdits(followerboardEdits.setMove(fig, bar, m)),
+    onTrainMl = () => triggerActiveLearningRetrain()
   )
+  private var mlBundle: StepClassifierBundle = StepClassifierBundle.Empty
+  private var mlBusy: Boolean = false
+  private var lastLeaderTable: Option[LeaderboardTable] = None
+  private var lastFollowerTable: Option[LeaderboardTable] = None
+
+  private def refreshMlButtons(): Unit =
+    val corrCount = ActiveLearning.collectAll(leaderboardEdits, followerboardEdits, lastLeaderTable, lastFollowerTable).size
+    val (label, tip) =
+      if mlBusy then ("Training...", "Retraining 8-count ML sequence classifier with board corrections")
+      else
+        val accPart = mlBundle.metrics.map(mt => "ML " + mt.accuracyPercent + "%").getOrElse("Train ML")
+        val lbl = if corrCount > 0 then accPart + " · Train (" + corrCount + ")" else accPart + " · Train"
+        val tipText = mlBundle.metrics.map { mt =>
+          "8-count sequence model: Step/Neutral " + math.round(mt.sequenceStepNeutralAcc * 1000) / 10.0 + "% (was " + math.round(mt.heuristicStepNeutralAcc * 1000) / 10.0 + "%), Category " + math.round(mt.sequenceCategoryAcc * 1000) / 10.0 + "%, Foot " + math.round(mt.sequenceFootAcc * 1000) / 10.0 + "%, Dir " + math.round(mt.sequenceDirectionAcc * 1000) / 10.0 + "%. Click to retrain with " + corrCount + " board correction(s)."
+        }.getOrElse("Retrain 8-count ML step classifier with " + corrCount + " board correction(s)")
+        (lbl, tipText)
+    leaderboard.setMlStatus(label, tip, mlBusy)
+    followerboard.setMlStatus(label, tip, mlBusy)
+
+  private def loadMlPredictions(): Unit =
+    val url = "mocap/step_classifier_predictions.json?t=" + js.Date.now().toLong
+    dom.fetch(url).`then`[Unit] { resp =>
+      if resp.ok then
+        resp.text().`then`[Unit] { txt =>
+          val parsed = StepClassifierBundle.parseJson(txt)
+          if !parsed.isEmpty then
+            mlBundle = parsed
+            refreshMlButtons()
+            leaderboard.forceRebuild()
+            followerboard.forceRebuild()
+        }
+    }
+
+  private def downloadCorrectionsFallback(json: String): Unit =
+    val blob = new dom.Blob(js.Array(json), new dom.BlobPropertyBag { `type` = "application/json" })
+    val url  = dom.URL.createObjectURL(blob)
+    val a    = document.createElement("a").asInstanceOf[html.Anchor]
+    a.href = url
+    a.setAttribute("download", "active_learning_labels.json")
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    dom.URL.revokeObjectURL(url)
+
+  private def triggerActiveLearningRetrain(): Unit =
+    if mlBusy then return
+    val corrections = ActiveLearning.collectAll(leaderboardEdits, followerboardEdits, lastLeaderTable, lastFollowerTable)
+    val payload = ActiveLearning.toJson(corrections)
+    mlBusy = true
+    refreshMlButtons()
+    val init = js.Dynamic.literal(
+      method = "POST",
+      headers = js.Dynamic.literal("Content-Type" -> "application/json"),
+      body = payload
+    ).asInstanceOf[dom.RequestInit]
+    dom.fetch("/api/ml/retrain", init).`then`[Unit](
+      { resp =>
+        if resp.ok then
+          resp.text().`then`[Unit] { txt =>
+            val parsed = StepClassifierBundle.parseJson(txt)
+            if !parsed.isEmpty then mlBundle = parsed
+            mlBusy = false
+            refreshMlButtons()
+            leaderboard.forceRebuild()
+            followerboard.forceRebuild()
+          }
+        else
+          mlBusy = false
+          refreshMlButtons()
+          downloadCorrectionsFallback(payload)
+      },
+      { (_: Any) =>
+        mlBusy = false
+        refreshMlButtons()
+        downloadCorrectionsFallback(payload)
+      }
+    )
   private def updateLeaderboard(beat: Double): Unit =
     val vw = videoWall.wallLayout
     val desiredLeader   = LeaderboardLayout.leftWingOf(vw)
@@ -1366,7 +1445,8 @@ final class App:
             edits = leaderboardEdits,
             activeBeat = aBeat,
             dancer = Dancer.Leader,
-            soleAt = (f, k) => capturedSoles.get((Dancer.Leader, f, k))
+            soleAt = (f, k) => capturedSoles.get((Dancer.Leader, f, k)),
+            mlPredictions = mlBundle.forFigure(activeFigureName, Dancer.Leader)
           ),
           LeaderboardTable.fromCaptured(
             figureName = activeFigureName,
@@ -1377,7 +1457,8 @@ final class App:
             edits = followerboardEdits,
             activeBeat = aBeat,
             dancer = Dancer.Follower,
-            soleAt = (f, k) => capturedSoles.get((Dancer.Follower, f, k))
+            soleAt = (f, k) => capturedSoles.get((Dancer.Follower, f, k)),
+            mlPredictions = mlBundle.forFigure(activeFigureName, Dancer.Follower)
           )
         )
       case None =>
@@ -1386,8 +1467,11 @@ final class App:
           LeaderboardTable.fromTimeline(dancePlayer.timeline, leaderboardEdits, aBeat, Dancer.Leader),
           LeaderboardTable.fromTimeline(dancePlayer.timeline, followerboardEdits, aBeat, Dancer.Follower)
         )
+    lastLeaderTable = Some(leaderTable)
+    lastFollowerTable = Some(followerTable)
     leaderboard.update(leaderTable)
     followerboard.update(followerTable)
+    refreshMlButtons()
     val pivotProgress = if beat < 0 then 0.0 else math.max(0.0, math.min(1.0, beat - math.floor(beat)))
     val stationarySole: (Dancer, Foot, Int) => Option[SoleMark] = (d, f, k) =>
       capturedSoles.get((d, f, k)).orElse(motionSoles(k.toDouble).flatMap(_.get((d, f))))
@@ -1539,6 +1623,14 @@ final class App:
     // Crossbody Lead capture), and where the markers' motion comes from
     dom.window.asInstanceOf[js.Dynamic].salsaStudioLeaderboard = () => leaderboard.status
     dom.window.asInstanceOf[js.Dynamic].salsaStudioFollowerboard = () => followerboard.status
+    dom.window.asInstanceOf[js.Dynamic].salsaStudioMlStatus = () => js.Dynamic.literal(
+      loaded = !mlBundle.isEmpty,
+      predictions = mlBundle.predictions.size,
+      corrections = ActiveLearning.collectAll(leaderboardEdits, followerboardEdits, lastLeaderTable, lastFollowerTable).size,
+      busy = mlBusy,
+      accuracyPct = mlBundle.metrics.map(_.accuracyPercent).getOrElse(0)
+    )
+    loadMlPredictions()
     dom.window.asInstanceOf[js.Dynamic].salsaStudioFootMarkers = js.Dynamic.literal(
       soles = (position: Double) =>
         js.Array(motionSoles(position).toSeq.flatMap(_.toSeq.sortBy((k, _) => k.toString).map { (k, m) =>

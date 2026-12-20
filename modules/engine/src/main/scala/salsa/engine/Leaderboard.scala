@@ -326,7 +326,8 @@ object LeaderboardTable:
       activeBeat: Option[Int] = None,
       directionsByBeat: Map[Int, LeaderboardDirection] = Map.empty,
       dancer: Dancer = Dancer.Leader,
-      soleAt: (Foot, Int) => Option[SoleMark] = (_, _) => None
+      soleAt: (Foot, Int) => Option[SoleMark] = (_, _) => None,
+      mlPredictions: Map[(Int, Int), StepPrediction] = Map.empty
   ): LeaderboardTable =
     val dancerPrints  = prints.filter(p => p.dancer == dancer && !p.stance)
     val dancerReviews = reviews.filter(_.dancer == dancer)
@@ -350,9 +351,10 @@ object LeaderboardTable:
       val bar      = (beat / 8) + 1
       val count    = MotionFootprints.countOf(beat)
       val key      = LeaderboardRowKey(bar, count)
-      val defFoot  = footByBeat.get(beat)
+      val mlPred    = mlPredictions.get((bar, count))
+      val defFoot   = mlPred.map(_.foot).getOrElse(footByBeat.get(beat))
       val autoStep0 = auto.get(beat)
-      val defCat   = CapturedStepAnalysis.categoryOf(dancer, count, defFoot, autoStep0)
+      val defCat    = mlPred.map(_.category).getOrElse(CapturedStepAnalysis.categoryOf(dancer, count, defFoot, autoStep0))
       val defExc   = dslExceptions(dancer, count)
       val defNote  = reviewByBeat.get(beat).map { r =>
         r.reason match
@@ -375,7 +377,7 @@ object LeaderboardTable:
         case Some(0.0)           => defFoot.map(_ => 0.0)
         case None                => defFoot.map(_ => 0.0)
       val pivot     = edit.flatMap(_.pivot).getOrElse(defPivot)
-      val autoDir   = if defCat == "Rock" || defCat == "Turn" then None else autoStep.flatMap(_.direction)
+      val autoDir   = mlPred.map(_.direction).getOrElse(if defCat == "Rock" || defCat == "Turn" then None else autoStep.flatMap(_.direction))
       val direction = edit.flatMap(_.direction).getOrElse(directionsByBeat.get(beat).orElse(autoDir))
       val status    = statusOf(count, foot, exception, dancer, category)
 

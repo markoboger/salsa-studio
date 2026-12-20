@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "description": "Manifest of GVHMR SMPL-X mocap clips with beat calibration. Scales to 88+ clips; additional clips can be added here or placed in web/public/mocap with matching meta/beat JSON.",
+  "clips": [
+    {
+      "video_id": "oz96GcLCAs8",
+      "figure_name": "BasicStep",
+      "glb_path": "web/public/mocap/salsa_basic_gvhmr_smplx.glb",
+      "first_count_at": 1.161,
+      "seconds_per_count": 0.3111,
+      "bars": 4
+    },
+    {
+      "video_id": "1HgVXEJC2Ps",
+      "figure_name": "Crossbody Lead",
+      "glb_path": "web/public/mocap/salsa_crossbody_lead_gvhmr_smplx.glb",
+      "first_count_at": 1.074,
+      "seconds_per_count": 0.3152,
+      "bars": 4
+    },
+    {
+      "video_id": "rQDJl9ZlcwQ",
+      "figure_name": "Spot Turn",
+      "glb_path": "web/public/mocap/salsa_spot_turn_gvhmr_smplx.glb",
+      "first_count_at": 1.069,
+      "seconds_per_count": 0.3143,
+      "bars": 3
+    },
+    {
+      "video_id": "7uao70wkAYE",
+      "figure_name": "She Goes, He Goes, She Goes",
+      "glb_path": "web/public/mocap/salsa_she_goes_gvhmr_smplx.glb",
+      "first_count_at": 1.053,
+      "seconds_per_count": 0.2996,
+      "bars": 3
+    }
+  ]
+}

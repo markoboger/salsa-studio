@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "trainedAt": "2026-12-20T16:10:32.293645+00:00",
+  "model": "BarSequenceClassifier (1D-CNN + 2-layer Transformer over 8-count bar windows)",
+  "splitStrategy": "strict_video_level_kfold",
+  "augmentation": [
+    "mirror_left_right_role",
+    "time_stretch_jitter"
+  ],
+  "clipsCount": 4,
+  "barsCount": 28,
+  "activeLearningCorrections": 0,
+  "metrics": {
+    "heuristic_baseline": {
+      "step_vs_neutral_accuracy": 0.6295,
+      "step_vs_neutral_f1": 0.7726,
+      "step_recall": 0.8393,
+      "neutral_recall": 0.0,
+      "category_accuracy": 0.5938,
+      "foot_accuracy": 0.5938,
+      "direction_accuracy": 0.6384,
+      "total_counts": 224
+    },
+    "frame_level_mlp": {
+      "step_vs_neutral_accuracy": 0.9554,
+      "step_vs_neutral_f1": 0.9704,
+      "step_recall": 0.9762,
+      "neutral_recall": 0.8929,
+      "category_accuracy": 0.8661,
+      "foot_accuracy": 0.8705,
+      "direction_accuracy": 0.875,
+      "total_counts": 224
+    },
+    "per_count_mlp": {
+      "step_vs_neutral_accuracy": 0.9464,
+      "step_vs_neutral_f1": 0.9643,
+      "step_recall": 0.9643,
+      "neutral_recall": 0.8929,
+      "category_accuracy": 0.8661,
+      "foot_accuracy": 0.8616,
+      "direction_accuracy": 0.8571,
+      "total_counts": 224
+    },
+    "sequence_model": {
+      "step_vs_neutral_accuracy": 0.9732,
+      "step_vs_neutral_f1": 0.9819,
+      "step_recall": 0.9702,
+      "neutral_recall": 0.9821,
+      "category_accuracy": 0.942,
+      "foot_accuracy": 0.9598,
+      "direction_accuracy": 0.9062,
+      "total_counts": 224
+    }
+  }
+}
