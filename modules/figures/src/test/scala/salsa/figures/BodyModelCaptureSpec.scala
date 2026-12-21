@@ -32,8 +32,9 @@ class BodyModelCaptureSpec extends AnyFunSuite with Matchers:
   test("every source has its capture, and the viewers offer all four, GVHMR first") {
     CaptureSource.values.foreach(s => forSource(s).clip.source shouldBe s)
     // the clothed SMPL-X capture is offered by the main viewer only (not by the spike's clip list)
-    CaptureSource.values.filterNot(_ == CaptureSource.SmplxClothed).foreach(s => bySource(s) shouldBe List(forSource(s)))
-    bySource(CaptureSource.SmplxClothed) shouldBe Nil
+    val mainViewerOnly = Set(CaptureSource.SmplxClothed, CaptureSource.FlowHmrClothed, CaptureSource.FlowHmrSmplh)
+    CaptureSource.values.filterNot(mainViewerOnly).foreach(s => bySource(s) shouldBe List(forSource(s)))
+    mainViewerOnly.foreach(s => bySource(s) shouldBe Nil)
     viewerOrder.map(_.clip.source) shouldBe List(CaptureSource.Gvhmr, CaptureSource.StandIn, CaptureSource.Smplx, CaptureSource.Smplh)
     CapturedFigures.all.map(_.clip.asset).distinct.size shouldBe 4
   }

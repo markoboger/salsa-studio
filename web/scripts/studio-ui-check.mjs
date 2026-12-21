@@ -118,7 +118,7 @@ async function open(port, width, height, mobile) {
   check(Object.values(wide).every((v) => v === "true"), "desktop: all bars open by default " + JSON.stringify(wide));
 
   // Bar defaults: Crossbody Lead (video) off; a DSL step without video
-  await c.set("#capture-model", "smplx-clothed-capture");
+  await c.set("#capture-model", "flowhmr-clothed");
   await c.set("#capture-figure", "Crossbody Lead");
   for (let i = 0; i < 100; i++) { await sleep(200); s = await c.studio(); if (s.capture.state === "ready") break; }
   await sleep(500);
@@ -382,7 +382,7 @@ async function countThenArrows(c, board, bar, count, tag) {
 // Camera presets after a reload on the captured Crossbody Lead model (bug of 18 Dec 2026: only Video switched).
 {
   const c = await open(9423, 1440, 900, false);
-  await c.set("#capture-model", "smplx-clothed-capture");
+  await c.set("#capture-model", "flowhmr-clothed");
   await c.set("#capture-figure", "Crossbody Lead");
   let s;
   for (let i = 0; i < 100; i++) { await sleep(200); s = await c.studio(); if (s.capture.state === "ready") break; }

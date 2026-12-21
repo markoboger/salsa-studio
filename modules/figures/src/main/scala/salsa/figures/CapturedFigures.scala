@@ -92,6 +92,8 @@ object CapturedFigures:
     case CaptureSource.Smplx        => basicStepSmplxCapture
     case CaptureSource.Smplh        => basicStepSmplhCapture
     case CaptureSource.SmplxClothed => basicStepSmplxClothedCapture
+    case CaptureSource.FlowHmrClothed => basicStepFlowHmrSmplxClothedCapture
+    case CaptureSource.FlowHmrSmplh   => basicStepFlowHmrSmplhCapture
 
   /** The GVHMR Basic Step on the clothed SMPL-X Neutral bodies (salsa_basic_gvhmr_smplx_clothed.glb carries the same
     * LeaderCapture / FollowerCapture animations as the plain SMPL-X GLB), same frames and beat calibration.
@@ -102,6 +104,22 @@ object CapturedFigures:
     source = CaptureSource.SmplxClothed
   )
   val basicStepSmplxClothedCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepSmplxClothedClip)
+
+  /** FlowHMR Basic Step on clothed SMPL-X Neutral (with 30 animated finger joints & Foot Lock). */
+  val basicStepFlowHmrSmplxClothedClip: MotionClip = basicStepGvhmrClip.copy(
+    name = "FlowHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Basic",
+    asset = "mocap/salsa_basic_flowhmr_smplx_clothed.glb",
+    source = CaptureSource.FlowHmrClothed
+  )
+  val basicStepFlowHmrSmplxClothedCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepFlowHmrSmplxClothedClip)
+
+  /** FlowHMR Basic Step on AMASS SMPL-H Neutral (with 30 animated finger joints & Foot Lock). */
+  val basicStepFlowHmrSmplhClip: MotionClip = basicStepGvhmrClip.copy(
+    name = "FlowHMR on AMASS SMPL-H Neutral: Library of Dance Salsa - Basic",
+    asset = "mocap/salsa_basic_flowhmr_smplh.glb",
+    source = CaptureSource.FlowHmrSmplh
+  )
+  val basicStepFlowHmrSmplhCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepFlowHmrSmplhClip)
 
   // ---------- Crossbody Lead (projects/crossbody_lead, source video 1HgVXEJC2Ps.mp4) ----------
 
@@ -298,4 +316,9 @@ object CapturedFigures:
     case (CaptureSource.SmplxClothed, "behind-the-back-spot-turn") => behindTheBackSpotTurnSmplxClothedCapture
     case (CaptureSource.Smplx, "inside-turn")                      => insideTurnSmplxCapture
     case (CaptureSource.SmplxClothed, "inside-turn")               => insideTurnSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "crossbody-lead")          => crossbodyLeadSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "spot-turn")               => spotTurnSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "she-goes")                => sheGoesSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "behind-the-back-spot-turn") => behindTheBackSpotTurnSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "inside-turn")             => insideTurnSmplxClothedCapture
     case _                                                         => forSource(source)

@@ -36,11 +36,7 @@ async function selectBar(n) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SPC = 0.3111, SOURCE_BPM = 60 / SPC;
 const MODELS = [
-  { id: "gvhmr", glb: "salsa_basic_gvhmr_capture.glb", minBound: 52 },
-  { id: "standin", glb: "salsa_basic_capture.glb", minBound: 10 },
-  { id: "smplx", glb: "salsa_basic_gvhmr_smplx.glb", minBound: 22 },
-  { id: "smplx-clothed-capture", glb: "salsa_basic_gvhmr_smplx_clothed.glb", minBound: 22 },
-  { id: "smplh", glb: "salsa_basic_gvhmr_smplh.glb", minBound: 22 },
+  { id: "flowhmr-clothed", glb: "salsa_basic_flowhmr_smplx_clothed.glb", minBound: 22 },
 ];
 const present = MODELS.filter((m) => existsSync(fileURLToPath(new URL("../public/mocap/" + m.glb, import.meta.url))));
 MODELS.filter((m) => !present.includes(m)).forEach((m) => console.log("skip " + m.id + ": web/public/mocap/" + m.glb + " is not there yet"));
@@ -85,16 +81,23 @@ async function waitModel(id) {
   return await cap();
 }
 
-// 1. default: the procedural mannequins, capture controls disabled
+// 1. default: FlowHMR (Clothed, Capture); simplified 3-option Body dropdown; switching to Mannequin disables capture controls
 await chrome.open(viewer);
 let s = await waitFrames();
-await sleep(500);
+await waitModel("flowhmr-clothed");
 s = await studio();
 check(s && s.frames > 5, "viewer renders (" + s?.frames + " frames)");
-check(s.capture.model === "mannequin" && !s.capture.active && s.capture.visible === false, "default body model: Mannequin, no GLB shown");
-check(s.leaderShown && s.followerShown, "both mannequins shown");
+check(s.capture.model === "flowhmr-clothed" && s.capture.active && s.capture.visible === true, "default body model: FlowHMR (Clothed, Capture), GLB shown");
 const options = await ev("JSON.stringify([...document.getElementById('capture-model').options].map(o => o.value))").then(JSON.parse);
-check(options.join() === "mannequin,smplx-dsl,smplx-clothed,gvhmr,standin,smplx,smplx-clothed-capture,smplh", "model switch offers " + options.join(", "));
+const labels = await ev("JSON.stringify([...document.getElementById('capture-model').options].map(o => o.textContent))").then(JSON.parse);
+check(options.join() === "mannequin,smplx-clothed,flowhmr-clothed", "model switch offers exactly 3 options: " + options.join(", "));
+check(labels.join("|") === "Mannequin|SMPL-X Neutral (Clothed)|FlowHMR (Clothed, Capture)", "model labels: " + labels.join(" | "));
+// Switch to Mannequin to verify procedural mode and capture-entry tempo transition
+await setControl("capture-model", "mannequin");
+await sleep(400);
+s = await studio();
+check(s.capture.model === "mannequin" && !s.capture.active && s.capture.visible === false, "Mannequin mode: no GLB shown");
+check(s.leaderShown && s.followerShown, "both mannequins shown");
 check(await ev("['capture-range','capture-from','capture-to','capture-once','capture-mirror','capture-phase'].every(id => document.getElementById(id).disabled)"),
   "capture-only controls disabled with the mannequins");
 check(await ev("['capture-bpm-entry','capture-bpm-video','capture-video-wall','capture-video-audio','capture-figure'].every(id => !document.getElementById(id).disabled)"),
@@ -237,9 +240,9 @@ if (present.length) {
 }
 
 // 3b. SMPL-X Neutral (Capture): band and count voice locked at 138 bpm and at the video tempo (Video 193)
-if (present.some((m) => m.id === "smplx")) {
-  await setControl("capture-model", "smplx");
-  let c = await waitModel("smplx");
+if (present.some((m) => m.id === "flowhmr-clothed")) {
+  await setControl("capture-model", "flowhmr-clothed");
+  let c = await waitModel("flowhmr-clothed");
   await setControl("capture-range", "1-8");
   await clickSel("#capture-bpm-entry");
   const before = await cap();

@@ -174,3 +174,90 @@ class MotionFootprintsSpec extends AnyFunSuite with Matchers:
     editedLeader.flatMap(_.counts) should not contain 4
     editedLeader.flatMap(_.counts) should not contain 8
     editedLeader.find(_.counts.contains(2)).map(_.foot) shouldBe Some(Foot.Left)
+
+  test("footSoleMarkFromVertices recovers true shoe yaw and center despite skewed ankle->toe bone vector"):
+    // Construct an elongated shoe box (26 cm long along +z_local, 9 cm wide along x_local) rotated by trueYaw
+    for trueYawDeg <- Seq(0.0, 90.0, -75.0, 165.0, -170.0) do
+      val trueYaw = math.toRadians(trueYawDeg)
+      val cx0 = 0.35
+      val cz0 = -0.18
+      val pts = for
+        along <- Seq(-0.13, -0.06, 0.0, 0.06, 0.13)
+        across <- Seq(-0.045, 0.0, 0.045)
+        y <- Seq(0.002, 0.04)
+      yield
+        val fx = math.sin(trueYaw)
+        val fz = math.cos(trueYaw)
+        val x = cx0 + along * fx + across * -fz
+        val z = cz0 + along * fz + across * fx
+        (x, y, z)
+      // Simulate SMPL-X +20 deg skewed ankle->toe reference vector
+      val skewedYaw = trueYaw + math.toRadians(20.0)
+      val ankle = Vec3(cx0 - 0.08 * math.sin(skewedYaw), 0.09, cz0 - 0.08 * math.cos(skewedYaw))
+      val toe   = Vec3(cx0 + 0.08 * math.sin(skewedYaw), 0.02, cz0 + 0.08 * math.cos(skewedYaw))
+      val mark  = MotionFootprints.footSoleMarkFromVertices(pts.toIndexedSeq, Some(ankle), Some(toe))
+      (mark.center - Vec2(cx0, cz0)).length should be < 1e-6
+      val dyaw = math.atan2(math.sin(mark.yaw - trueYaw), math.cos(mark.yaw - trueYaw))
+      math.abs(math.toDegrees(dyaw)) should be < 0.01
+      mark.soleY shouldBe 0.002 +- 1e-6
+
+  test("stanceSoleAtBeat snaps a mid-swing foot forward to its landed ground-contact stance (never back to prior stance)"):
+    val fps = 30.0
+    val spc = 0.31
+    // Frames 0..26: prior stance at (0.0, 0.0), yaw = 0.0
+    // Frames 27..35: swing across beat at frame 30 (t = 1.0 s) towards (0.40, 0.0), yaw = 0.5
+    // Frames 36..49: planted stance at (0.40, 0.0), yaw = 0.5, soleY = 0.0
+    val samples = Vector.tabulate(50) { f =>
+      if f <= 26 then SoleMark(Vec2(0.0, 0.0), 0.0, 0.0)
+      else if f < 36 then
+        val u = (f - 26).toDouble / 10.0
+        SoleMark(Vec2(0.40 * u, 0.0), 0.5 * u, 0.03 * math.sin(math.Pi * u))
+      else SoleMark(Vec2(0.40, 0.0), 0.5, 0.0)
+    }
+    val stance = MotionFootprints.stanceSoleAtBeat(samples, fps, beatTime = 1.0, secondsPerCount = spc)
+    (stance.center - Vec2(0.40, 0.0)).length should be < 0.005
+    math.abs(stance.yaw - 0.5) should be < 0.01
+    stance.soleY should be < 0.005
+
+  test("stanceSoleAtBeat averages stationary plateau with circular yaw across +-pi wraparound"):
+    val fps = 30.0
+    val samples = Vector.tabulate(40) { f =>
+      val yaw = if f % 2 == 0 then math.Pi - 0.02 else -math.Pi + 0.02
+      SoleMark(Vec2(0.25, -0.10), yaw, 0.001)
+    }
+    val stance = MotionFootprints.stanceSoleAtBeat(samples, fps, beatTime = 0.6, secondsPerCount = 0.31)
+    (stance.center - Vec2(0.25, -0.10)).length should be < 1e-6
+    val dyaw = math.atan2(math.sin(stance.yaw - math.Pi), math.cos(stance.yaw - math.Pi))
+    math.abs(dyaw) should be < 0.02
+
+  test("captured footprints in Auto mode always emit all 6 active counts (1,2,3,5,6,7) including in-place rock steps"):
+    // Simulate a Basic Step where rock steps (counts 2 and 6) move < StepDistance (0 cm)
+    def basicAuto(d: Dancer, f: Foot, k: Int): SoleMark =
+      val c = MotionFootprints.countOf(k)
+      val x = (if d == Dancer.Leader then -0.2 else 0.2) + (if f == Foot.Left then 0.08 else -0.08)
+      val z = (d, f, c) match
+        case (Dancer.Leader, Foot.Left, 1)    => 0.25
+        case (Dancer.Leader, Foot.Right, 5)   => -0.25
+        case (Dancer.Follower, Foot.Right, 1) => -0.25
+        case (Dancer.Follower, Foot.Left, 5)  => 0.25
+        case _                                => 0.0
+      SoleMark(Vec2(x, z), 0.0, 0.0)
+    val prints = MotionFootprints.captured("BasicStep", 0.0, basicAuto)
+    val lCounts = prints.filter(_.dancer == Dancer.Leader).flatMap(_.counts).distinct.sorted
+    val fCounts = prints.filter(_.dancer == Dancer.Follower).flatMap(_.counts).distinct.sorted
+    lCounts shouldBe Vector(1, 2, 3, 5, 6, 7)
+    fCounts shouldBe Vector(1, 2, 3, 5, 6, 7)
+
+  test("captured footprints mark the active stepping foot as stance when grounded within GroundedStanceTolerance"):
+    // Leader steps Right on count 5 (beat 4) with soleY = +0.004 m while Left stands at soleY = -0.011 m (1.5 cm diff <= 2.0 cm)
+    def soles(d: Dancer, f: Foot, k: Int): SoleMark =
+      val c = MotionFootprints.countOf(k)
+      (d, f, c) match
+        case (Dancer.Leader, Foot.Left, _)  => SoleMark(Vec2(-0.35, -0.09), 1.5, -0.011)
+        case (Dancer.Leader, Foot.Right, 5) => SoleMark(Vec2(-0.78, -0.05), 1.05, 0.004)
+        case (Dancer.Leader, Foot.Right, _) => SoleMark(Vec2(-0.15, 0.12), 1.5, -0.009)
+        case _                              => SoleMark(Vec2(0.3, 0.0), -1.5, 0.0)
+    val prints = MotionFootprints.captured("BasicStep", 4.0, soles)
+    val lStance = prints.find(p => p.dancer == Dancer.Leader && p.stance).get
+    lStance.foot shouldBe Foot.Right
+    lStance.counts should contain (5)

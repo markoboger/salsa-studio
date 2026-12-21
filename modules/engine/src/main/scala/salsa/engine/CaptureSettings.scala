@@ -2,26 +2,16 @@ package salsa.engine
 
 import salsa.dsl.{CaptureSource, CapturedFigure}
 
-/** The bodies the studio shows: the procedural mannequins (the default) or one of the motion-capture GLBs. */
+/** The bodies the studio shows: Mannequin, SMPL-X Neutral (Clothed), or FlowHMR (Clothed, Capture) (the default). */
 enum BodyModel(val id: String, val label: String, val source: Option[CaptureSource]):
   /** The procedural mannequins driven by the DSL timeline (TimelinePlayer). */
   case Mannequin extends BodyModel("mannequin", "Mannequin", None)
-  /** The procedural DSL figures retargeted onto the SMPL-X Neutral body (SmplxRetarget), driven by the DSL timeline. */
-  case SmplxDsl extends BodyModel("smplx-dsl", "SMPL-X Neutral (DSL)", None)
   /** The procedural DSL figures on the clothed SMPL-X Neutral bodies (leader: white shirt, black pants and shoes;
     * follower: red dress), same 55-bone skeleton and retargeting (SmplxRetarget), the GLB's own materials.
     */
   case SmplxClothed extends BodyModel("smplx-clothed", "SMPL-X Neutral (Clothed)", None)
-  /** The real GVHMR reconstruction on 52-bone rigs. */
-  case Gvhmr extends BodyModel("gvhmr", "GVHMR 52-bone", Some(CaptureSource.Gvhmr))
-  /** The MediaPipe stand-in dummies. */
-  case StandIn extends BodyModel("standin", "Stand-in", Some(CaptureSource.StandIn))
-  /** The GVHMR motion on the SMPL-X Neutral body. */
-  case Smplx extends BodyModel("smplx", "SMPL-X Neutral (Capture)", Some(CaptureSource.Smplx))
-  /** The GVHMR motion on the AMASS SMPL-H Neutral body. */
-  /** The GVHMR motion on the clothed SMPL-X Neutral bodies (their own PBR materials). */
-  case SmplxClothedCapture extends BodyModel("smplx-clothed-capture", "SMPL-X Neutral (Clothed, Capture)", Some(CaptureSource.SmplxClothed))
-  case Smplh extends BodyModel("smplh", "AMASS SMPL-H Neutral (Capture)", Some(CaptureSource.Smplh))
+  /** The FlowHMR reconstruction on the clothed SMPL-X Neutral bodies (with animated fingers, Foot Lock & dance heels). */
+  case FlowHmrClothedCapture extends BodyModel("flowhmr-clothed", "FlowHMR (Clothed, Capture)", Some(CaptureSource.FlowHmrClothed))
 
   /** A capture model (a GLB) rather than the mannequins. */
   def isCapture: Boolean = source.isDefined
@@ -36,7 +26,7 @@ enum BodyModel(val id: String, val label: String, val source: Option[CaptureSour
   def videoWallByDefault: Boolean = isCapture || this == SmplxClothed
 
   /** The DSL figures retargeted onto an SMPL-X body (SmplxRetarget). */
-  def isSmplxDsl: Boolean = this == SmplxDsl || this == SmplxClothed
+  def isSmplxDsl: Boolean = this == SmplxClothed
 
 /** The captured takes: the Basic Step (every capture model) and the capture-only figures (SMPL-X Neutral, plain and clothed). */
 enum CaptureTake(val id: String, val label: String):
@@ -52,7 +42,7 @@ enum CaptureTake(val id: String, val label: String):
 
   /** The take exists on this body model. */
   def availableOn(m: BodyModel): Boolean =
-    this == BasicStep || m == BodyModel.Smplx || m == BodyModel.SmplxClothedCapture
+    this == BasicStep || m == BodyModel.FlowHmrClothedCapture
 
 object CaptureTake:
   /** Video-linked figure names shown in the lower Figure dropdown (excludes non-video DSL figures). */
@@ -62,12 +52,12 @@ object CaptureTake:
     * the clothed SMPL-X capture.
     */
   def modelFor(t: CaptureTake, m: BodyModel): BodyModel =
-    if t.availableOn(m) && m.isCapture then m else BodyModel.SmplxClothedCapture
+    if t.availableOn(m) && m.isCapture then m else BodyModel.FlowHmrClothedCapture
 
 object BodyModel:
-  val Default: BodyModel = Mannequin
+  val Default: BodyModel = FlowHmrClothedCapture
   def parse(id: String): Option[BodyModel] = values.find(_.id.equalsIgnoreCase(id.trim))
-  def ofSource(source: CaptureSource): BodyModel = values.find(_.source.contains(source)).getOrElse(Gvhmr)
+  def ofSource(source: CaptureSource): BodyModel = values.find(_.source.contains(source)).getOrElse(Default)
 
 /** The capture choices of the main viewer: which body model and how its captured figure is played (count range,
   * once or looped, mirrored, phase). The defaults are the plain mannequins, so nothing changes until a capture model
@@ -77,7 +67,7 @@ object BodyModel:
   * exceptions.
   */
 final case class CaptureSettings(
-    model: BodyModel = BodyModel.Mannequin,
+    model: BodyModel = BodyModel.Default,
     /** Explicit 1-based start count in the clip; None defaults to the full clip (1..totalCounts). */
     fromChoice: Option[Int] = None,
     /** Explicit 1-based end count in the clip; None defaults to the full clip (1..totalCounts). */
@@ -277,3 +267,19 @@ object CaptureSettings:
       videoAudio = !kv.get("ca").contains("0")
     )) match
       case s => kv.get("ck").flatMap(CaptureTake.parse).filter(_.availableOn(s.model) && s.model.isCapture).fold(s)(t => s.copy(take = t))
+
+  /** Applies an optional URL query string (e.g. "?cm=mannequin" or "?body=smplx-clothed") to capture settings.
+    * When cm or body is present, an unknown or removed model id falls back cleanly to BodyModel.Default.
+    */
+  def withQueryOverride(s: CaptureSettings, search: String): CaptureSettings =
+    val raw = search.stripPrefix("?")
+    if raw.isEmpty then s
+    else
+      val params = raw.split("&").flatMap { p =>
+        p.split("=", 2) match
+          case Array(k, v) if k.nonEmpty => Some(k.trim.toLowerCase -> v.trim)
+          case _                         => None
+      }.toMap
+      params.get("cm").orElse(params.get("body")) match
+        case Some(id) => s.withModel(BodyModel.parse(id).getOrElse(BodyModel.Default))
+        case None     => s

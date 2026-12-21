@@ -42,7 +42,7 @@ class VideoWallSpec extends AnyFunSuite with Matchers:
   test("the unified count clock drives the video frames: 138 bpm, Video 193, range 5-8, bar 2, once, phase") {
     val clip = MotionClip("gvhmr", "mocap/x.glb", durationSeconds = 339 / t.clipFps, fps = t.clipFps, source = CaptureSource.Gvhmr)
     val base = BasicStep.figure(Position.Closed).capturedFrom(clip, firstCountAt = 1.161, secondsPerCount = 0.3111)
-    val c    = CaptureSettings(BodyModel.Gvhmr).withRange(5, 8).onBar(2).withOnce(true).withPhase(0.5).applyTo(base)
+    val c    = CaptureSettings(BodyModel.FlowHmrClothedCapture).withRange(5, 8).onBar(2).withOnce(true).withPhase(0.5).applyTo(base)
     // count 5 of bar 2 plus half a count: frame of 1.161 + (8 + 4.5) * 0.3111 s
     t.frameAt(c.clipTimeAt(0.0)) shouldBe math.round((1.161 + 12.5 * 0.3111) * t.clipFps).toInt
     // once: past the end the video holds the range's last pose
@@ -84,25 +84,25 @@ class VideoWallSpec extends AnyFunSuite with Matchers:
 
   test("the video wall setting: on by default for capture models and SMPL-X Neutral (Clothed), switchable everywhere") {
     BodyModel.values.filter(_.videoWallByDefault).toSet shouldBe (BodyModel.values.filter(_.isCapture).toSet + BodyModel.SmplxClothed)
-    CaptureSettings.Default.videoWall shouldBe false // the mannequins start without it
-    CaptureSettings.Default.withVideoWall(true).showsVideoWall shouldBe true // but it can be switched on
-    CaptureSettings(BodyModel.SmplxDsl).withVideoWall(true).showsVideoWall shouldBe true
+    CaptureSettings.Default.videoWall shouldBe true // FlowHMR (Clothed, Capture) starts with the wall on
+    CaptureSettings(BodyModel.Mannequin).videoWall shouldBe false // the mannequins start without it
+    CaptureSettings(BodyModel.Mannequin).withVideoWall(true).showsVideoWall shouldBe true // but it can be switched on
     CaptureSettings(BodyModel.SmplxClothed).showsVideoWall shouldBe true
-    CaptureSettings(BodyModel.Gvhmr).showsVideoWall shouldBe true
-    CaptureSettings(BodyModel.Gvhmr).withVideoWall(false).showsVideoWall shouldBe false
+    CaptureSettings(BodyModel.FlowHmrClothedCapture).showsVideoWall shouldBe true
+    CaptureSettings(BodyModel.FlowHmrClothedCapture).withVideoWall(false).showsVideoWall shouldBe false
     // a new body model starts with its own default
-    CaptureSettings(BodyModel.Gvhmr).withVideoWall(false).withModel(BodyModel.SmplxClothed).videoWall shouldBe true
+    CaptureSettings(BodyModel.FlowHmrClothedCapture).withVideoWall(false).withModel(BodyModel.SmplxClothed).videoWall shouldBe true
     CaptureSettings(BodyModel.SmplxClothed).withModel(BodyModel.Mannequin).videoWall shouldBe false
-    CaptureSettings(BodyModel.Gvhmr).withVideoWall(false).withModel(BodyModel.Gvhmr).videoWall shouldBe false
+    CaptureSettings(BodyModel.FlowHmrClothedCapture).withVideoWall(false).withModel(BodyModel.FlowHmrClothedCapture).videoWall shouldBe false
   }
 
   test("the video wall setting persists only a hand-made choice") {
-    CaptureSettings.encodeParts(CaptureSettings(BodyModel.Gvhmr).withVideoWall(false)) should contain ("cv=0")
+    CaptureSettings.encodeParts(CaptureSettings(BodyModel.FlowHmrClothedCapture).withVideoWall(false)) should contain ("cv=0")
     CaptureSettings.encodeParts(CaptureSettings(BodyModel.Mannequin).withVideoWall(true)) should contain ("cv=1")
-    CaptureSettings.encodeParts(CaptureSettings(BodyModel.Gvhmr).withVideoWall(true)).exists(_.startsWith("cv")) shouldBe false
-    CaptureSettings.decodeParts(Map("cm" -> "gvhmr", "cv" -> "0")).videoWall shouldBe false
-    CaptureSettings.decodeParts(Map("cm" -> "smplx-dsl", "cv" -> "1")).videoWall shouldBe true
-    CaptureSettings.decodeParts(Map("cm" -> "gvhmr")).videoWall shouldBe true
+    CaptureSettings.encodeParts(CaptureSettings(BodyModel.FlowHmrClothedCapture).withVideoWall(true)).exists(_.startsWith("cv")) shouldBe false
+    CaptureSettings.decodeParts(Map("cm" -> "flowhmr-clothed", "cv" -> "0")).videoWall shouldBe false
+    CaptureSettings.decodeParts(Map("cm" -> "mannequin", "cv" -> "1")).videoWall shouldBe true
+    CaptureSettings.decodeParts(Map("cm" -> "flowhmr-clothed")).videoWall shouldBe true
     CaptureSettings.decodeParts(Map("cm" -> "smplx-clothed")).videoWall shouldBe true
     CaptureSettings.decodeParts(Map("cm" -> "mannequin")).videoWall shouldBe false
   }

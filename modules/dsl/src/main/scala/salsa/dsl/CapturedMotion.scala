@@ -12,6 +12,10 @@ enum CaptureSource(val id: String, val description: String):
   case Smplh extends CaptureSource("smplh", "GVHMR on AMASS SMPL-H Neutral body")
   /** The GVHMR motion on the clothed SMPL-X Neutral bodies (leader: shirt, pants, shoes; follower: dress, shoes). */
   case SmplxClothed extends CaptureSource("smplx-clothed", "GVHMR on the clothed SMPL-X Neutral body")
+  /** FlowHMR SMPL-H reconstruction on the clothed SMPL-X Neutral bodies (with animated fingers & Foot Lock). */
+  case FlowHmrClothed extends CaptureSource("flowhmr-clothed", "FlowHMR on the clothed SMPL-X Neutral body (with fingers)")
+  /** FlowHMR SMPL-H reconstruction on the AMASS SMPL-H Neutral body (with animated fingers & Foot Lock). */
+  case FlowHmrSmplh extends CaptureSource("flowhmr-smplh", "FlowHMR on AMASS SMPL-H Neutral body (with fingers)")
 
 object CaptureSource:
   def byId(id: String): Option[CaptureSource] = values.find(_.id.equalsIgnoreCase(id.trim))

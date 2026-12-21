@@ -1,7 +1,7 @@
 package salsa.web
 
 import salsa.dsl.{CapturedFigure, Dancer, Foot, Vec2}
-import salsa.engine.{CaptureAlignment, DancerAlignGizmo, SoleMark, Vec3}
+import salsa.engine.{CaptureAlignment, DancerAlignGizmo, MotionFootprints, SoleMark, Vec3}
 import salsa.web.three.*
 import scala.collection.mutable
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -357,34 +357,25 @@ final class CaptureStage(scene: Scene):
       out.toMap
     })
 
-  /** Centre (world) of the rendered sole: the centroid of the foot's vertices within 12 mm of its lowest vertex. */
-  /** Centre of the rendered foot (world): halfway between the heel end and the toe tip of the foot along its
-    * direction (ankle -> toe, seen from above), in the middle across it. Unlike the centroid of the sole vertices
-    * (the lowest 12 mm), this is the centre of the footprint outline of FootprintShape, so the print's heel end lies
-    * under the heel and its toe tip under the toes, also when the heel is raised (follower's shoes) and the sole
-    * centroid moves towards the ball. y: the lowest vertex of the foot.
+  /** Rendered foot pose (world): true longitudinal axis from 2D XZ PCA over all shoe/foot vertices (disambiguated
+    * heel -> toe with ankle/toe joints), bounding-box midpoint along that axis, and minimum vertex Y.
     */
-  private def soleCentre(sm: SoleMesh, side: String, ankle: Option[Vec3], toe: Option[Vec3]): Vec3 =
-    val pts = sm.feet(side).map { v =>
-      val p = js.Dynamic.newInstance(js.constructorOf[Vector3])()
-      p.fromBufferAttribute(sm.mesh.geometry.attributes.position, v)
+  private def soleSample(sm: SoleMesh, side: String, ankle: Option[Vec3], toe: Option[Vec3]): FootSample =
+    val verts = sm.feet(side)
+    val n = verts.length
+    val p = js.Dynamic.newInstance(js.constructorOf[Vector3])()
+    val posAttr = sm.mesh.geometry.attributes.position
+    val pts = new Array[(Double, Double, Double)](n)
+    var i = 0
+    while i < n do
+      val v = verts(i)
+      p.fromBufferAttribute(posAttr, v)
       sm.mesh.applyBoneTransform(v, p)
       sm.mesh.localToWorld(p)
-      (p.x.asInstanceOf[Double], p.y.asInstanceOf[Double], p.z.asInstanceOf[Double])
-    }.toSeq
-    if pts.isEmpty then Vec3(0, 0, 0)
-    else
-      val minY = pts.map(_._2).min
-      val dir = (ankle, toe) match
-        case (Some(a), Some(t)) if math.hypot(t.x - a.x, t.z - a.z) > 1e-6 =>
-          val l = math.hypot(t.x - a.x, t.z - a.z); ((t.x - a.x) / l, (t.z - a.z) / l)
-        case _ => (0.0, 1.0)
-      val (fx, fz) = dir
-      val along  = pts.map(p => p._1 * fx + p._3 * fz)
-      val across = pts.map(p => p._1 * -fz + p._3 * fx)
-      val am = (along.min + along.max) / 2
-      val cm = (across.min + across.max) / 2
-      Vec3(am * fx + cm * -fz, minY, am * fz + cm * fx)
+      pts(i) = (p.x.asInstanceOf[Double], p.y.asInstanceOf[Double], p.z.asInstanceOf[Double])
+      i += 1
+    val mark = MotionFootprints.footSoleMarkFromVertices(pts.toIndexedSeq, ankle, toe)
+    FootSample(Vec3(mark.center.x, mark.soleY, mark.center.z), mark.yaw)
 
   private def boneIn(armature: Object3D, name: String): Option[js.Dynamic] =
     bonesOf(armature).find { b => val n = b.name.asInstanceOf[String]; n == name || n.startsWith(name + "_") }
@@ -415,11 +406,7 @@ final class CaptureStage(scene: Scene):
         yield
           val ankle = boneIn(armature, side + "Foot").map(worldPos)
           val toe   = boneIn(armature, side + "ToeBase").map(worldPos)
-          val sole = soleCentre(sm, side, ankle, toe)
-          val yaw = (ankle, toe) match
-            case (Some(a), Some(t)) => math.atan2(t.x - a.x, t.z - a.z)
-            case _ => 0.0
-          (dancer, side) -> FootSample(sole, yaw)
+          (dancer, side) -> soleSample(sm, side, ankle, toe)
         ).toMap
       }
       l.mixers.foreach(_._4.setTime(clipTime))
@@ -445,5 +432,25 @@ final class CaptureStage(scene: Scene):
             val dy  = math.atan2(math.sin(sb.yaw - sa.yaw), math.cos(sb.yaw - sa.yaw))
             (d, f) -> alignment.of(d).applyTo(SoleMark(Vec2(s.x, s.z), sa.yaw + dy * t, s.y))
           case _ => (d, f) -> alignment.of(d).applyTo(SoleMark(Vec2(0, 0), 0))
+      ).toMap
+    }
+
+  /** Ground-contact stance sole marks of the four feet for a beat at beatTime (seconds into the clip).
+    * Anchors each foot to its actual stationary floor contact around the beat rather than sampling mid-swing.
+    */
+  def stanceSoleMarks(beatTime: Double, secondsPerCount: Double): Option[Map[(Dancer, Foot), SoleMark]] =
+    current.map { l =>
+      val asset = shown.get.clip.asset
+      val (samples, fps) = samplesOf(asset, l)
+      (for d <- Seq(Dancer.Leader, Dancer.Follower); f <- Seq(Foot.Left, Foot.Right) yield
+        val side = if f == Foot.Left then "Left" else "Right"
+        val key  = (d.toString, side)
+        val traj = samples.map(frame =>
+          frame.get(key) match
+            case Some(s) => SoleMark(Vec2(s.sole.x, s.sole.z), s.yaw, s.sole.y)
+            case None    => SoleMark(Vec2(0.0, 0.0), 0.0, 0.0)
+        )
+        val stance = MotionFootprints.stanceSoleAtBeat(traj, fps, beatTime, secondsPerCount)
+        (d, f) -> alignment.of(d).applyTo(stance)
       ).toMap
     }

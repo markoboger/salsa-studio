@@ -150,48 +150,39 @@ async function checkBody(model, clothed) {
 await chrome.open(viewer);
 let s;
 for (let i = 0; i < 150; i++) { await sleep(200); s = await studio().catch(() => null); if (s && s.frames > 5) break; }
-check(s && s.frames > 5 && s.capture.model === "mannequin", "viewer opens with the mannequins");
+check(s && s.frames > 5 && s.capture.model === "flowhmr-clothed", "viewer opens with FlowHMR (Clothed, Capture)");
 const optionLabel = (v) => ev("[...document.getElementById('capture-model').options].find(o => o.value === '" + v + "')?.textContent");
-const label = await optionLabel("smplx-dsl");
-check(label === "SMPL-X Neutral (DSL)", "Body offers '" + label + "' next to '" + (await optionLabel("smplx")) + "'");
+const allOpts = await json("[...document.getElementById('capture-model').options].map(o => o.value)");
+check(allOpts.join(",") === "mannequin,smplx-clothed,flowhmr-clothed", "Body offers exactly 3 models: " + allOpts.join(", "));
+check((await optionLabel("mannequin")) === "Mannequin", "Body offers 'Mannequin'");
 check((await optionLabel("smplx-clothed")) === "SMPL-X Neutral (Clothed)", "Body offers 'SMPL-X Neutral (Clothed)'");
-await checkBody("smplx-dsl", false);
-
-// transport: Play drives the SMPL-X dancers, BPM and Pause keep working
-await setControl(figureSel, "BasicStep");
-await ev("document.querySelector('button.count').click()");
-await sleep(600);
-const a = await json("window.salsaStudioSmplx.pose()");
-await sleep(700);
-const b = await json("window.salsaStudioSmplx.pose()");
-s = await studio();
-check(s.playing && !same(a, b), "Play animates the SMPL-X dancers (beat " + s.beat.toFixed(2) + ")");
-await ev("[...document.querySelectorAll('.transport .tempo button')].find(b => b.textContent === '140').click()");
-await sleep(500);
-check((await studio()).capture.bpm === 140 && (await studio()).playing, "BPM preset 140 while playing");
-await ev("document.querySelector('button.count').click()");
-await sleep(300);
-check(!(await studio()).playing, "Pause");
-await ev("document.querySelector('.transport .beats button[data-count=\"5\"]').click()");
-await sleep(400);
-s = await studio();
-check(s.count === 5, "beat button 5 -> count " + s.count);
+check((await optionLabel("flowhmr-clothed")) === "FlowHMR (Clothed, Capture)", "Body offers 'FlowHMR (Clothed, Capture)'");
 
 if (clothedOnDisk) {
   await checkBody("smplx-clothed", true);
   s = await studio();
-  check(!s.smplxDsl.visible || s.capture.model === "smplx-clothed", "only one SMPL-X stage visible");
+  check(s.smplxDsl.visible && s.capture.model === "smplx-clothed", "SMPL-X Neutral (Clothed) stage visible");
   const st = await json("window.salsaStudioSmplx.stages()");
-  check(st.clothed.visible && !st.neutral.visible, "Clothed shown, neutral SMPL-X hidden");
-  // play on the clothed bodies
+  check(st.clothed.visible, "Clothed stage visible");
+  // transport: Play drives the SMPL-X dancers, BPM and Pause keep working
+  await setControl(figureSel, "BasicStep");
   await ev("document.querySelector('button.count').click()");
   await sleep(600);
-  const c1 = await json("window.salsaStudioSmplx.pose()");
+  const a = await json("window.salsaStudioSmplx.pose()");
   await sleep(700);
-  const c2 = await json("window.salsaStudioSmplx.pose()");
-  check((await studio()).playing && !same(c1, c2), "Clothed: Play animates the clothed dancers");
+  const b = await json("window.salsaStudioSmplx.pose()");
+  s = await studio();
+  check(s.playing && !same(a, b), "Play animates the clothed SMPL-X dancers (beat " + s.beat.toFixed(2) + ")");
+  await ev("[...document.querySelectorAll('.transport .tempo button')].find(b => b.textContent === '140').click()");
+  await sleep(500);
+  check((await studio()).capture.bpm === 140 && (await studio()).playing, "BPM preset 140 while playing");
   await ev("document.querySelector('button.count').click()");
   await sleep(300);
+  check(!(await studio()).playing, "Pause");
+  await ev("document.querySelector('.transport .beats button[data-count=\"5\"]').click()");
+  await sleep(400);
+  s = await studio();
+  check(s.count === 5, "beat button 5 -> count " + s.count);
 } else {
   console.log("     " + "salsa_basic_gvhmr_smplx_clothed.glb not on disk yet: checking the graceful fallback");
   await setControl("#capture-model", "smplx-clothed");
@@ -209,33 +200,32 @@ if (clothedOnDisk) {
   check(JSON.stringify(opts) === JSON.stringify(expectedVideo) &&
     ["Koordination", "Cucaracha", "Guapea"].every((f) => !opts.includes(f)) && !s.figureMenu.disabled,
     "Figure menu lists ONLY video-linked figures: " + opts.join(", "));
-  const startModel = clothedOnDisk ? "smplx-clothed" : "smplx-dsl";
+  const startModel = "smplx-clothed";
   await setControl("#capture-model", startModel); await sleep(500);
   await setControl(figureSel, "Guapea"); await sleep(400);
   s = await studio();
-  const top = await ev("document.querySelector(\"" + figureSel + "\").value");
+  const top = await ev('document.querySelector("' + figureSel + '").value');
   check(s.capture.model === startModel && s.figure === "Guapea" && s.activeFigure === "Guapea" && s.figureMenu.value === "" && top === "Guapea",
     "Upper menu -> Guapea on " + startModel + " (body kept, top bar shows " + top + ", video Figure menu blank)");
   await setControl(figureSel, "Cucaracha"); await sleep(400);
   s = await studio();
   check(s.figureMenu.value === "" && s.activeFigure === "Cucaracha", "Upper menu -> Cucaracha: activeFigure=" + s.activeFigure + ", video Figure menu blank");
-  await setControl("#capture-model", "smplx-dsl"); await sleep(400);
   await setControl(figureSel, "Koordination"); await sleep(400);
   s = await studio();
-  check(s.capture.model === "smplx-dsl" && s.figure === "Koordination", "Upper menu on SMPL-X Neutral (DSL): body kept, Koordination shown");
+  check(s.capture.model === "smplx-clothed" && s.figure === "Koordination", "Upper menu on SMPL-X Neutral (Clothed): body kept, Koordination shown");
   await setControl("#capture-model", "mannequin"); await sleep(400);
   await pickMenu("BasicStep"); await sleep(400);
   s = await studio();
   check(s.capture.model === "mannequin" && s.figure === "BasicStep" && s.leaderShown, "Figure menu on Mannequin: body kept, BasicStep shown");
-  await setControl("#capture-model", "gvhmr");
+  await setControl("#capture-model", "flowhmr-clothed");
   for (let i = 0; i < 100; i++) { await sleep(200); s = await studio(); if (s.capture.state === "ready") break; }
-  check(s.capture.active, "GVHMR capture active");
+  check(s.capture.active, "FlowHMR capture active");
   await pickMenu("BasicStep");
   for (let i = 0; i < 100; i++) { await sleep(200); s = await studio(); if (s.smplxDsl.state === "ready" || s.smplxDsl.state === "missing") break; }
   await sleep(300); s = await studio();
   check(s.capture.model === "smplx-clothed" && !s.capture.active && s.figure === "BasicStep" && s.figureMenu.value === "BasicStep" &&
     (!clothedOnDisk || (s.smplxDsl.visible && s.smplxDsl.state === "ready")),
-    "Figure menu BasicStep from GVHMR capture -> body switches to SMPL-X Neutral (Clothed) showing BasicStep (" + s.capture.model + ", " + s.smplxDsl.state + ")");
+    "Figure menu BasicStep from FlowHMR capture -> body switches to SMPL-X Neutral (Clothed) showing BasicStep (" + s.capture.model + ", " + s.smplxDsl.state + ")");
   await ev("window.salsaStudioSmplx.seek(4.5)"); await sleep(300);
   const p1 = await json("window.salsaStudioSmplx.pose()");
   await ev("window.salsaStudioSmplx.seek(1.5)"); await sleep(300);
@@ -255,7 +245,7 @@ if (clothedOnDisk) {
   for (let i = 0; i < 150; i++) { await sleep(200); s = await studio(); const w = s.capture.videoWall; if (s.capture.state === "ready" && w.readyState >= 2 && /crossbody/.test(w.src) && w.audioReady) break; }
   await sleep(300); s = await studio();
   const c = s.capture, w = c.videoWall;
-  check(c.model === "smplx-clothed-capture" && c.take === "crossbody-lead" && c.active && c.visible && c.state === "ready" &&
+  check(c.model === "flowhmr-clothed" && c.take === "crossbody-lead" && c.active && c.visible && c.state === "ready" &&
     /salsa_crossbody_lead_gvhmr_smplx_clothed\.glb$/.test(c.asset),
     "Figure menu -> Crossbody Lead: clothed capture " + c.asset + " (" + c.model + ", " + c.state + ")");
   check(c.clipFrames === 379 && Math.abs(c.clipDuration - 12.6126) < 1e-3 && c.firstCountAt === 1.074 && c.secondsPerCount === 0.3152,
@@ -311,17 +301,12 @@ if (clothedOnDisk) {
       ", music rate " + x.audioPlaybackRate.toFixed(3) + ", drift median " + (drift[Math.floor(drift.length / 2)] * 1000).toFixed(0) + " ms");
   }
   await ev("document.querySelector('button.count').click()"); await sleep(300);
-  // the plain SMPL-X capture keeps the take (raw GLB)
-  await setControl("#capture-model", "smplx");
-  for (let i = 0; i < 100; i++) { await sleep(200); s = await studio(); if (s.capture.state === "ready" && /crossbody/.test(s.capture.asset)) break; }
-  check(s.capture.take === "crossbody-lead" && /salsa_crossbody_lead_gvhmr_smplx\.glb$/.test(s.capture.asset) && s.activeFigure === "Crossbody Lead",
-    "SMPL-X Neutral (Capture) keeps the Crossbody Lead: " + s.capture.asset);
-  // GVHMR has no Crossbody Lead: back to the Basic Step
-  await setControl("#capture-model", "gvhmr"); await sleep(600);
+  // Switching to Mannequin resets Crossbody Lead back to Basic Step
+  await setControl("#capture-model", "mannequin"); await sleep(500);
   s = await studio();
-  check(s.capture.take === "basic" && /salsa_basic_gvhmr_video\.mp4$/.test(s.capture.videoWall.src) && s.activeFigure !== "Crossbody Lead", "GVHMR 52-bone: Basic Step take and video again");
+  check(s.capture.take === "basic" && s.activeFigure !== "Crossbody Lead", "Mannequin: Basic Step again");
   // BasicStep from the Figure menu after the Crossbody Lead: clothed DSL dancers, Basic Step wall and music, video-driven
-  await setControl("#capture-model", "smplx-clothed-capture"); await sleep(300);
+  await setControl("#capture-model", "flowhmr-clothed"); await sleep(300);
   await pickMenu("Crossbody Lead"); await sleep(800);
   await pickMenu("BasicStep");
   for (let i = 0; i < 60; i++) { await sleep(200); s = await studio(); if (s.smplxDsl.state === "ready" && /salsa_basic_gvhmr_video/.test(s.capture.videoWall.src) && s.capture.videoWall.readyState >= 2) break; }
@@ -340,6 +325,7 @@ if (clothedOnDisk) {
 {
   const prints = () => json("window.salsaFootprintsScreen()");
   const soles = (p) => json("window.salsaStudioFootMarkers.soles(" + p + ")");
+  const stanceSoles = (p) => json("window.salsaStudioFootMarkers.stanceSoles(" + p + ")");
   const source = () => ev("window.salsaStudioFootMarkers.source()");
   const pickMenu = (name) => setControl("#capture-figure", name);
   // every footprint lies on the sole of its own foot at its landing beat
@@ -352,7 +338,7 @@ if (clothedOnDisk) {
       if (!ps.length) bad++;
       for (const p of ps) {
         dancers.add(p.dancer);
-        const s = (await soles(p.beats[0])).find((q) => q.dancer === p.dancer && q.foot === p.foot);
+        const s = (await (tag.startsWith("Crossbody") ? stanceSoles : soles)(p.beats[0])).find((q) => q.dancer === p.dancer && q.foot === p.foot);
         if (!s) { bad++; continue; }
         worst = Math.max(worst, Math.hypot(p.wx - s.wx, p.wz - s.wz));
         worstSole = Math.max(worstSole, Math.abs(s.soleY));
@@ -364,7 +350,7 @@ if (clothedOnDisk) {
       tag + ": " + n + " foot markers over beats " + beats.join("/") + ", both dancers, max marker-to-sole distance " + (worst * 100).toFixed(2) + " cm");
     check(worstSole < 0.06, tag + ": soles of the marked feet on the floor (max |sole height| " + (worstSole * 100).toFixed(1) + " cm)");
   }
-  for (const model of ["smplx-dsl", "smplx-clothed"]) {
+  for (const model of ["smplx-clothed"]) {
     await setControl("#capture-model", model); await sleep(400);
     await pickMenu("BasicStep"); await sleep(600);
     check((await source()) === "video-basic-step", model + " BasicStep: foot markers from the video-driven motion (" + (await source()) + ")");
@@ -390,7 +376,7 @@ if (clothedOnDisk) {
   check(moved > 0, "video-driven BasicStep markers moved off the DSL grid onto the video feet (" + moved + " of " + vdm.length + " differ by > 3 cm from the mannequin's)");
 
   // Crossbody Lead
-  for (const model of ["smplx-clothed-capture", "smplx"]) {
+  for (const model of ["flowhmr-clothed"]) {
     await pickMenu("Crossbody Lead");
     if (model === "smplx") await setControl("#capture-model", "smplx");
     let s;

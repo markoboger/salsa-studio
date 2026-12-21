@@ -138,20 +138,20 @@ async function playing(what, ms = 1800) {
 await chrome.open(viewer);
 let s;
 for (let i = 0; i < 150; i++) { await sleep(200); s = await studio().catch(() => null); if (s && s.frames > 5) break; }
-check(s && s.frames > 5 && s.capture.model === "mannequin", "viewer opens with the mannequins");
+check(s && s.frames > 5 && s.capture.model === "flowhmr-clothed", "viewer opens with FlowHMR (Clothed, Capture)");
+check(s.capture.videoWall.visible && s.capture.videoWallSetting, "video wall on by default with FlowHMR (Clothed, Capture)");
+await setControl("#capture-model", "mannequin");
+await sleep(400);
+s = await studio();
 check(!s.capture.videoWall.visible && !s.capture.videoWallSetting, "no video wall with the mannequins by default");
-check(!(await ev("document.getElementById('capture-video-wall').disabled")) && !(await ev("document.getElementById('capture-video-audio').disabled")),
+check(await ev("!document.getElementById('capture-video-wall').disabled && !document.getElementById('capture-video-audio').disabled"),
   "Video wall and Video audio checkboxes enabled with the mannequins");
-check((await ev("document.getElementById('capture-bpm-entry').textContent")) === "138 BPM" &&
-  /^193 BPM$/.test(await ev("document.getElementById('capture-bpm-video').textContent")) &&
-  !(await ev("document.getElementById('capture-bpm-entry').disabled")) && !(await ev("document.getElementById('capture-bpm-video').disabled")),
-  "tempo buttons '138 BPM' and 'Video 193' (" + (await ev("document.getElementById('capture-bpm-video').title")) + ") side by side, enabled");
 const audioHead = await fetch(new URL("mocap/salsa_basic_gvhmr_audio.m4a", viewer), { headers: { Range: "bytes=0-99" } });
 check([200, 206].includes(audioHead.status) && /audio\/mp4/.test(audioHead.headers.get("content-type")), "audio file served: HTTP " + audioHead.status + " " + audioHead.headers.get("content-type"));
 const videoHead = await fetch(new URL("mocap/salsa_basic_gvhmr_video.mp4", viewer), { headers: { Range: "bytes=0-99" } });
 check([200, 206].includes(videoHead.status) && /video\/mp4/.test(videoHead.headers.get("content-type")), "video file served: HTTP " + videoHead.status + " " + videoHead.headers.get("content-type"));
 
-await setControl("#capture-model", "gvhmr");
+await setControl("#capture-model", "flowhmr-clothed");
 for (let i = 0; i < 150; i++) { await sleep(200); s = await studio(); const w = s.capture.videoWall; if (s.capture.state === "ready" && w.readyState >= 2 && w.videoWidth > 0) break; }
 let w = s.capture.videoWall;
 check(s.capture.active && s.capture.videoWallSetting && !(await ev("document.getElementById('capture-video-wall').disabled")) &&
@@ -281,15 +281,11 @@ await playing("after toggling the wall back on", 1200);
 await audioPlaying("after toggling the wall back on", (await studio()).capture.bpm, 1000);
 await click("button.count"); await sleep(300);
 
-// another capture model keeps the wall on the clock
-await setControl("#capture-model", "smplx");
-for (let i = 0; i < 100; i++) { await sleep(200); s = await studio(); if (s.capture.state === "ready") break; }
-await seek(1.5); await settled("SMPL-X Neutral (Capture)");
-// procedural models: DSL starts without the wall (switchable), Clothed with it; the wall follows the DSL beat
-await setControl("#capture-model", "smplx-dsl");
+// procedural models: Mannequin starts without the wall (switchable), Clothed with it; the wall follows the DSL beat
+await setControl("#capture-model", "mannequin");
 await sleep(500);
 s = await studio();
-check(!s.capture.videoWall.visible && !(await ev("document.getElementById('capture-video-wall').disabled")), "SMPL-X Neutral (DSL): wall off by default, checkbox enabled");
+check(!s.capture.videoWall.visible && !(await ev("document.getElementById('capture-video-wall').disabled")), "Mannequin: wall off by default, checkbox enabled");
 await setBox("#capture-video-wall", true);
 async function beatSynced(what) {
   let s, w;
@@ -299,8 +295,8 @@ async function beatSynced(what) {
   check(w.visible && Math.abs(w.targetClipTime - want) < 1e-6 && w.inSync,
     what + ": beat " + s.beat.toFixed(2) + " -> clip " + w.targetClipTime.toFixed(4) + " s (= " + FIRST + " + " + b.toFixed(2) + " x " + SPC + "), video " + w.currentTime.toFixed(4) + " s in sync");
 }
-for (const p of [0.5, 4.5]) { await ev("window.salsaStudioSmplx.seek(" + p + ")"); await beatSynced("SMPL-X Neutral (DSL) + wall, beat " + p); }
-await wallPixels("SMPL-X Neutral (DSL), wall switched on");
+for (const p of [0.5, 4.5]) { await ev("window.salsaStudioSmplx.seek(" + p + ")"); await beatSynced("Mannequin + wall, beat " + p); }
+await wallPixels("Mannequin, wall switched on");
 await setControl("#capture-model", "smplx-clothed");
 for (let i = 0; i < 100; i++) { await sleep(200); s = await studio(); if (s.smplxDsl.state === "ready" || s.smplxDsl.state === "missing") break; }
 s = await studio();

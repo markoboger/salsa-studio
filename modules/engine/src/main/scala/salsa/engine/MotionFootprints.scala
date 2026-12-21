@@ -156,6 +156,11 @@ object MotionFootprints:
   /** A foot counts as moving to a new spot when its sole is at least this far (m) from where it stood on the count before. */
   val StepDistance: Double = 0.06
 
+  /** Maximum height difference (m) above the lower foot for an active stepping foot to still count as grounded stance
+    * (accommodating forefoot/ball landings on counts 1 & 5 and heeled shoes).
+    */
+  val GroundedStanceTolerance: Double = 0.02
+
   /** Is a board/ML category string a pause / neutral count (no footprint should be drawn)? */
   def isPauseCategory(category: String): Boolean =
     val norm = category.trim.toLowerCase
@@ -238,13 +243,12 @@ object MotionFootprints:
       def autoSteppingFoot(k: Int): Option[Foot] =
         val dL = movedDistance(k, Foot.Left)
         val dR = movedDistance(k, Foot.Right)
+        val best = math.max(dL, dR)
         if k == bar.head then
-          if k > 0 && math.abs(dL - dR) > 1e-4 then Some(if dL > dR then Foot.Left else Foot.Right)
+          if k > 0 && best >= StepDistance && math.abs(dL - dR) > 1e-4 then Some(if dL > dR then Foot.Left else Foot.Right)
           else Some(expectedOrLeft(k))
         else
-          val best = math.max(dL, dR)
-          if best < StepDistance then None
-          else if math.abs(dL - dR) > 1e-4 then Some(if dL > dR then Foot.Left else Foot.Right)
+          if best >= StepDistance && math.abs(dL - dR) > 1e-4 then Some(if dL > dR then Foot.Left else Foot.Right)
           else Some(expectedOrLeft(k))
 
       val marks = bar.flatMap { k =>
@@ -272,33 +276,40 @@ object MotionFootprints:
       val withNext = merged.map(fp => if nextBeat.exists(fp.beats.contains) && fp.status == FootprintStatus.Planned then fp.copy(next = true) else fp)
       if landed < 0 then withNext
       else
-        val isPause = countStep(dancer, landed) == CapturedCountStep.Pause
-        val lower   = feet.minBy(f => soleAt(dancer, f, landed).soleY)
-        val s       = mark(landed, dancer, lower, FootprintStatus.Completed)
-        withNext.indexWhere(fp => fp.foot == lower && fp.beats.exists(_ <= landed) && (fp.center - s.center).length < SameSpot) match
-          case i if i >= 0 =>
-            val o = withNext(i)
-            val nextBeats = if isPause then o.beats else landed +: o.beats.filterNot(_ == landed)
-            withNext.updated(i, o.copy(beats = nextBeats, stance = true, status = FootprintStatus.Completed,
-              strength = Footprints.StanceStrength, center = s.center, yaw = s.yaw))
-          case _ if isPause =>
-            val latestIdx = withNext.zipWithIndex
-              .filter(_._1.beats.exists(_ <= landed))
-              .maxByOption(_._1.beats.filter(_ <= landed).max)
-              .map(_._2)
-            latestIdx match
-              case Some(i) =>
-                val o = withNext(i)
-                withNext.updated(i, o.copy(stance = true, status = FootprintStatus.Completed, strength = Footprints.StanceStrength))
-              case None => withNext
-          case _ =>
-            withNext.indexWhere(_.beats.contains(landed)) match
-              case i if i >= 0 =>
-                val o  = withNext(i)
+        val isPause    = countStep(dancer, landed) == CapturedCountStep.Pause
+        val lower      = feet.minBy(f => soleAt(dancer, f, landed).soleY)
+        val lowerSoleY = soleAt(dancer, lower, landed).soleY
+        val s          = mark(landed, dancer, lower, FootprintStatus.Completed)
+        val activeIdx  = if isPause then -1 else withNext.indexWhere(_.beats.contains(landed))
+        if activeIdx >= 0 && soleAt(dancer, withNext(activeIdx).foot, landed).soleY <= lowerSoleY + GroundedStanceTolerance then
+          val o  = withNext(activeIdx)
+          val os = soleAt(dancer, o.foot, landed)
+          withNext.updated(activeIdx, o.copy(beats = landed +: o.beats.filterNot(_ == landed), stance = true,
+            status = FootprintStatus.Completed, strength = Footprints.StanceStrength, center = os.center, yaw = os.yaw))
+        else
+          withNext.indexWhere(fp => fp.foot == lower && fp.beats.exists(_ <= landed) && (fp.center - s.center).length < SameSpot) match
+            case i if i >= 0 =>
+              val o = withNext(i)
+              val nextBeats = if isPause then o.beats else landed +: o.beats.filterNot(_ == landed)
+              withNext.updated(i, o.copy(beats = nextBeats, stance = true, status = FootprintStatus.Completed,
+                strength = Footprints.StanceStrength, center = s.center, yaw = s.yaw))
+            case _ if isPause =>
+              val latestIdx = withNext.zipWithIndex
+                .filter(_._1.beats.exists(_ <= landed))
+                .maxByOption(_._1.beats.filter(_ <= landed).max)
+                .map(_._2)
+              latestIdx match
+                case Some(i) =>
+                  val o = withNext(i)
+                  withNext.updated(i, o.copy(stance = true, status = FootprintStatus.Completed, strength = Footprints.StanceStrength))
+                case None => withNext
+            case _ =>
+              if activeIdx >= 0 then
+                val o  = withNext(activeIdx)
                 val os = soleAt(dancer, o.foot, landed)
-                withNext.updated(i, o.copy(beats = landed +: o.beats.filterNot(_ == landed), stance = true,
+                withNext.updated(activeIdx, o.copy(beats = landed +: o.beats.filterNot(_ == landed), stance = true,
                   status = FootprintStatus.Completed, strength = Footprints.StanceStrength, center = os.center, yaw = os.yaw))
-              case _ =>
+              else
                 val latestIdx = withNext.zipWithIndex
                   .filter(_._1.beats.exists(_ <= landed))
                   .maxByOption(_._1.beats.filter(_ <= landed).max)
@@ -319,3 +330,181 @@ object MotionFootprints:
           acc.updated(i, o.copy(counts = (o.counts ++ p.counts).distinct, beats = (o.beats ++ p.beats).distinct,
             keys = (o.keys ++ p.keys).distinct))
     }
+
+  /** Horizontal speed threshold (m/s) above which a foot at a beat instant is considered still in transit
+    * towards its landing rather than already planted in stance.
+    */
+  val TransitSpeedThreshold: Double = 0.15
+
+  /** Weight (seconds) converting horizontal foot speed (m/s) to equivalent height penalty (m) when scoring
+    * ground-contact stance frames.
+    */
+  val StanceSpeedWeight: Double = 0.15
+
+  /** Estimates the rendered sole mark (floor center, heel-to-toe yaw in Three.js rotation.y convention, and minimum Y)
+    * from the world-space vertices of a foot/shoe mesh.
+    *
+    * Uses 2D XZ PCA over all foot vertices to find the shoe's true longitudinal axis (eliminating the systematic
+    * ~15-21 deg lateral skew of the SMPL-X ankle->toe bone vector), disambiguates heel->toe sign using ankle->toe,
+    * and computes the bounding-box midpoint along that true axis.
+    */
+  def footSoleMarkFromVertices(
+      pts: IndexedSeq[(Double, Double, Double)],
+      ankle: Option[Vec3],
+      toe: Option[Vec3]
+  ): SoleMark =
+    val refDir: Option[(Double, Double)] = (ankle, toe) match
+      case (Some(a), Some(t)) =>
+        val dx = t.x - a.x
+        val dz = t.z - a.z
+        val l  = math.hypot(dx, dz)
+        if l > 1e-6 then Some((dx / l, dz / l)) else None
+      case _ => None
+
+    if pts.isEmpty then
+      (ankle, toe) match
+        case (Some(a), Some(t)) =>
+          val (fx, fz) = refDir.getOrElse((0.0, 1.0))
+          SoleMark(Vec2((a.x + t.x) * 0.5, (a.z + t.z) * 0.5), math.atan2(fx, fz), math.min(a.y, t.y))
+        case (Some(a), None) => SoleMark(Vec2(a.x, a.z), 0.0, a.y)
+        case _               => SoleMark(Vec2(0.0, 0.0), 0.0, 0.0)
+    else
+      val n = pts.size
+      var mx = 0.0
+      var mz = 0.0
+      var minY = Double.PositiveInfinity
+      var i = 0
+      while i < n do
+        val (x, y, z) = pts(i)
+        mx += x
+        mz += z
+        if y < minY then minY = y
+        i += 1
+      mx /= n
+      mz /= n
+
+      var cxx = 0.0
+      var czz = 0.0
+      var cxz = 0.0
+      i = 0
+      while i < n do
+        val (x, _, z) = pts(i)
+        val dx = x - mx
+        val dz = z - mz
+        cxx += dx * dx
+        czz += dz * dz
+        cxz += dx * dz
+        i += 1
+
+      val (fx, fz) =
+        if math.hypot(cxx - czz, 2.0 * cxz) > 1e-10 then
+          val theta = 0.5 * math.atan2(2.0 * cxz, cxx - czz)
+          var vx = math.cos(theta)
+          var vz = math.sin(theta)
+          refDir.foreach { (rx, rz) =>
+            if vx * rx + vz * rz < 0.0 then
+              vx = -vx
+              vz = -vz
+          }
+          (vx, vz)
+        else refDir.getOrElse((0.0, 1.0))
+
+      var minAlong = Double.PositiveInfinity
+      var maxAlong = Double.NegativeInfinity
+      var minAcross = Double.PositiveInfinity
+      var maxAcross = Double.NegativeInfinity
+      i = 0
+      while i < n do
+        val (x, _, z) = pts(i)
+        val along  = x * fx + z * fz
+        val across = x * -fz + z * fx
+        if along < minAlong then minAlong = along
+        if along > maxAlong then maxAlong = along
+        if across < minAcross then minAcross = across
+        if across > maxAcross then maxAcross = across
+        i += 1
+
+      val am = 0.5 * (minAlong + maxAlong)
+      val cm = 0.5 * (minAcross + maxAcross)
+      val cx = am * fx + cm * -fz
+      val cz = am * fz + cm * fx
+      SoleMark(Vec2(cx, cz), math.atan2(fx, fz), minY)
+
+  /** Resolves the grounded stance pose of one foot for a beat at beatTime (seconds into the clip).
+    *
+    * When a foot is still in transit at the nominal beat tick (common on Salsa closing steps 3 & 7), searches forward
+    * into the landing window [beatTime, beatTime + 0.90 * spc] so it never snaps back to the previous step's stance.
+    * When already planted at the beat, searches [-0.20 * spc, +0.50 * spc]. Picks the lowest-height, lowest-speed
+    * ground-contact frame and averages over its immediate stationary plateau (circular mean for yaw).
+    */
+  def stanceSoleAtBeat(
+      samples: IndexedSeq[SoleMark],
+      fps: Double,
+      beatTime: Double,
+      secondsPerCount: Double
+  ): SoleMark =
+    val n = samples.size
+    if n == 0 then return SoleMark(Vec2(0.0, 0.0), 0.0, 0.0)
+    if n == 1 || fps <= 0.0 then return samples(0)
+
+    val spc = if secondsPerCount > 0.0 then secondsPerCount else 0.31
+    def speedAt(idx: Int): Double =
+      if idx <= 0 then (samples(1).center - samples(0).center).length * fps
+      else if idx >= n - 1 then (samples(n - 1).center - samples(n - 2).center).length * fps
+      else (samples(idx + 1).center - samples(idx - 1).center).length * (fps * 0.5)
+
+    val fBeat = math.max(0, math.min(n - 1, math.round(beatTime * fps).toInt))
+    val vBeat = speedAt(fBeat)
+    val (f0, f1) =
+      if vBeat > TransitSpeedThreshold then
+        (fBeat, math.min(n - 1, math.round((beatTime + 0.90 * spc) * fps).toInt))
+      else
+        (
+          math.max(0, math.round((beatTime - 0.20 * spc) * fps).toInt),
+          math.min(n - 1, math.round((beatTime + 0.50 * spc) * fps).toInt)
+        )
+
+    var floorRef = Double.PositiveInfinity
+    var f = f0
+    while f <= f1 do
+      val y = samples(f).soleY
+      if y < floorRef then floorRef = y
+      f += 1
+
+    var bestF = fBeat
+    var bestScore = Double.PositiveInfinity
+    f = f0
+    while f <= f1 do
+      val score = (samples(f).soleY - floorRef) + StanceSpeedWeight * speedAt(f)
+      if score < bestScore then
+        bestScore = score
+        bestF = f
+      f += 1
+
+    val vBest = speedAt(bestF)
+    val yBest = samples(bestF).soleY
+    val vLim  = math.max(0.08, vBest * 1.5)
+    val yLim  = yBest + 0.008
+    val p0    = math.max(f0, bestF - 2)
+    val p1    = math.min(f1, bestF + 2)
+
+    var sumX = 0.0
+    var sumZ = 0.0
+    var sumSin = 0.0
+    var sumCos = 0.0
+    var sumY = 0.0
+    var count = 0
+    f = p0
+    while f <= p1 do
+      if speedAt(f) <= vLim && samples(f).soleY <= yLim then
+        val s = samples(f)
+        sumX += s.center.x
+        sumZ += s.center.z
+        sumSin += math.sin(s.yaw)
+        sumCos += math.cos(s.yaw)
+        sumY += s.soleY
+        count += 1
+      f += 1
+
+    if count == 0 then samples(bestF)
+    else SoleMark(Vec2(sumX / count, sumZ / count), math.atan2(sumSin, sumCos), sumY / count)

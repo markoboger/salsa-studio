@@ -20,21 +20,28 @@ final class App:
     .flatMap(PlaybackState.decode)
     .getOrElse(PlaybackState.Default)
 
-  private var bpm: Double         = saved.bpm
+  private val initialCapture: CaptureSettings =
+    CaptureSettings.withQueryOverride(saved.capture, dom.window.location.search)
+  private var bpm: Double         =
+    if storedState.isDefined then saved.bpm
+    else if initialCapture.active then CaptureSettings.EntryBpm
+    else saved.bpm
   private var timing: Timing      = saved.timing
   private var figure: Figure      = Figures.byName(saved.figure).getOrElse(Figures.all.head)
-  /** Fresh start: the closed stance (lead-in beat -1), slider 0. */
-  private var pausedBeat: Double  = if storedState.isDefined then saved.beat else -1.0
-  /** Body model and capture controls (Transport.capture, CaptureSettings): the mannequins by default. A capture model
-    * replaces them with its GLB, driven by the same beat clock as band and count voice: the clock's beat is the
-    * capture's count position (CapturePlayback), so picture and sound follow one count range, bar, once and phase.
+  /** Fresh start: count 1 (beat 0) for capture models, or closed stance (lead-in beat -1) for procedural models. */
+  private var pausedBeat: Double  =
+    if storedState.isDefined then saved.beat
+    else if initialCapture.active then 0.0
+    else -1.0
+  /** Body model and capture controls (Transport.capture, CaptureSettings): FlowHMR (Clothed, Capture) by default.
+    * A capture model replaces the procedural dancers with its GLB, driven by the same beat clock as band and count voice.
     */
-  private var transport: Transport = Transport(capture = saved.capture)
+  private var transport: Transport = Transport(capture = initialCapture)
   private def capture: CaptureSettings = transport.capture
   private def capturedOf(s: CaptureSettings): Option[CapturedFigure] =
     s.model.source.map(src => s.applyTo(CapturedFigures.forTake(src, s.take.id)))
-  /** The captured figure shown (None: the mannequins). */
-  private var captured: Option[CapturedFigure] = capturedOf(saved.capture)
+  /** The captured figure shown (None: procedural dancers). */
+  private var captured: Option[CapturedFigure] = capturedOf(initialCapture)
   /** The position chosen in the dropdown (None: "Play figure"). It stays selected while the dance plays. */
   private var selectedPosition: Option[Position] = saved.position
   /** A static position shown instead of the figure (None: the figure plays). */
@@ -289,7 +296,6 @@ final class App:
     val a = currentCaptureAlignment
     captureStage.setAlignment(if capture.active then a else CaptureAlignment.Zero)
     val v = if !capture.active && videoDrivenActive then a else CaptureAlignment.Zero
-    smplxNeutralStage.setAlignment(v)
     smplxClothedStage.setAlignment(v)
 
   private def persistDancerAlignments(next: DancerAlignments): Unit =
@@ -1490,12 +1496,10 @@ final class App:
   // ---------- capture models (Mannequin | GVHMR | Stand-in | SMPL-X | SMPL-H) ----------
   private lazy val captureStage = CaptureStage(scene)
   /** The DSL figures on the SMPL-X Neutral body (Body: SMPL-X Neutral (DSL)), in the mannequins' colours. */
-  private lazy val smplxNeutralStage = SmplxDslStage(scene, Some((0x3b7be0, 0xe2555f)))
   /** The DSL figures on the clothed SMPL-X Neutral bodies (Body: SMPL-X Neutral (Clothed)), their own materials. */
   private lazy val smplxClothedStage = SmplxDslStage(scene, None, SmplxDslStage.ClothedAsset)
-  /** The SMPL-X stage of the current body model (the neutral one unless Clothed is chosen). */
-  private def smplxDsl: SmplxDslStage =
-    if capture.model == BodyModel.SmplxClothed then smplxClothedStage else smplxNeutralStage
+  /** The SMPL-X stage for SMPL-X Neutral (Clothed). */
+  private def smplxDsl: SmplxDslStage = smplxClothedStage
   private def smplxDslActive: Boolean = capture.model.isSmplxDsl
   /** The capture's source video on a wall behind the dancers (capture models, Video wall checked). */
   private lazy val videoWall = VideoWallStage(scene)
@@ -1560,7 +1564,7 @@ final class App:
     val spc     = c.binding.secondsPerCount
     val soleMap = Map.newBuilder[(Dancer, Foot, Int), SoleMark]
     for k <- 0 until totalCounts do
-      captureStage.soleMarks(firstAt + k * spc).foreach { m =>
+      captureStage.stanceSoleMarks(firstAt + k * spc, spc).foreach { m =>
         for ((d, f), sm) <- m do soleMap += (d, f, k) -> sm
       }
     val allSoles = soleMap.result()
@@ -1944,7 +1948,7 @@ final class App:
       pose = () => smplxDsl.pose(),
       bounds = () => smplxDsl.bounds(),
       status = () => smplxDsl.status,
-      stages = () => js.Dynamic.literal(neutral = smplxNeutralStage.status, clothed = smplxClothedStage.status),
+      stages = () => js.Dynamic.literal(clothed = smplxClothedStage.status),
       seek = (beat: Double) => { if clock.isDefined then togglePlay(); pausedBeat = beat }
     )
     // for automated checks: the sole marks of the rendered feet at a count position (video-driven Basic Step or
@@ -1962,6 +1966,10 @@ final class App:
     dom.window.asInstanceOf[js.Dynamic].salsaStudioFootMarkers = js.Dynamic.literal(
       soles = (position: Double) =>
         js.Array(motionSoles(position).toSeq.flatMap(_.toSeq.sortBy((k, _) => k.toString).map { (k, m) =>
+          js.Dynamic.literal(dancer = k._1.toString, foot = k._2.toString, wx = m.center.x, wz = m.center.z, yaw = m.yaw, soleY = m.soleY)
+        })*),
+      stanceSoles = (position: Double) =>
+        js.Array(motionStanceSoles(position).toSeq.flatMap(_.toSeq.sortBy((k, _) => k.toString).map { (k, m) =>
           js.Dynamic.literal(dancer = k._1.toString, foot = k._2.toString, wx = m.center.x, wz = m.center.z, yaw = m.yaw, soleY = m.soleY)
         })*),
       source = () => if videoDrivenActive then "video-basic-step" else if crossbodyMarkersActive then "crossbody-lead" else "dsl",
@@ -2055,10 +2063,9 @@ final class App:
 
   /** Whether the shown capture is a capture-only take on an SMPL-X capture body (the captures with foot markers). */
   private def crossbodyMarkersActive: Boolean =
-    capture.active &&
-      (capture.model == BodyModel.Smplx || capture.model == BodyModel.SmplxClothedCapture)
+    capture.active && capture.model == BodyModel.FlowHmrClothedCapture
 
-  private def captureClothed: Boolean = capture.model == BodyModel.SmplxClothedCapture
+  private def captureClothed: Boolean = capture.model == BodyModel.FlowHmrClothedCapture
 
   /** The sole marks of the four rendered feet at a count position, for the motion that drives the markers now:
     * the video-driven Basic Step on SMPL-X Neutral (DSL / Clothed), or the Crossbody Lead capture. None otherwise.
@@ -2066,6 +2073,11 @@ final class App:
   private def motionSoles(position: Double): Option[Map[(Dancer, Foot), SoleMark]] =
     if videoDrivenActive then smplxDsl.videoSoles(videoBasicStep, position)
     else if crossbodyMarkersActive then captured.flatMap(c => captureStage.soleMarks(c.clipTimeAt(position)))
+    else None
+
+  private def motionStanceSoles(position: Double): Option[Map[(Dancer, Foot), SoleMark]] =
+    if videoDrivenActive then smplxDsl.videoSoles(videoBasicStep, position)
+    else if crossbodyMarkersActive then captured.flatMap(c => captureStage.stanceSoleMarks(c.clipTimeAt(position), c.binding.secondsPerCount))
     else None
 
   /** Footsteps of the video-driven MoCap analysis (video-driven Basic Step, Crossbody Lead capture) that do not follow
@@ -2104,7 +2116,7 @@ final class App:
         case Some(_) =>
           val takeName = if capture.take.isCaptureOnly then capture.take.label else c.figure.name
           val rawPrints = MotionFootprints.captured(takeName, beat,
-            (d, f, k) => captureStage.soleMarks(c.clipTimeAt(k.toDouble)).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)),
+            (d, f, k) => captureStage.stanceSoleMarks(c.clipTimeAt(k.toDouble), c.binding.secondsPerCount).flatMap(_.get((d, f))).getOrElse(SoleMark(Vec2(0, 0), 0)),
             countStep = captureCountStep(takeName))
           val prints = rawPrints.map(footprintEdits.placed)
           val baseExc = combinedBoardExceptions(takeName, FootstepReview.exceptionsOf(dancePlayer.timeline))
@@ -2302,7 +2314,6 @@ final class App:
       syncFigureMenu()
       val (leaderShown, followerShown) =
         (CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown || videoView || boardView), CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown || videoView || boardView))
-      smplxNeutralStage.show(capture.model == BodyModel.SmplxDsl, leaderShown, followerShown)
       smplxClothedStage.show(capture.model == BodyModel.SmplxClothed, leaderShown, followerShown)
       val (count, shownFigure) = staticPosition match
         case _ if captured.isDefined => renderCapture(captured.get)
