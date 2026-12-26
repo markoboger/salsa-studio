@@ -8,15 +8,15 @@ import salsa.dsl.{HandHold, Position}
   */
 object HandHoldChoice:
 
-  /** The options in display order, with their German labels. */
+  /** The options in display order, with their English labels. */
   val Options: Vector[(HandHold, String)] = Vector(
-    HandHold.LeftRight         -> "links-rechts",
-    HandHold.RightLeft         -> "rechts-links",
-    HandHold.RightRight        -> "rechts-rechts",
-    HandHold.LeftLeft          -> "links-links",
-    HandHold.BothHands         -> "beide Hände",
-    HandHold.CrossHandsRightUp -> "über Kreuz rechts oben",
-    HandHold.CrossHandsLeftUp  -> "über Kreuz links oben"
+    HandHold.LeftRight         -> "Left–Right",
+    HandHold.RightLeft         -> "Right–Left",
+    HandHold.RightRight        -> "Right–Right",
+    HandHold.LeftLeft          -> "Left–Left",
+    HandHold.BothHands         -> "Both Hands",
+    HandHold.CrossHandsRightUp -> "Cross Hands (Right Up)",
+    HandHold.CrossHandsLeftUp  -> "Cross Hands (Left Up)"
   )
 
   /** The first option. */
@@ -27,9 +27,17 @@ object HandHoldChoice:
   /** The stored value of a hold (its English case name). */
   def value(h: HandHold): String = h.toString
 
-  /** Parses a stored value or a label; None for anything that is not one of the seven options. */
+  /** The German labels used before the English renaming; still accepted when parsing saved or imported data. */
+  val LegacyLabels: Map[String, HandHold] = Map(
+    "links-rechts" -> HandHold.LeftRight, "rechts-links" -> HandHold.RightLeft,
+    "rechts-rechts" -> HandHold.RightRight, "links-links" -> HandHold.LeftLeft,
+    "beide Hände" -> HandHold.BothHands, "über Kreuz rechts oben" -> HandHold.CrossHandsRightUp,
+    "über Kreuz links oben" -> HandHold.CrossHandsLeftUp
+  )
+
+  /** Parses a stored value or a label (English, or a legacy German one); None for anything that is not one of the seven options. */
   def parse(raw: String): Option[HandHold] =
-    Options.collectFirst { case (o, l) if value(o) == raw || l == raw => o }
+    Options.collectFirst { case (o, l) if value(o) == raw || l == raw => o }.orElse(LegacyLabels.get(raw))
 
   /** The dropdown can be used only while the Position dropdown shows Open. */
   def isAvailable(position: Option[Position]): Boolean = position.contains(Position.Open)

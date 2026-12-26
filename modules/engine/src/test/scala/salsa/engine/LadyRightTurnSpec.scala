@@ -20,10 +20,10 @@ class LadyRightTurnSpec extends AnyFunSuite with Matchers:
     math.toDegrees(d)
 
   // ---- the tree ----
-  test("the tree: under every Handhaltung the options are '— keine —' (default) and 'Damenrechtsdrehung'") {
+  test("the tree: under every Handhaltung the options are '— none —' (default) and 'Right Turn'") {
     for (h, _) <- HandHoldChoice.Options do
       FigureTree.Default.options(h).map(_.variant) shouldBe Vector(NoFigure, LadyRightTurn)
-      FigureTree.Default.options(h).map(_.label) shouldBe Vector("\u2014 keine \u2014", "Damenrechtsdrehung")
+      FigureTree.Default.options(h).map(_.label) shouldBe Vector("\u2014 none \u2014", "Right Turn")
       FigureTree.Default.offers(h, LadyRightTurn) shouldBe true
     FigureTree.DefaultVariant shouldBe NoFigure
     for v <- FigureVariant.values do

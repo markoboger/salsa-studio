@@ -1,7 +1,7 @@
 package salsa.web
 
 import salsa.dsl.{CapturedFigure, Dancer, Foot, Vec2}
-import salsa.engine.{CaptureAlignment, DancerAlignGizmo, MotionFootprints, SoleMark, Vec3}
+import salsa.engine.{CaptureAlignment, CaptureStagePolicy, DancerAlignGizmo, MotionFootprints, SoleMark, Vec3}
 import salsa.web.three.*
 import scala.collection.mutable
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -24,6 +24,7 @@ final class CaptureStage(scene: Scene):
   private val loaded  = mutable.Map.empty[String, Loaded]
   private val failed  = mutable.Map.empty[String, String]
   private val loading = mutable.Set.empty[String]
+  private var lruOrder: Vector[String] = Vector.empty
   private var shown: Option[CapturedFigure] = None
   private var clipTime = 0.0
 
@@ -65,16 +66,60 @@ final class CaptureStage(scene: Scene):
     topHidden = on
     if on then root.visible = false
 
+  /** Enforces that at most the active asset's scene is visible under root (never leaving stale mannequins). */
+  private def syncVisibleScene(activeAsset: Option[String]): Unit =
+    val activeScene = activeAsset.flatMap(loaded.get).map(_.scene)
+    val children = root.asInstanceOf[js.Dynamic].children.asInstanceOf[js.Array[Object3D]]
+    var i = 0
+    while i < children.length do
+      val ch = children(i)
+      ch.visible = activeScene.exists(_ eq ch)
+      i += 1
+
+  private def disposeObject3D(obj: Object3D): Unit =
+    obj.asInstanceOf[js.Dynamic].traverse((o: js.Dynamic) => {
+      val geo = o.geometry
+      if !js.isUndefined(geo) && geo != null && js.typeOf(geo.dispose) == "function" then geo.dispose()
+      val mat = o.material
+      if !js.isUndefined(mat) && mat != null then
+        val mats = if js.Array.isArray(mat) then mat.asInstanceOf[js.Array[js.Dynamic]] else js.Array(mat)
+        mats.foreach { m =>
+          if m != null then
+            for k <- Seq("map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap") do
+              val tex = m.selectDynamic(k)
+              if !js.isUndefined(tex) && tex != null && js.typeOf(tex.dispose) == "function" then tex.dispose()
+            if js.typeOf(m.dispose) == "function" then m.dispose()
+        }
+    })
+
+  private def evictIfNeeded(): Unit =
+    val keep = shown.map(_.clip.asset)
+    val (kept, evicted) = CaptureStagePolicy.evictLru(lruOrder, keep, CaptureStagePolicy.MaxCachedScenes)
+    lruOrder = kept
+    evicted.foreach { a =>
+      loaded.remove(a).foreach { l =>
+        l.scene.visible = false
+        root.asInstanceOf[js.Dynamic].remove(l.scene)
+        disposeObject3D(l.scene)
+      }
+      soleMeshCache.remove(a)
+      soleSamples.keys.filter(_._1 == a).toVector.foreach(soleSamples.remove)
+      startPoses.keys.filter(_._1 == a).toVector.foreach(startPoses.remove)
+    }
+
   /** Shows a captured figure's GLB (loading it once), or hides every GLB with None (the mannequins are shown). */
   def show(captured: Option[CapturedFigure]): Unit =
     shown = captured
     captured match
-      case None => root.visible = false
+      case None =>
+        root.visible = false
+        syncVisibleScene(None)
       case Some(c) =>
         root.visible = !topHidden
         val asset = c.clip.asset
         if !loaded.contains(asset) && !failed.contains(asset) && !loading.contains(asset) then load(c)
-        loaded.foreach((a, l) => l.scene.visible = a == asset)
+        if loaded.contains(asset) then lruOrder = CaptureStagePolicy.touchLru(lruOrder, asset)
+        syncVisibleScene(Some(asset))
         root.scale.set(if c.controls.mirrored then -1 else 1, 1, 1)
         applyAlignment()
 
@@ -182,11 +227,16 @@ final class CaptureStage(scene: Scene):
           }
         }
       }.toMap
-      applyDancerVisibility()
-      gltf.scene.visible = shown.exists(_.clip.asset == asset)
-      root.add(gltf.scene)
-      loaded(asset) = Loaded(gltf.scene, wrappers, mixers, names)
-      applyAlignment()
+      if loaded.contains(asset) then
+        disposeObject3D(gltf.scene)
+      else
+        root.add(gltf.scene)
+        loaded(asset) = Loaded(gltf.scene, wrappers, mixers, names)
+        lruOrder = CaptureStagePolicy.touchLru(lruOrder, asset)
+        applyDancerVisibility()
+        syncVisibleScene(shown.map(_.clip.asset))
+        applyAlignment()
+        evictIfNeeded()
       loading -= asset
       mixers.foreach(_._4.setTime(clipTime))
     }.recover { case e =>
@@ -310,6 +360,13 @@ final class CaptureStage(scene: Scene):
     followerVisible = current.flatMap(_.scene.getObjectByName("Follower").toOption).forall(n => n.visible && root.visible),
     loopBlend = loopBlend,
     error = shown.flatMap(c => failed.get(c.clip.asset)).getOrElse(""),
+    visibleScenes = {
+      val ch = root.asInstanceOf[js.Dynamic].children.asInstanceOf[js.Array[Object3D]]
+      var n = 0; var i = 0
+      while i < ch.length do { if ch(i).visible then n += 1; i += 1 }
+      if root.visible then n else 0
+    },
+    cachedScenes = loaded.size,
     loadedAssets = js.Array(loaded.keys.toSeq.sorted*)
   )
 

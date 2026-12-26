@@ -21,12 +21,13 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
     d.effectiveBar(4) shouldBe 1
   }
 
-  test("BodyModel exposes exactly the 3 approved options in order and ids round trip") {
-    BodyModel.values.map(_.id).toList shouldBe List("mannequin", "smplx-clothed", "flowhmr-clothed")
+  test("BodyModel exposes the 3 approved options plus PromptHMR in order and ids round trip") {
+    BodyModel.values.map(_.id).toList shouldBe List("mannequin", "smplx-clothed", "flowhmr-clothed", "prompthmr-clothed")
     BodyModel.values.map(_.label).toList shouldBe List(
       "Mannequin",
       "SMPL-X Neutral (Clothed)",
-      "FlowHMR (Clothed, Capture)"
+      "FlowHMR (Clothed, Capture)",
+      "PromptHMR (Clothed, Capture)"
     )
     BodyModel.Default shouldBe BodyModel.FlowHmrClothedCapture
     BodyModel.values.foreach(m => BodyModel.parse(m.id.toUpperCase) shouldBe Some(m))
@@ -275,14 +276,15 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
     BodyModel.ofSource(salsa.dsl.CaptureSource.FlowHmrClothed) shouldBe m
   }
 
-  test("takes: capture-only takes exist on FlowHMR (Clothed, Capture) only") {
+  test("takes: capture-only takes exist on the clothed capture models FlowHMR and PromptHMR only") {
     CaptureTake.values.map(_.id).toList shouldBe List("basic", "crossbody-lead", "spot-turn", "she-goes", "behind-the-back-spot-turn", "inside-turn")
     CaptureTake.parse("Crossbody Lead") shouldBe Some(CaptureTake.CrossbodyLead)
     for m <- BodyModel.values do
       CaptureTake.BasicStep.availableOn(m) shouldBe true
-      CaptureTake.CrossbodyLead.availableOn(m) shouldBe (m == BodyModel.FlowHmrClothedCapture)
+      CaptureTake.CrossbodyLead.availableOn(m) shouldBe (m == BodyModel.FlowHmrClothedCapture || m == BodyModel.PromptHmrClothedCapture)
     for m <- BodyModel.values do
-      CaptureTake.modelFor(CaptureTake.CrossbodyLead, m) shouldBe BodyModel.FlowHmrClothedCapture
+      CaptureTake.modelFor(CaptureTake.CrossbodyLead, m) shouldBe
+        (if m == BodyModel.PromptHmrClothedCapture then BodyModel.PromptHmrClothedCapture else BodyModel.FlowHmrClothedCapture)
   }
 
   test("withTake switches to FlowHMR (Clothed, Capture) for capture-only takes; procedural models reset to BasicStep") {
@@ -348,4 +350,46 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
     CaptureTake.VideoFigureNames should not contain "Koordination"
     CaptureTake.VideoFigureNames should not contain "Cucaracha"
     CaptureTake.VideoFigureNames should not contain "Guapea"
+  }
+
+  test("CaptureTake author categorization prefixes figures with author and lists training authors") {
+    CaptureTake.BasicStep.author shouldBe "Library of Dance"
+    CaptureTake.BasicStep.displayLabel shouldBe "Library of Dance \u2014 BasicStep"
+    CaptureTake.Authors shouldBe Vector("Library of Dance")
+    CaptureTake.TrainingAuthors should contain allOf ("Library of Dance", "Yant y Polina (Poly Na)", "jose lunares 2")
+    CaptureTake.byAuthor.map(_._1) shouldBe Vector("Library of Dance")
+    CaptureTake.forAuthor(Some("Library of Dance")) shouldBe CaptureTake.values.toVector
+    CaptureTake.forAuthor(None) shouldBe CaptureTake.values.toVector
+    CaptureTake.forAuthor(Some("jose lunares 2")) shouldBe Vector.empty
+  }
+
+  test("PromptHMR (Clothed, Capture) is an additional capture model next to FlowHMR") {
+    val m = BodyModel.PromptHmrClothedCapture
+    (m.id, m.label) shouldBe (("prompthmr-clothed", "PromptHMR (Clothed, Capture)"))
+    (m.isCapture, m.isProcedural, m.showsMannequins, m.isSmplxDsl, m.videoWallByDefault) shouldBe ((true, false, false, false, true))
+    m.source shouldBe Some(salsa.dsl.CaptureSource.PromptHmrClothed)
+    BodyModel.ofSource(salsa.dsl.CaptureSource.PromptHmrClothed) shouldBe m
+    BodyModel.parse("PROMPTHMR-CLOTHED") shouldBe Some(m)
+    BodyModel.Default shouldBe BodyModel.FlowHmrClothedCapture
+    CaptureSettings.withQueryOverride(CaptureSettings.Default, "?cm=prompthmr-clothed").model shouldBe m
+    CaptureSettings.withQueryOverride(CaptureSettings.Default, "?body=prompthmr-clothed").model shouldBe m
+    val st = PlaybackState.Default.copy(capture = CaptureSettings(m))
+    PlaybackState.decode(PlaybackState.encode(st)) shouldBe Some(st)
+  }
+
+  test("PromptHMR keeps the chosen Library of Dance take when switching bodies between the capture models") {
+    for t <- CaptureTake.values do t.availableOn(BodyModel.PromptHmrClothedCapture) shouldBe true
+    val flow = CaptureSettings(BodyModel.FlowHmrClothedCapture).withTake(CaptureTake.SpotTurn)
+    val prompt = flow.withModel(BodyModel.PromptHmrClothedCapture)
+    (prompt.model, prompt.take) shouldBe ((BodyModel.PromptHmrClothedCapture, CaptureTake.SpotTurn))
+    val back = prompt.withModel(BodyModel.FlowHmrClothedCapture)
+    (back.model, back.take) shouldBe ((BodyModel.FlowHmrClothedCapture, CaptureTake.SpotTurn))
+    // choosing a capture-only figure while PromptHMR is selected stays on PromptHMR
+    val other = prompt.withTake(CaptureTake.InsideTurn)
+    (other.model, other.take) shouldBe ((BodyModel.PromptHmrClothedCapture, CaptureTake.InsideTurn))
+    CaptureTake.modelFor(CaptureTake.InsideTurn, BodyModel.PromptHmrClothedCapture) shouldBe BodyModel.PromptHmrClothedCapture
+    // procedural models still drop capture-only takes
+    prompt.withModel(BodyModel.SmplxClothed).take shouldBe CaptureTake.BasicStep
+    prompt.withModel(BodyModel.Mannequin).take shouldBe CaptureTake.BasicStep
+    CaptureSettings.decodeParts(Map("cm" -> "prompthmr-clothed", "ck" -> "she-goes")).take shouldBe CaptureTake.SheGoes
   }

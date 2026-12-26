@@ -6,11 +6,11 @@ import salsa.dsl.{HandHold, Position}
 class HandHoldChoiceSpec extends AnyFunSuite:
 
   private val labels = Vector(
-    "links-rechts", "rechts-links", "rechts-rechts", "links-links",
-    "beide Hände", "über Kreuz rechts oben", "über Kreuz links oben"
+    "Left–Right", "Right–Left", "Right–Right", "Left–Left",
+    "Both Hands", "Cross Hands (Right Up)", "Cross Hands (Left Up)"
   )
 
-  test("the Handhaltung options have the specified German labels in the specified order") {
+  test("the Handhaltung options have the specified English labels in the specified order") {
     assert(HandHoldChoice.Options.map(_._2) == labels)
   }
 
@@ -22,9 +22,9 @@ class HandHoldChoiceSpec extends AnyFunSuite:
     assert(HandHoldChoice.Options.map(_._1).distinct.size == 7)
   }
 
-  test("the default is the first option, links-rechts") {
+  test("the default is the first option, Left–Right") {
     assert(HandHoldChoice.Default == HandHold.LeftRight)
-    assert(HandHoldChoice.label(HandHoldChoice.Default) == "links-rechts")
+    assert(HandHoldChoice.label(HandHoldChoice.Default) == "Left–Right")
   }
 
   test("every option round-trips through its stored value and through its label") {
@@ -47,7 +47,8 @@ class HandHoldChoiceSpec extends AnyFunSuite:
     assert(items(i - 1) == TopBar.Item.Position)
     // KS-69: Figur (the figure option under the hand hold) sits between Handhaltung and Step
     assert(items(i + 1) == TopBar.Item.Variation)
-    assert(items(i + 2) == TopBar.Item.Figure)
+    assert(items(i + 2) == TopBar.Item.Tags)
+    assert(items(i + 3) == TopBar.Item.Figure)
     assert(TopBar.Item.Variation.label == "Figur")
     assert(TopBar.Item.HandHold.label == "Handhaltung")
   }
@@ -99,4 +100,10 @@ class HandHoldChoiceSpec extends AnyFunSuite:
     val back = PlaybackState.decode(PlaybackState.encode(s)).get
     assert(back.handHold == HandHold.CrossHandsLeftUp)
     assert(HandHoldChoice.isDisabled(back.position))
+  }
+
+  test("the legacy German labels still parse to the same holds") {
+    assert(HandHoldChoice.parse("links-rechts") == Some(HandHold.LeftRight))
+    assert(HandHoldChoice.parse("beide Hände") == Some(HandHold.BothHands))
+    assert(HandHoldChoice.parse("über Kreuz links oben") == Some(HandHold.CrossHandsLeftUp))
   }

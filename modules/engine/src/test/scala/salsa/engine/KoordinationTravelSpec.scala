@@ -229,7 +229,7 @@ class KoordinationTravelSpec extends AnyFunSuite with Matchers:
 
   // ---- the Richtung dropdown ----
   test("Richtung options: am Platz (default), Adelante, Atras, in this order, with a value round trip") {
-    TravelChoice.Options.map(_._2) shouldBe Vector("\u2014 am Platz \u2014", "Adelante", "Atr\u00e1s")
+    TravelChoice.Options.map(_._2) shouldBe Vector("\u2014 in place \u2014", "Adelante", "Atr\u00e1s")
     TravelChoice.Options.map(_._1) shouldBe Vector(InPlace, Forward, Backward)
     TravelChoice.Default shouldBe InPlace
     for (t, l) <- TravelChoice.Options do

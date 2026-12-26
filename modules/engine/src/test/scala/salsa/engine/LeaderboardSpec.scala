@@ -658,3 +658,199 @@ class LeaderboardSpec extends AnyFunSuite with Matchers:
       Vector("Basic Step", "Inside Turn", "Basic Step", "Inside Turn")
     LeaderboardBarMove.Suggestions should contain allOf ("Behind-the-Back Hand Change", "Inside Turn")
   }
+
+  test("Handhold column shows value only when the handhold changes and supports all 7 HandHoldChoice options") {
+    val preds = Map(
+      (1, 1) -> StepPrediction("TestFig", Dancer.Leader, 1, 1, "Step", Some(Foot.Left), None, 0.99, None, Some(HandHold.LeftLeft), Some(HandPlane.SolarPlexus)),
+      (1, 2) -> StepPrediction("TestFig", Dancer.Leader, 1, 2, "Rock", Some(Foot.Right), None, 0.99, None, Some(HandHold.LeftLeft), Some(HandPlane.Chest)),
+      (1, 3) -> StepPrediction("TestFig", Dancer.Leader, 1, 3, "Step", Some(Foot.Left), None, 0.99, None, Some(HandHold.RightRight), Some(HandPlane.Halo)),
+      (1, 4) -> StepPrediction("TestFig", Dancer.Leader, 1, 4, "Pause", None, None, 1.0, None, Some(HandHold.RightRight), Some(HandPlane.Hip))
+    )
+    val t = LeaderboardTable.fromCaptured("TestFig", 8, Vector.empty, Vector.empty, mlPredictions = preds)
+    t.rows(0).handHoldChanged shouldBe true
+    t.rows(0).handHoldDisplayLabel shouldBe HandHoldChoice.label(HandHold.LeftLeft)
+    t.rows(1).handHoldChanged shouldBe false
+    t.rows(1).handHoldDisplayLabel shouldBe ""
+    t.rows(2).handHoldChanged shouldBe true
+    t.rows(2).handHoldDisplayLabel shouldBe HandHoldChoice.label(HandHold.RightRight)
+    t.rows(3).handHoldChanged shouldBe false
+    t.rows(3).handHoldDisplayLabel shouldBe ""
+    t.rows(0).handLevel shouldBe Some(HandPlane.SolarPlexus)
+    t.rows(2).handLevel shouldBe Some(HandPlane.Halo)
+    t.rows(2).handLevelLabel shouldBe "Halo"
+    HandHoldChoice.Options should have size 7
+    LeaderboardHandLevel.Choices should have size 7
+    LeaderboardHandLevel.parse("Bellybutton") shouldBe Some(HandPlane.SolarPlexus)
+    LeaderboardHandLevel.parse("Shoulder or Neck") shouldBe Some(HandPlane.NeckShoulder)
+  }
+
+  test("Handhold and Level edits persist through LeaderboardEdits encode/decode and reset cleanly") {
+    val key = LeaderboardRowKey(1, 3)
+    val edits = LeaderboardEdits.Empty.set(
+      "BasicStep",
+      key,
+      LeaderboardRowEdit(handHold = Some(Some(HandHold.CrossHandsRightUp)), handLevel = Some(Some(HandPlane.Halo)))
+    )
+    val decoded = LeaderboardEdits.decode(LeaderboardEdits.encode(edits))
+    decoded.get("BasicStep", key).flatMap(_.handHold) shouldBe Some(Some(HandHold.CrossHandsRightUp))
+    decoded.get("BasicStep", key).flatMap(_.handLevel) shouldBe Some(Some(HandPlane.Halo))
+    decoded.resetFigure("BasicStep").hasEdits("BasicStep") shouldBe false
+  }
+  private def predictionsBundle: StepClassifierBundle =
+    val candidates = Vector(
+      "web/public/mocap/step_classifier_predictions.json",
+      "../web/public/mocap/step_classifier_predictions.json",
+      "../../web/public/mocap/step_classifier_predictions.json"
+    )
+    val fs0 = scalajs.js.Dynamic.global.require("fs")
+    val file = candidates.find(c => fs0.existsSync(c).asInstanceOf[Boolean]).getOrElse(fail("step_classifier_predictions.json not found"))
+    val fs = scalajs.js.Dynamic.global.require("fs")
+    StepClassifierBundle.parseJson(fs.readFileSync(file, "UTF-8").asInstanceOf[String])
+
+  test("Level column shows a hand level only when it changes or first appears (same rule as Handhold)") {
+    val preds = Map(
+      (1, 1) -> StepPrediction("TestFig", Dancer.Leader, 1, 1, "Step", Some(Foot.Left), None, 0.99, None, Some(HandHold.LeftRight), Some(HandPlane.Chest)),
+      (1, 2) -> StepPrediction("TestFig", Dancer.Leader, 1, 2, "Rock", Some(Foot.Right), None, 0.99, None, Some(HandHold.LeftRight), Some(HandPlane.Chest)),
+      (1, 3) -> StepPrediction("TestFig", Dancer.Leader, 1, 3, "Step", Some(Foot.Left), None, 0.99, None, Some(HandHold.LeftRight), Some(HandPlane.Hip)),
+      (1, 4) -> StepPrediction("TestFig", Dancer.Leader, 1, 4, "Pause", None, None, 1.0, None, Some(HandHold.LeftRight), Some(HandPlane.Hip)),
+      (1, 5) -> StepPrediction("TestFig", Dancer.Leader, 1, 5, "Step", Some(Foot.Right), None, 0.99, None, Some(HandHold.LeftRight), Some(HandPlane.Chest))
+    )
+    val t = LeaderboardTable.fromCaptured("TestFig", 8, Vector.empty, Vector.empty, mlPredictions = preds)
+    t.rows.take(5).map(_.handLevelChanged) shouldBe Vector(true, false, true, false, true)
+    t.rows.take(5).map(_.handLevelDisplayLabel) shouldBe Vector("Chest", "", LeaderboardHandLevel.label(HandPlane.Hip), "", "Chest")
+    t.rows.take(5).map(_.handLevelDisplayShortLabel.nonEmpty) shouldBe Vector(true, false, true, false, true)
+    // the underlying level stays available on unchanged rows
+    t.rows(1).handLevel shouldBe Some(HandPlane.Chest)
+  }
+
+  test("Bar header includes the handhold at the start of this bar") {
+    val preds = Map(
+      (1, 1) -> StepPrediction("TestFig", Dancer.Leader, 1, 1, "Step", Some(Foot.Left), None, 0.99, None, Some(HandHold.BothHands), Some(HandPlane.Chest)),
+      (1, 4) -> StepPrediction("TestFig", Dancer.Leader, 1, 4, "Pause", None, None, 1.0, None, Some(HandHold.RightRight), Some(HandPlane.Chest)),
+      (2, 2) -> StepPrediction("TestFig", Dancer.Leader, 2, 2, "Rock", Some(Foot.Right), None, 0.99, None, Some(HandHold.LeftRight), Some(HandPlane.Chest))
+    )
+    val t = LeaderboardTable.fromCaptured("TestFig", 16, Vector.empty, Vector.empty, mlPredictions = preds)
+    t.barStartHandHold(1) shouldBe Some(HandHold.BothHands)
+    // bar 2 starts without a hold of its own: the hold in effect (RightRight since bar 1 count 4) is carried over
+    t.barStartHandHold(2) shouldBe Some(HandHold.RightRight)
+    t.barHeaderLabel(1) shouldBe t.moveOf(1) + " \u00b7 " + HandHoldChoice.label(HandHold.BothHands)
+    t.barHeaderLabel(2) shouldBe t.moveOf(2) + " \u00b7 " + HandHoldChoice.label(HandHold.RightRight)
+    val none = LeaderboardTable.fromCaptured("TestFig", 8, Vector.empty, Vector.empty)
+    none.barHeaderLabel(1) shouldBe none.moveOf(1)
+  }
+
+  test("BasicStep timeline (Closed, no DSL handholds) takes Handhold and Level from the video hand analysis") {
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val plain = LeaderboardTable.fromTimeline(tl, activeBeat = Some(0))
+    plain.rows.flatMap(_.handHold) shouldBe empty
+    val bundle = predictionsBundle
+    for dancer <- Seq(Dancer.Leader, Dancer.Follower) do
+      val analyzed = bundle.forFigure(tl.figureName, dancer)
+      analyzed should not be empty
+      val t = LeaderboardTable.withAnalyzedHands(LeaderboardTable.fromTimeline(tl, dancer = dancer), analyzed)
+      t.rows.flatMap(_.handHold) should not be empty
+      t.rows.flatMap(_.handLevel) should not be empty
+      t.rows.head.handHold shouldBe Some(HandHold.LeftRight)
+      t.rows.head.handHoldChanged shouldBe true
+      t.rows.head.handLevelChanged shouldBe true
+      t.rows.head.handHoldDisplayLabel shouldBe HandHoldChoice.label(HandHold.LeftRight)
+      t.barStartHandHold(1) shouldBe Some(HandHold.LeftRight)
+      t.barHeaderLabel(1) should endWith(HandHoldChoice.label(HandHold.LeftRight))
+      // change-only: after the first LeftRight no further handhold is shown for BasicStep
+      t.rows.tail.count(_.handHoldDisplayLabel.nonEmpty) shouldBe 0
+      // level is shown exactly on rows where it differs from the previous shown level
+      var prev: Option[HandPlane] = None
+      for r <- t.rows do
+        val expect = r.handLevel.exists(l => !prev.contains(l))
+        r.handLevelChanged shouldBe expect
+        r.handLevel.foreach(l => prev = Some(l))
+    // analyzed values never override existing row values
+    val edited = LeaderboardEdits.Empty.set("BasicStep", LeaderboardRowKey(1, 1), LeaderboardRowEdit(handHold = Some(Some(HandHold.LeftLeft))))
+    val e = LeaderboardTable.withAnalyzedHands(LeaderboardTable.fromTimeline(tl, edits = edited), bundle.forFigure("BasicStep", Dancer.Leader))
+    e.rows.head.handHold shouldBe Some(HandHold.LeftLeft)
+  }
+
+  test("all 6 existing Salsa Studio takes provide Handhold and Level for Leader and Follower") {
+    val bundle = predictionsBundle
+    val tl = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    for take <- CaptureTake.values do
+      for dancer <- Seq(Dancer.Leader, Dancer.Follower) do
+        val analyzed = bundle.forFigure(take.label, dancer)
+        withClue(s"${take.label} / ${dancer}: ") {
+          analyzed should not be empty
+          val t =
+            if take == CaptureTake.BasicStep then
+              LeaderboardTable.withAnalyzedHands(LeaderboardTable.fromTimeline(tl, dancer = dancer), analyzed)
+            else
+              val counts = analyzed.keys.map((b, c) => (b - 1) * 8 + c).max
+              LeaderboardTable.fromCaptured(take.label, counts, Vector.empty, Vector.empty, dancer = dancer, mlPredictions = analyzed)
+          t.rows.exists(_.handLevel.isDefined) shouldBe true
+          t.rows.exists(_.handLevelDisplayLabel.nonEmpty) shouldBe true
+          t.rows.count(_.handLevelDisplayLabel.nonEmpty) shouldBe t.rows.count(_.handLevelChanged)
+          if take != CaptureTake.SpotTurn then t.rows.exists(_.handHold.isDefined) shouldBe true
+          t.bars.foreach(b => t.barStartHandHolds.contains(b) shouldBe true)
+        }
+  }
+
+  test("Bar header shows the starting Position, then the Handhold, of this bar") {
+    val bundle = predictionsBundle
+    val sep = " \u00b7 "
+    // timeline boards: the position comes from the DSL timeline frames
+    val closed = Timeline.compile(BasicStep.figure(Position.Closed), Timing.On1).toOption.get
+    val bt = LeaderboardTable.withAnalyzedHands(LeaderboardTable.fromTimeline(closed), bundle.forFigure("BasicStep", Dancer.Leader))
+    bt.bars.foreach(b => bt.barStartPosition(b) shouldBe Some(Position.Closed))
+    bt.barStartStateLabel(1) shouldBe "Closed, " + HandHoldChoice.label(HandHold.LeftRight)
+    bt.barHeaderLabel(1) shouldBe bt.moveOf(1) + sep + "Closed, Left–Right"
+    val open = Timeline.compile(BasicStep.figure(Position.Open), Timing.On1).toOption.get
+    val ot = LeaderboardTable.fromTimeline(open)
+    ot.barStartPosition(1) shouldBe Some(Position.Open)
+    // Open position BasicStep holds both hands in the DSL, so the handhold follows the position
+    ot.barStartHandHoldLabel(1) shouldBe HandHoldChoice.label(HandHold.BothHands)
+    ot.barStartStateLabel(1) shouldBe "Open, " + ot.barStartHandHoldLabel(1)
+
+    // captured boards: Crossbody Lead is Half Open in every bar, She Goes, He Goes, She Goes starts in Open position
+    val expected = Map(
+      CaptureTake.BasicStep.label                  -> "Closed",
+      CaptureTake.CrossbodyLead.label              -> "HalfOpen",
+      CaptureTake.SpotTurn.label                   -> "Open",
+      CaptureTake.SheGoes.label                    -> "Open",
+      CaptureTake.BehindTheBackSpotTurn.label      -> "Open",
+      CaptureTake.InsideTurn.label                 -> "Open"
+    )
+    for take <- CaptureTake.values if take != CaptureTake.BasicStep do
+      for dancer <- Seq(Dancer.Leader, Dancer.Follower) do
+        val analyzed = bundle.forFigure(take.label, dancer)
+        val counts = analyzed.keys.map((b, c) => (b - 1) * 8 + c).max
+        val t = LeaderboardTable.fromCaptured(take.label, counts, Vector.empty, Vector.empty, dancer = dancer, mlPredictions = analyzed)
+        withClue(s"${take.label} / ${dancer}: ") {
+          t.bars.foreach(b => t.barStartPositionLabel(b) shouldBe expected(take.label))
+          val parts = Vector(t.barStartPositionLabel(1), t.barStartHandHoldLabel(1)).filter(_.nonEmpty)
+          t.barStartStateLabel(1) shouldBe parts.mkString(", ")
+          t.barStartStateLabel(1) should startWith(expected(take.label))
+          t.barHeaderLabel(1) shouldBe t.moveOf(1) + sep + t.barStartStateLabel(1)
+        }
+    val cb = bundle.forFigure(CaptureTake.CrossbodyLead.label, Dancer.Leader)
+    val cbt = LeaderboardTable.fromCaptured(CaptureTake.CrossbodyLead.label, 32, Vector.empty, Vector.empty, mlPredictions = cb)
+    cbt.barStartStateLabel(1) shouldBe "HalfOpen, Both Hands"
+    cbt.bars.size should be > 1
+    cbt.bars.foreach(b => cbt.barStartPosition(b) shouldBe Some(Position.HalfOpen))
+    val sg = bundle.forFigure(CaptureTake.SheGoes.label, Dancer.Leader)
+    val sgt = LeaderboardTable.fromCaptured(CaptureTake.SheGoes.label, 24, Vector.empty, Vector.empty, mlPredictions = sg)
+    sgt.barStartStateLabel(1) shouldBe "Open, Both Hands"
+
+    // missing fields: no dangling comma, and nothing extra when neither is known
+    val onlyHold = LeaderboardTable.fromCaptured("TestFig", 8, Vector.empty, Vector.empty, mlPredictions = Map(
+      (1, 1) -> StepPrediction("TestFig", Dancer.Leader, 1, 1, "Step", Some(Foot.Left), None, 0.99, None, Some(HandHold.RightRight), None)
+    ))
+    onlyHold.barStartPosition(1) shouldBe None
+    onlyHold.barStartStateLabel(1) shouldBe "Right–Right"
+    onlyHold.barHeaderLabel(1) shouldBe onlyHold.moveOf(1) + sep + "Right–Right"
+    val nothing = LeaderboardTable.fromCaptured("TestFig", 8, Vector.empty, Vector.empty)
+    nothing.barStartStateLabel(1) shouldBe ""
+    nothing.barHeaderLabel(1) shouldBe nothing.moveOf(1)
+    val onlyPos = cbt.copy(barStartHandHolds = Map.empty)
+    onlyPos.barStartStateLabel(1) shouldBe "HalfOpen"
+    onlyPos.barHeaderLabel(1) shouldBe onlyPos.moveOf(1) + sep + "HalfOpen"
+  }
+
+

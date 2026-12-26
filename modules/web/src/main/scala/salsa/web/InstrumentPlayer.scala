@@ -143,6 +143,9 @@ final class InstrumentPlayer(audio: ClickPlayer, sampleBase: String = "samples/"
 
   def loadedSamples: Int = buffers.size
 
+  /** Debug log of the scheduled metronome clicks (count, beat, time, level, capture), for the headless checks. */
+  def scheduledClicks: mutable.ArrayBuffer[js.Dictionary[js.Any]] = audio.scheduled
+
   /** Audible onset in ms of each loaded sample (debug hook and headless checks). */
   def onsetsMs: Map[String, Double] = sampleOnsets.view.map((s, o) => s.toString -> o * 1000).toMap
 

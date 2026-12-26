@@ -108,6 +108,8 @@ final class VideoWallStage(scene: Scene):
       src = VideoWallStage.videoOf(t)
       audioSrc = VideoWallStage.audioOf(t)
       timing = VideoWallTiming.of(t)
+      error = ""
+      audioError = ""
       presentedTime = Double.NaN
       if loaded then
         pauseAudio()
@@ -117,9 +119,18 @@ final class VideoWallStage(scene: Scene):
         audio.load()
 
   /** Shows or hides the wall; on first show video and audio start loading. */
+  /** The wall mesh draws nothing but still writes depth while a YouTube clip is laid behind the transparent canvas,
+    * so dancers and boards in front of the wall occlude the clip like they occlude the wall.
+    */
+  private var occluderOnly = false
+  def setOccluderOnly(on: Boolean): Unit =
+    if on != occluderOnly then
+      occluderOnly = on
+      material.asInstanceOf[js.Dynamic].colorWrite = !on
+
   def show(on: Boolean): Unit =
     if on && !loaded then load()
-    mesh.visible = on && error.isEmpty
+    mesh.visible = on && (error.isEmpty || occluderOnly)
     if !mesh.visible then pauseAudio()
 
   private def ready: Int = video.readyState.asInstanceOf[Int]

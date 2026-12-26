@@ -1,6 +1,6 @@
 package salsa.engine
 
-import salsa.dsl.{Dancer, Foot, FootContact, FootstepRule, Move, Step, Timeline, Vec2}
+import salsa.dsl.{ArmOrder, Dancer, Foot, FootContact, FootstepRule, HandHold, HandPlane, Holds, Move, Position, Step, Timeline, Vec2}
 
 /** Where the Leaderboard whiteboard wall stands in the 3D studio: a vertical dry-erase board mounted to the left of the
   * Video Wall (along -videoWall.edge, facing the same normal toward the dancers and default camera), never overlapping
@@ -174,14 +174,60 @@ final case class LeaderboardRowEdit(
     note: Option[String] = None,
     turn: Option[Option[Double]] = None,
     direction: Option[Option[LeaderboardDirection]] = None,
-    pivot: Option[Option[Double]] = None
+    pivot: Option[Option[Double]] = None,
+    handHold: Option[Option[HandHold]] = None,
+    handLevel: Option[Option[HandPlane]] = None
 ):
-  def isEmpty: Boolean = category.isEmpty && foot.isEmpty && exception.isEmpty && note.isEmpty && turn.isEmpty && direction.isEmpty && pivot.isEmpty
+  def isEmpty: Boolean = category.isEmpty && foot.isEmpty && exception.isEmpty && note.isEmpty && turn.isEmpty && direction.isEmpty && pivot.isEmpty && handHold.isEmpty && handLevel.isEmpty
 
 object LeaderboardRowEdit:
   val Empty: LeaderboardRowEdit = LeaderboardRowEdit()
 
 /** One row on the Leaderboard table (strictly Leader steps/counts). */
+/** Hand-plane level labels and parsing for the Leaderboard / Followerboard Level column. */
+object LeaderboardHandLevel:
+  val Choices: Vector[HandPlane] = HandPlaneHeights.byHeightDesc.toVector
+
+  def label(p: HandPlane): String = p match
+    case HandPlane.TopShelf      => "Top Shelf"
+    case HandPlane.Halo          => "Halo"
+    case HandPlane.NeckShoulder  => "Neck / Shoulder"
+    case HandPlane.ShoulderBlade => "Shoulder Blade"
+    case HandPlane.Chest         => "Chest"
+    case HandPlane.SolarPlexus   => "Solar Plexus"
+    case HandPlane.Hip           => "Hip"
+
+  def shortLabel(p: HandPlane): String = p match
+    case HandPlane.TopShelf      => "Top Shelf"
+    case HandPlane.Halo          => "Halo"
+    case HandPlane.NeckShoulder  => "Neck/Shld"
+    case HandPlane.ShoulderBlade => "Shld Blade"
+    case HandPlane.Chest         => "Chest"
+    case HandPlane.SolarPlexus   => "Solar Plx"
+    case HandPlane.Hip           => "Hip"
+
+  def value(p: HandPlane): String = p.toString
+
+  def parse(raw: String): Option[HandPlane] =
+    val t = Option(raw).getOrElse("").trim.toLowerCase
+    if t.isEmpty || t == "none" || t == "-" then None
+    else
+      Choices.find(p =>
+        p.toString.toLowerCase == t || label(p).toLowerCase == t || shortLabel(p).toLowerCase == t
+      ).orElse {
+        t match
+          case "bellybutton" | "belly" | "solar plexus" | "solar_plexus" => Some(HandPlane.SolarPlexus)
+          case "shoulder or neck" | "shoulder/neck" | "neck_shoulder" | "neck" | "shoulder" => Some(HandPlane.NeckShoulder)
+          case "shoulder_blade" | "shoulderblade" => Some(HandPlane.ShoulderBlade)
+          case "top_shelf" | "topshelf" => Some(HandPlane.TopShelf)
+          case _ => None
+      }
+
+  def encode(p: Option[HandPlane]): String = p.fold("-")(_.toString)
+
+  def decode(s: String): Option[Option[HandPlane]] =
+    if s == "-" then Some(None) else parse(s).map(Some(_))
+
 final case class LeaderboardRow(
     bar: Int,
     count: Int,
@@ -196,7 +242,11 @@ final case class LeaderboardRow(
     edited: Boolean,
     turn: Option[Double] = None,
     direction: Option[LeaderboardDirection] = None,
-    pivot: Option[Double] = None
+    pivot: Option[Double] = None,
+    handHold: Option[HandHold] = None,
+    handHoldChanged: Boolean = false,
+    handLevel: Option[HandPlane] = None,
+    handLevelChanged: Boolean = false
 ):
   def key: LeaderboardRowKey = LeaderboardRowKey(bar, count)
   def footLabel: String = foot.fold("\u2014")(f => if f == Foot.Left then "L" else "R")
@@ -205,6 +255,14 @@ final case class LeaderboardRow(
   def directionLabel: String = direction.fold("\u2014")(_.label)
   def directionShortLabel: String = direction.fold("\u2014")(_.shortLabel)
   def expectedFootLabel: String = expectedFoot.fold("\u2014")(f => if f == Foot.Left then "L" else "R")
+  def handHoldLabel: String = handHold.fold("")(HandHoldChoice.label)
+  /** Shown in the Handhold column ONLY when the handhold changes (or first appears); blank otherwise. */
+  def handHoldDisplayLabel: String = if handHoldChanged then handHoldLabel else ""
+  def handLevelLabel: String = handLevel.fold("")(LeaderboardHandLevel.label)
+  def handLevelShortLabel: String = handLevel.fold("")(LeaderboardHandLevel.shortLabel)
+  /** Shown in the Level column ONLY when the hand level changes (or first appears); blank otherwise (same rule as Handhold). */
+  def handLevelDisplayLabel: String = if handLevelChanged then handLevelLabel else ""
+  def handLevelDisplayShortLabel: String = if handLevelChanged then handLevelShortLabel else ""
 
 /** Editable Leader-only step & exception table shown on the Leaderboard whiteboard. */
 final case class LeaderboardTable(
@@ -215,9 +273,30 @@ final case class LeaderboardTable(
     customCategories: Vector[String] = Vector.empty,
     dancer: Dancer = Dancer.Leader,
     barMoves: Map[Int, String] = Map.empty,
-    editedBarMoves: Set[Int] = Set.empty
+    editedBarMoves: Set[Int] = Set.empty,
+    /** Handhold in effect at the start (count 1) of each bar: the bar's first row handhold, else the last known one before it. */
+    barStartHandHolds: Map[Int, Option[HandHold]] = Map.empty,
+    /** Position (from the Positions list) at the start (count 1) of each bar. */
+    barStartPositions: Map[Int, Option[Position]] = Map.empty
 ):
-  def moveOf(bar: Int): String = barMoves.getOrElse(bar, LeaderboardBarMove.defaultFor(figureName, bar))
+  def barStartPosition(bar: Int): Option[Position] = barStartPositions.get(bar).flatten
+  def barStartPositionLabel(bar: Int): String = barStartPosition(bar).fold("")(_.toString)
+  /** Starting state of this bar: "<Position>, <Handhold>" (only the known parts, no dangling comma). */
+  def barStartStateLabel(bar: Int): String =
+    Vector(barStartPositionLabel(bar), barStartHandHoldLabel(bar)).filter(_.nonEmpty).mkString(", ")
+  def barStartHandHold(bar: Int): Option[HandHold] = barStartHandHolds.get(bar).flatten
+  def barStartHandHoldLabel(bar: Int): String = barStartHandHold(bar).fold("")(HandHoldChoice.label)
+  /** Bar header text: the bar's Move name plus Position and Handhold at the start of this bar
+    * (e.g. "Crossbody Lead · Open, beide Hände"). */
+  def barHeaderLabel(bar: Int): String =
+    val st = barStartStateLabel(bar)
+    if st.isEmpty then moveOf(bar) else moveOf(bar) + " · " + st
+  def moveOf(bar: Int): String =
+    // YouTube clip boards: the internal "yt:..." key is never a label; each bar shows the step recognized in that bar
+    // (Step Pattern Library), unless the bar's Move was renamed by hand.
+    if StepPatternLibrary.isInternalClipKey(figureName) && !editedBarMoves.contains(bar) then
+      StepPatternLibrary.recognizedStep(this, bar)
+    else barMoves.getOrElse(bar, LeaderboardBarMove.defaultFor(figureName, bar))
   def exceptions: Vector[LeaderboardRow] = rows.filter(_.ruleStatus.isExceptionOrFlagged)
   def flaggedCount: Int                  = rows.count(_.ruleStatus.isFlagged)
   def exceptionCount: Int                = rows.count(_.ruleStatus == LeaderboardRuleStatus.Exception)
@@ -253,6 +332,86 @@ object LeaderboardTable:
             else if f == expected then LeaderboardRuleStatus.Valid
             else LeaderboardRuleStatus.FlaggedOtherFoot
 
+  /** Marks handHoldChanged = true only on rows where a non-empty handHold differs from the previous non-empty one. */
+  def markHandHoldChanges(rows: Vector[LeaderboardRow]): Vector[LeaderboardRow] =
+    var prev: Option[HandHold] = None
+    rows.map { r =>
+      r.handHold match
+        case Some(h) if !prev.contains(h) =>
+          prev = Some(h)
+          r.copy(handHoldChanged = true)
+        case _ =>
+          r.copy(handHoldChanged = false)
+    }
+
+  /** Marks handLevelChanged = true only on rows where a non-empty handLevel differs from the previous non-empty one. */
+  def markHandLevelChanges(rows: Vector[LeaderboardRow]): Vector[LeaderboardRow] =
+    var prev: Option[HandPlane] = None
+    rows.map { r =>
+      r.handLevel match
+        case Some(l) if !prev.contains(l) =>
+          prev = Some(l)
+          r.copy(handLevelChanged = true)
+        case _ =>
+          r.copy(handLevelChanged = false)
+    }
+
+  /** Fills rows without a handhold / hand level (e.g. the DSL BasicStep timeline, whose Closed position has no hand-to-hand
+    * hold and no hand planes) from the video hand analysis, then recomputes the change-only flags and bar start handholds.
+    * Existing row values (DSL holds, captured ML defaults, user edits) stay authoritative.
+    */
+  def withAnalyzedHands(t: LeaderboardTable, analyzed: Map[(Int, Int), StepPrediction]): LeaderboardTable =
+    if analyzed.isEmpty then t
+    else
+      val filled = t.rows.map { r =>
+        val a = analyzed.get((r.bar, r.count))
+        r.copy(handHold = r.handHold.orElse(a.flatMap(_.handHold)), handLevel = r.handLevel.orElse(a.flatMap(_.handLevel)))
+      }
+      finishHands(filled_table(t, filled))
+
+  private def filled_table(t: LeaderboardTable, rows: Vector[LeaderboardRow]): LeaderboardTable = t.copy(rows = rows)
+
+  /** Handhold in effect at count 1 of each bar (carried over from earlier rows when the bar starts without one). */
+  def barStartHandHoldsOf(rows: Vector[LeaderboardRow]): Map[Int, Option[HandHold]] =
+    var last: Option[HandHold] = None
+    val out = Map.newBuilder[Int, Option[HandHold]]
+    val seen = scala.collection.mutable.Set.empty[Int]
+    for r <- rows do
+      if !seen.contains(r.bar) then
+        seen += r.bar
+        out += r.bar -> r.handHold.orElse(last)
+      r.handHold.foreach(h => last = Some(h))
+    out.result()
+
+  /** Starting position of the captured Library of Dance takes that have no DSL timeline: the BasicStep take is danced in
+    * Closed position, the Crossbody Lead is danced in Half Open position through all its bars, the other takes (Spot Turn,
+    * She Goes He Goes She Goes, Behind-the-Back Hand Change Spot Turn, Inside Turn) start in Open position. Unknown
+    * figures get no position.
+    */
+  def capturedStartPosition(figureName: String): Option[Position] =
+    CaptureTake.parse(figureName).map {
+      case CaptureTake.BasicStep     => Position.Closed
+      case CaptureTake.CrossbodyLead => Position.HalfOpen
+      case _                         => Position.Open
+    }
+
+  private def finishHands(t: LeaderboardTable): LeaderboardTable =
+    val rows = markHandLevelChanges(markHandHoldChanges(t.rows))
+    t.copy(rows = rows, barStartHandHolds = barStartHandHoldsOf(rows))
+
+  /** Maps a DSL Holds set to one of the 7 HandHoldChoice values when applicable. */
+  def handHoldOf(holds: Holds): Option[HandHold] =
+    val hs = holds.handholds
+    if hs.contains(HandHold.CrossHandsRightUp) then Some(HandHold.CrossHandsRightUp)
+    else if hs.contains(HandHold.CrossHandsLeftUp) then Some(HandHold.CrossHandsLeftUp)
+    else if hs.contains(HandHold.RightRight) && hs.contains(HandHold.LeftLeft) then
+      holds.order match
+        case Some(ArmOrder.LeftOver) => Some(HandHold.CrossHandsLeftUp)
+        case _                       => Some(HandHold.CrossHandsRightUp)
+    else if hs.contains(HandHold.BothHands) || (hs.contains(HandHold.LeftRight) && hs.contains(HandHold.RightLeft)) then
+      Some(HandHold.BothHands)
+    else HandHoldChoice.Options.map(_._1).find(hs.contains)
+
   /** Builds a dancer's whiteboard table from a compiled DSL Timeline (Leader for Leaderboard, Follower for Followerboard). */
   def fromTimeline(
       timeline: Timeline,
@@ -287,6 +446,10 @@ object LeaderboardTable:
       val pivot     = edit.flatMap(_.pivot).getOrElse(defPivot)
       val direction = edit.flatMap(_.direction).getOrElse(LeaderboardDirection.defaultFor(step))
       val status    = statusOf(count, foot, exception, dancer, category)
+      val defHold   = handHoldOf(frame.holds)
+      val defLevel  = frame.holds.planes.left.orElse(frame.holds.planes.right)
+      val handHold  = edit.flatMap(_.handHold).getOrElse(defHold)
+      val handLevel = edit.flatMap(_.handLevel).getOrElse(defLevel)
 
       LeaderboardRow(
         bar = bar,
@@ -302,7 +465,9 @@ object LeaderboardTable:
         edited = edited,
         turn = turn,
         direction = direction,
-        pivot = pivot
+        pivot = pivot,
+        handHold = handHold,
+        handLevel = handLevel
       )
     }
     val (aBar, aCount) = activeBeat match
@@ -311,7 +476,14 @@ object LeaderboardTable:
         val f   = timeline.frames(idx)
         ((f.beat / 8) + 1, f.count)
       case _ => (1, 0)
-    LeaderboardTable.withMoves(LeaderboardTable(figName, rows, aBar, aCount, edits.customCategories, dancer), edits)
+    val finished = finishHands(LeaderboardTable(figName, rows, aBar, aCount, edits.customCategories, dancer))
+    val posOfBeat = timeline.frames.map(f => f.beat -> f.position).toMap
+    val starts = finished.bars.map { b =>
+      val barRows = rows.filter(_.bar == b)
+      val first   = barRows.find(_.count == 1).orElse(barRows.headOption)
+      b -> first.flatMap(r => posOfBeat.get(r.beat))
+    }.toMap
+    LeaderboardTable.withMoves(finished.copy(barStartPositions = starts), edits)
 
   /** Builds a dancer's whiteboard table for a captured figure (e.g. Crossbody Lead), combining valid footprints and
     * any FootstepReview flags for that dancer so exceptions are immediately visible.
@@ -383,6 +555,8 @@ object LeaderboardTable:
       val autoDir   = mlPred.map(_.direction).getOrElse(if defCat == "Rock" || defCat == "Turn" then None else autoStep.flatMap(_.direction))
       val direction = edit.flatMap(_.direction).getOrElse(directionsByBeat.get(beat).orElse(autoDir))
       val status    = statusOf(count, foot, exception, dancer, category)
+      val handHold  = edit.flatMap(_.handHold).getOrElse(mlPred.flatMap(_.handHold))
+      val handLevel = edit.flatMap(_.handLevel).getOrElse(mlPred.flatMap(_.handLevel))
 
       LeaderboardRow(
         bar = bar,
@@ -398,7 +572,9 @@ object LeaderboardTable:
         edited = edited,
         turn = turn,
         direction = direction,
-        pivot = pivot
+        pivot = pivot,
+        handHold = handHold,
+        handLevel = handLevel
       )
     }
 
@@ -408,7 +584,9 @@ object LeaderboardTable:
         ((clamped / 8) + 1, MotionFootprints.countOf(clamped))
       case _ => (1, 0)
 
-    LeaderboardTable.withMoves(LeaderboardTable(figureName, rows, aBar, aCount, edits.customCategories, dancer), edits)
+    val finished = finishHands(LeaderboardTable(figureName, rows, aBar, aCount, edits.customCategories, dancer))
+    val pos      = capturedStartPosition(figureName)
+    LeaderboardTable.withMoves(finished.copy(barStartPositions = finished.bars.map(b => b -> pos).toMap), edits)
 
 /** Persistent user edits for the Leaderboard across figures. */
 final case class LeaderboardEdits(
@@ -502,6 +680,8 @@ object LeaderboardEdits:
       e.turn.foreach(t => fields += ("t=" + t.fold("-")(_.toString)))
       e.direction.foreach(d => fields += ("d=" + LeaderboardDirection.encode(d)))
       e.pivot.foreach(p => fields += ("p=" + p.fold("-")(_.toString)))
+      e.handHold.foreach(h => fields += ("hh=" + h.fold("-")(HandHoldChoice.value)))
+      e.handLevel.foreach(l => fields += ("hl=" + LeaderboardHandLevel.encode(l)))
       lines += (esc(fig) + "\t" + key.bar + "\t" + key.count + "\t" + fields.result().mkString("|"))
     // per-bar Move names: count 0 marks a bar line (older decoders skip it)
     for (fig, moves) <- edits.barMoves.toVector.sortBy(_._1); (bar, m) <- moves.toVector.sortBy(_._1) do
@@ -533,7 +713,9 @@ object LeaderboardEdits:
                     note      = kv.get("n").map(unesc),
                     turn      = kv.get("t").flatMap(v => if v == "-" then Some(None) else v.toDoubleOption.map(Some(_))),
                     direction = kv.get("d").flatMap(LeaderboardDirection.decode),
-                    pivot     = kv.get("p").flatMap(v => if v == "-" then Some(None) else v.toDoubleOption.map(Some(_)))
+                    pivot     = kv.get("p").flatMap(v => if v == "-" then Some(None) else v.toDoubleOption.map(Some(_))),
+                    handHold  = kv.get("hh").flatMap(v => if v == "-" then Some(None) else HandHoldChoice.parse(v).map(Some(_))),
+                    handLevel = kv.get("hl").flatMap(LeaderboardHandLevel.decode)
                   )
                   acc.set(unesc(figRaw), LeaderboardRowKey(bar, count), edit)
                 case _ => acc

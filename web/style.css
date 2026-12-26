@@ -442,3 +442,39 @@ button.edit-align-nudge { min-width: 24px; text-align: center; }
 button.edit-align-switch { padding: 2px 9px; font-size: 11px; font-weight: 700; background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 10px; cursor: pointer; }
 button.edit-align-switch.active { background: #0f766e; color: #ffffff; border-color: #5eead4; }
 .edit-align-controls { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+
+/* Status color directly on Foot select + Handhold / Level columns */
+.leaderboard-editor select.lb-foot.status-ok { background: #dcfce7; color: #166534; border-color: #86efac; font-weight: 700; }
+.leaderboard-editor select.lb-foot.status-exception { background: #fef08a; color: #854d0e; border-color: #facc15; font-weight: 700; }
+.leaderboard-editor select.lb-foot.status-flagged { background: #fecaca; color: #991b1b; border-color: #f87171; font-weight: 700; }
+.leaderboard-editor select.lb-handhold { max-width: 148px; padding: 4px 6px; font-size: 12px; font-weight: 600; background: #ffffff; color: #7e22ce; border: 1px solid #cbd5e1; border-radius: 5px; }
+.leaderboard-editor select.lb-level { max-width: 120px; padding: 4px 6px; font-size: 12px; font-weight: 600; background: #ffffff; color: #0f766e; border: 1px solid #cbd5e1; border-radius: 5px; }
+.leaderboard-editor .lb-bar-start-handhold { margin-left: 8px; font-size: 12px; font-weight: 600; color: #7e22ce; }
+.leaderboard-editor.follower .lb-bar-start-handhold { color: #be185d; }
+
+/* YouTube training clip (Yant y Polina (Poly Na), jose lunares 2) as the studio background, behind the transparent canvas */
+/* YouTube training clip (Yant y Polina (Poly Na), jose lunares 2) on the 3D Video Wall: the iframe box is mapped onto
+   the projected wall screen every frame (matrix3d). Above the canvas, below the menu bars (later fixed siblings). */
+/* #app.youtube-active makes #app a stacking context, so z-index -1 stays above the page background but below the canvas */
+#app.youtube-active { position: relative; z-index: 0; }
+.youtube-background { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.youtube-background .youtube-background-host { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #000; }
+.youtube-background .youtube-background-host iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.youtube-background-badge { position: fixed; left: 12px; bottom: 150px; pointer-events: auto; display: flex; gap: 10px; align-items: center; background: rgba(20, 24, 36, 0.82); padding: 4px 10px; border-radius: 8px; font-size: 12px; color: #eef; }
+.youtube-background .youtube-background-link { color: #8ab4ff; text-decoration: underline; }
+
+/* Tags: multi-tag filter button and popover */
+.panel.topbar button.tag-filter-toggle.active { background: #f5c542; color: #1d2230; font-weight: 600; }
+.tag-popover { position: fixed; z-index: 40; width: 540px; max-width: calc(100vw - 24px); max-height: 70vh; overflow-y: auto; background: rgba(20, 24, 36, 0.96); color: #eef; padding: 10px 12px; border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); font-size: 12px; }
+.tag-popover .tag-popover-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.tag-popover input.tag-search { flex: 1; background: #2c3347; color: #eef; border: 1px solid #4a5370; border-radius: 6px; padding: 4px 8px; }
+.tag-popover .tag-summary { color: #9aa4c4; margin-bottom: 6px; }
+.tag-popover .tag-facet { margin-bottom: 6px; }
+.tag-popover .tag-facet-label { font-size: 10px; letter-spacing: 0.04em; color: #9aa4c4; margin-bottom: 3px; }
+.tag-popover .tag-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag-popover button.tag-pill { padding: 2px 8px; font-size: 11px; border-radius: 999px; }
+.tag-popover button.tag-pill.active { background: #f5c542; color: #1d2230; border-color: #f5c542; font-weight: 600; }
+.tag-popover button.tag-pill:disabled { opacity: 0.4; cursor: default; }
+.tag-popover .tag-results { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; max-height: 30vh; overflow-y: auto; border-top: 1px solid #4a5370; padding-top: 6px; }
+.tag-popover button.tag-result { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 3px 6px; font-size: 12px; }
+.tag-popover .tag-result-tags { color: #9aa4c4; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%; }

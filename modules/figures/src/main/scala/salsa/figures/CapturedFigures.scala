@@ -94,6 +94,7 @@ object CapturedFigures:
     case CaptureSource.SmplxClothed => basicStepSmplxClothedCapture
     case CaptureSource.FlowHmrClothed => basicStepFlowHmrSmplxClothedCapture
     case CaptureSource.FlowHmrSmplh   => basicStepFlowHmrSmplhCapture
+    case CaptureSource.PromptHmrClothed => basicStepPromptHmrSmplxClothedCapture
 
   /** The GVHMR Basic Step on the clothed SMPL-X Neutral bodies (salsa_basic_gvhmr_smplx_clothed.glb carries the same
     * LeaderCapture / FollowerCapture animations as the plain SMPL-X GLB), same frames and beat calibration.
@@ -112,6 +113,14 @@ object CapturedFigures:
     source = CaptureSource.FlowHmrClothed
   )
   val basicStepFlowHmrSmplxClothedCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepFlowHmrSmplxClothedClip)
+
+  /** PromptHMR Basic Step on clothed SMPL-X Neutral (tools/mocap/convert_prompthmr_to_salsa_glb.py + clothed pipeline). */
+  val basicStepPromptHmrSmplxClothedClip: MotionClip = basicStepGvhmrClip.copy(
+    name = "PromptHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Basic",
+    asset = "mocap/salsa_basic_prompthmr_smplx_clothed.glb",
+    source = CaptureSource.PromptHmrClothed
+  )
+  val basicStepPromptHmrSmplxClothedCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepPromptHmrSmplxClothedClip)
 
   /** FlowHMR Basic Step on AMASS SMPL-H Neutral (with 30 animated finger joints & Foot Lock). */
   val basicStepFlowHmrSmplhClip: MotionClip = basicStepGvhmrClip.copy(
@@ -164,6 +173,24 @@ object CapturedFigures:
       secondsPerCount = crossbodyLeadSecondsPerCount)
   val crossbodyLeadSmplxClothedCapture: CapturedFigure = crossbodyLeadSmplxCapture.withClip(crossbodyLeadSmplxClothedClip)
 
+  /** FlowHMR Crossbody Lead on clothed SMPL-X Neutral. */
+  val crossbodyLeadFlowHmrSmplxClothedClip: MotionClip = crossbodyLeadSmplxClip.copy(
+    name = "FlowHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Crossbody Lead",
+    asset = "mocap/salsa_crossbody_lead_flowhmr_smplx_clothed.glb",
+    source = CaptureSource.FlowHmrClothed
+  )
+  val crossbodyLeadFlowHmrSmplxClothedCapture: CapturedFigure =
+    crossbodyLeadSmplxCapture.withClip(crossbodyLeadFlowHmrSmplxClothedClip)
+
+  /** PromptHMR Crossbody Lead on clothed SMPL-X Neutral; same frames and beat calibration as the GVHMR take of this video. */
+  val crossbodyLeadPromptHmrSmplxClothedClip: MotionClip = crossbodyLeadSmplxClip.copy(
+    name = "PromptHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Crossbody Lead",
+    asset = "mocap/salsa_crossbody_lead_prompthmr_smplx_clothed.glb",
+    source = CaptureSource.PromptHmrClothed
+  )
+  val crossbodyLeadPromptHmrSmplxClothedCapture: CapturedFigure =
+    crossbodyLeadSmplxCapture.withClip(crossbodyLeadPromptHmrSmplxClothedClip)
+
   /** The sources the Crossbody Lead take exists for. */
   val crossbodyLeadSources: Set[CaptureSource] = Set(CaptureSource.Smplx, CaptureSource.SmplxClothed)
 
@@ -201,6 +228,24 @@ object CapturedFigures:
       secondsPerCount = spotTurnSecondsPerCount)
   val spotTurnSmplxClothedCapture: CapturedFigure = spotTurnSmplxCapture.withClip(spotTurnSmplxClothedClip)
 
+  /** FlowHMR Spot Turn on clothed SMPL-X Neutral. */
+  val spotTurnFlowHmrSmplxClothedClip: MotionClip = spotTurnSmplxClip.copy(
+    name = "FlowHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Spot Turn",
+    asset = "mocap/salsa_spot_turn_flowhmr_smplx_clothed.glb",
+    source = CaptureSource.FlowHmrClothed
+  )
+  val spotTurnFlowHmrSmplxClothedCapture: CapturedFigure =
+    spotTurnSmplxCapture.withClip(spotTurnFlowHmrSmplxClothedClip)
+
+  /** PromptHMR Spot Turn on clothed SMPL-X Neutral; same frames and beat calibration as the GVHMR take of this video. */
+  val spotTurnPromptHmrSmplxClothedClip: MotionClip = spotTurnSmplxClip.copy(
+    name = "PromptHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Spot Turn",
+    asset = "mocap/salsa_spot_turn_prompthmr_smplx_clothed.glb",
+    source = CaptureSource.PromptHmrClothed
+  )
+  val spotTurnPromptHmrSmplxClothedCapture: CapturedFigure =
+    spotTurnSmplxCapture.withClip(spotTurnPromptHmrSmplxClothedClip)
+
   // ---------- She Goes, He Goes, She Goes (projects/she_goes, source video 7uao70wkAYE.mp4) ----------
 
   /** The She Goes, He Goes, She Goes figure name in the viewer (the Figure menu, activeFigure). */
@@ -236,6 +281,24 @@ object CapturedFigures:
       secondsPerCount = sheGoesSecondsPerCount)
   val sheGoesSmplxClothedCapture: CapturedFigure = sheGoesSmplxCapture.withClip(sheGoesSmplxClothedClip)
 
+  /** FlowHMR She Goes, He Goes, She Goes on clothed SMPL-X Neutral. */
+  val sheGoesFlowHmrSmplxClothedClip: MotionClip = sheGoesSmplxClip.copy(
+    name = "FlowHMR on clothed SMPL-X Neutral: Library of Dance Salsa - She Goes, He Goes, She Goes",
+    asset = "mocap/salsa_she_goes_flowhmr_smplx_clothed.glb",
+    source = CaptureSource.FlowHmrClothed
+  )
+  val sheGoesFlowHmrSmplxClothedCapture: CapturedFigure =
+    sheGoesSmplxCapture.withClip(sheGoesFlowHmrSmplxClothedClip)
+
+  /** PromptHMR She Goes, He Goes, She Goes on clothed SMPL-X Neutral; same frames and beat calibration as the GVHMR take of this video. */
+  val sheGoesPromptHmrSmplxClothedClip: MotionClip = sheGoesSmplxClip.copy(
+    name = "PromptHMR on clothed SMPL-X Neutral: Library of Dance Salsa - She Goes, He Goes, She Goes",
+    asset = "mocap/salsa_she_goes_prompthmr_smplx_clothed.glb",
+    source = CaptureSource.PromptHmrClothed
+  )
+  val sheGoesPromptHmrSmplxClothedCapture: CapturedFigure =
+    sheGoesSmplxCapture.withClip(sheGoesPromptHmrSmplxClothedClip)
+
   // ---------- Behind-the-Back Hand Change, Spot Turn (projects/behind_the_back, source video hKbFzo9D75s.mp4) ----------
 
   /** The Behind-the-Back Hand Change, Spot Turn figure name in the viewer (the Figure menu, activeFigure). */
@@ -269,6 +332,24 @@ object CapturedFigures:
       secondsPerCount = behindTheBackSpotTurnSecondsPerCount)
   val behindTheBackSpotTurnSmplxClothedCapture: CapturedFigure =
     behindTheBackSpotTurnSmplxCapture.withClip(behindTheBackSpotTurnSmplxClothedClip)
+
+  /** FlowHMR Behind-the-Back Hand Change, Spot Turn on clothed SMPL-X Neutral. */
+  val behindTheBackSpotTurnFlowHmrSmplxClothedClip: MotionClip = behindTheBackSpotTurnSmplxClip.copy(
+    name = "FlowHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Behind-the-Back Hand Change, Spot Turn",
+    asset = "mocap/salsa_behind_the_back_flowhmr_smplx_clothed.glb",
+    source = CaptureSource.FlowHmrClothed
+  )
+  val behindTheBackSpotTurnFlowHmrSmplxClothedCapture: CapturedFigure =
+    behindTheBackSpotTurnSmplxCapture.withClip(behindTheBackSpotTurnFlowHmrSmplxClothedClip)
+
+  /** PromptHMR Behind-the-Back Hand Change, Spot Turn on clothed SMPL-X Neutral; same frames and beat calibration as the GVHMR take of this video. */
+  val behindTheBackSpotTurnPromptHmrSmplxClothedClip: MotionClip = behindTheBackSpotTurnSmplxClip.copy(
+    name = "PromptHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Behind-the-Back Hand Change, Spot Turn",
+    asset = "mocap/salsa_behind_the_back_prompthmr_smplx_clothed.glb",
+    source = CaptureSource.PromptHmrClothed
+  )
+  val behindTheBackSpotTurnPromptHmrSmplxClothedCapture: CapturedFigure =
+    behindTheBackSpotTurnSmplxCapture.withClip(behindTheBackSpotTurnPromptHmrSmplxClothedClip)
 
   // ---------- Inside Turn (projects/inside_turn, source video WOCDyNzcKp0.mp4) ----------
 
@@ -304,6 +385,24 @@ object CapturedFigures:
   val insideTurnSmplxClothedCapture: CapturedFigure =
     insideTurnSmplxCapture.withClip(insideTurnSmplxClothedClip)
 
+  /** FlowHMR Inside Turn on clothed SMPL-X Neutral. */
+  val insideTurnFlowHmrSmplxClothedClip: MotionClip = insideTurnSmplxClip.copy(
+    name = "FlowHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Inside Turn",
+    asset = "mocap/salsa_inside_turn_flowhmr_smplx_clothed.glb",
+    source = CaptureSource.FlowHmrClothed
+  )
+  val insideTurnFlowHmrSmplxClothedCapture: CapturedFigure =
+    insideTurnSmplxCapture.withClip(insideTurnFlowHmrSmplxClothedClip)
+
+  /** PromptHMR Inside Turn on clothed SMPL-X Neutral; same frames and beat calibration as the GVHMR take of this video. */
+  val insideTurnPromptHmrSmplxClothedClip: MotionClip = insideTurnSmplxClip.copy(
+    name = "PromptHMR on clothed SMPL-X Neutral: Library of Dance Salsa - Inside Turn",
+    asset = "mocap/salsa_inside_turn_prompthmr_smplx_clothed.glb",
+    source = CaptureSource.PromptHmrClothed
+  )
+  val insideTurnPromptHmrSmplxClothedCapture: CapturedFigure =
+    insideTurnSmplxCapture.withClip(insideTurnPromptHmrSmplxClothedClip)
+
   /** The capture of a take on a source; a take the source lacks falls back to its Basic Step. */
   def forTake(source: CaptureSource, take: String): CapturedFigure = (source, take) match
     case (CaptureSource.Smplx, "crossbody-lead")                   => crossbodyLeadSmplxCapture
@@ -316,9 +415,14 @@ object CapturedFigures:
     case (CaptureSource.SmplxClothed, "behind-the-back-spot-turn") => behindTheBackSpotTurnSmplxClothedCapture
     case (CaptureSource.Smplx, "inside-turn")                      => insideTurnSmplxCapture
     case (CaptureSource.SmplxClothed, "inside-turn")               => insideTurnSmplxClothedCapture
-    case (CaptureSource.FlowHmrClothed, "crossbody-lead")          => crossbodyLeadSmplxClothedCapture
-    case (CaptureSource.FlowHmrClothed, "spot-turn")               => spotTurnSmplxClothedCapture
-    case (CaptureSource.FlowHmrClothed, "she-goes")                => sheGoesSmplxClothedCapture
-    case (CaptureSource.FlowHmrClothed, "behind-the-back-spot-turn") => behindTheBackSpotTurnSmplxClothedCapture
-    case (CaptureSource.FlowHmrClothed, "inside-turn")             => insideTurnSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "crossbody-lead")            => crossbodyLeadFlowHmrSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "spot-turn")                 => spotTurnFlowHmrSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "she-goes")                  => sheGoesFlowHmrSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "behind-the-back-spot-turn") => behindTheBackSpotTurnFlowHmrSmplxClothedCapture
+    case (CaptureSource.FlowHmrClothed, "inside-turn")               => insideTurnFlowHmrSmplxClothedCapture
+    case (CaptureSource.PromptHmrClothed, "crossbody-lead")            => crossbodyLeadPromptHmrSmplxClothedCapture
+    case (CaptureSource.PromptHmrClothed, "spot-turn")                 => spotTurnPromptHmrSmplxClothedCapture
+    case (CaptureSource.PromptHmrClothed, "she-goes")                  => sheGoesPromptHmrSmplxClothedCapture
+    case (CaptureSource.PromptHmrClothed, "behind-the-back-spot-turn") => behindTheBackSpotTurnPromptHmrSmplxClothedCapture
+    case (CaptureSource.PromptHmrClothed, "inside-turn")               => insideTurnPromptHmrSmplxClothedCapture
     case _                                                         => forSource(source)

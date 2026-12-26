@@ -121,3 +121,14 @@ class CaptureControlsSpec extends AnyFunSuite with Matchers:
     an[IllegalArgumentException] should be thrownBy
       figure.capturedFrom(gvhmr, firstCountAt = 9.0, secondsPerCount = 0.5)
   }
+
+  test("a looping capture holds its first count for a slightly negative position instead of jumping to the range end") {
+    captured.clipTimeAt(-0.05) shouldBe captured.clipTimeAt(0.0) +- 1e-9
+    captured.clipTimeAt(-0.5) shouldBe captured.clipTimeAt(0.0) +- 1e-9
+    captured.countAt(-0.05) shouldBe 1
+    val back = captured.onCounts(5, 8)
+    back.clipTimeAt(-0.1) shouldBe back.clipTimeAt(0.0) +- 1e-9
+    // whole loops still wrap as before
+    captured.clipTimeAt(8.0) shouldBe captured.clipTimeAt(0.0) +- 1e-9
+    captured.clipTimeAt(8.25) shouldBe captured.clipTimeAt(0.25) +- 1e-9
+  }

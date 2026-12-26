@@ -58,6 +58,17 @@ object CaptureBeatSchedule:
   def lockErrors(playback: CapturePlayback, ticks: Vector[CaptureTick]): Int =
     ticks.count(t => playback.countAt(t.time + 1e-6) != t.figureCount)
 
+  /** The metronome clicks of the ticks (on the counts only), on the capture's count clock: the same times and figure
+    * counts as the spoken counts (voice), so a click and its word always fall together, also with a count range, bar,
+    * once/loop or phase offset. The click's level follows the figure count: accented on 1 and 5, soft on 4 and 8.
+    * beat is the playback position (what Retime uses to reschedule after a tempo change).
+    */
+  def clicks(ticks: Vector[CaptureTick]): Vector[Click] =
+    ticks.filter(_.onCount).map { t =>
+      val c = t.figureCount
+      Click(t.time, math.round(t.position), c, c == 1 || c == 5)
+    }
+
   /** The spoken counts of the ticks (on the counts only), in the given language. */
   def voice(ticks: Vector[CaptureTick], language: CountLanguage = CountLanguage.Default): Vector[VoiceEvent] =
     ticks.filter(_.onCount).map(t => VoiceEvent(t.time, math.round(t.position), t.figureCount, language))

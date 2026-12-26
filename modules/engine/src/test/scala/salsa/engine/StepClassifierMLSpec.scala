@@ -201,3 +201,20 @@ class StepClassifierMLSpec extends AnyFlatSpec with Matchers with OptionValues:
     json should include("\"source\":\"unified\"")
     json should include("\"footprintEdit\":")
     json should include("\"pivotDeg\":-180.00")
+
+  "StepClassifierBundle.parseJson (with handHold and handLevel)" should "parse handHold and handLevel predictions" in {
+    val json =
+      """{
+        |  "version": 2,
+        |  "predictions": [
+        |    {"figure": "Inside Turn", "role": "Leader", "bar": 1, "count": 1, "category": "Step", "foot": "Left", "direction": "Forward", "pivot": 0.0, "confidence": 0.99, "handHold": "BothHands", "handLevel": "SolarPlexus"},
+        |    {"figure": "Inside Turn", "role": "Leader", "bar": 1, "count": 2, "category": "Rock", "foot": "Right", "direction": "None", "pivot": 0.0, "confidence": 0.98, "handHold": "BothHands", "handLevel": "Halo"}
+        |  ]
+        |}""".stripMargin
+    val bundle = StepClassifierBundle.parseJson(json)
+    val m = bundle.forFigure("Inside Turn", Dancer.Leader)
+    m((1, 1)).handHold shouldBe Some(HandHold.BothHands)
+    m((1, 1)).handLevel shouldBe Some(HandPlane.SolarPlexus)
+    m((1, 2)).handLevel shouldBe Some(HandPlane.Halo)
+  }
+

@@ -1,7 +1,8 @@
 package salsa.web
 
 import org.scalajs.dom
-import salsa.engine.{BeatClock, Click, ClickCursor}
+import salsa.dsl.CapturedFigure
+import salsa.engine.{BeatClock, CaptureAudioCursor, CaptureBeatSchedule, CapturePlayback, Click, ClickCursor}
 import salsa.engine.music.{MusicSchedule, Retime}
 import scala.collection.mutable
 import scala.scalajs.js
@@ -15,6 +16,12 @@ final class ClickPlayer:
     */
   private val pending = mutable.ArrayBuffer.empty[(dom.OscillatorNode, Retime.Scheduled)]
   private var lastClock: Option[BeatClock] = None
+  /** Capture mode: the clicks follow the captured figure's count clock (range, bar, once, phase), like band and voice. */
+  private var captureCursor: CaptureAudioCursor   = CaptureAudioCursor()
+  private var lastCapture: Option[CapturedFigure] = None
+  private var captureMode                         = false
+  /** Debug log of scheduled clicks: (count, beat, time, level, capture). */
+  val scheduled = mutable.ArrayBuffer.empty[js.Dictionary[js.Any]]
   /** The same look-ahead as the band and the count voice (MusicSchedule.LookAhead), so all three agree on every beat. */
   val LookAhead: Double                     = MusicSchedule.LookAhead
 
@@ -27,6 +34,7 @@ final class ClickPlayer:
   /** A new Play: scheduling restarts at the clock's start beat (from, the start time, is no longer needed). */
   def reset(from: Double): Unit =
     cursor = ClickCursor()
+    captureCursor = CaptureAudioCursor()
     pending.clear()
     lastClock = None
 
@@ -36,6 +44,7 @@ final class ClickPlayer:
     */
   def pump(clock: BeatClock): Unit =
     val c = context
+    leaveCaptureMode(c.currentTime)
     // a tempo change (the clock was re-anchored): clicks that have not sounded yet are scheduled again on the new clock
     if cursor.scheduledUntil.isDefined && lastClock.exists(_ != clock) then retime(c.currentTime)
     lastClock = Some(clock)
@@ -43,6 +52,53 @@ final class ClickPlayer:
     cursor = next
     clicks.foreach(play(c, _))
     if pending.nonEmpty then pending.filterInPlace(_._2.start > c.currentTime)
+
+  /** Capture mode of the main viewer (a capture model or a video clip): every ~25 ms with the running clock (None while
+    * paused). The clicks are placed on the captured figure's count clock (CaptureBeatSchedule.clicks), the same ticks
+    * the band and the count voice use, so the metronome is heard on every capture and stays locked to the counts.
+    * Pause, a capture change and a tempo change behave like the band: pending clicks are cancelled and, after a tempo
+    * change, scheduled again on the new clock.
+    */
+  def pumpCapture(clock: Option[BeatClock], captured: CapturedFigure): Unit =
+    // before the first Play there is no AudioContext yet (it is created by the Play gesture): nothing to schedule
+    if started || clock.isDefined then pumpCaptureStarted(clock, captured)
+
+  private def pumpCaptureStarted(clock: Option[BeatClock], captured: CapturedFigure): Unit =
+    val c   = context
+    val now = c.currentTime
+    if !captureMode || !lastCapture.contains(captured) then
+      // entering capture mode or another capture: clicks still to come are dropped, both cursors start over
+      stopPending(now)
+      cursor = ClickCursor()
+      captureCursor = CaptureAudioCursor()
+      lastCapture = Some(captured)
+      captureMode = true
+    val wasRunning = captureCursor.running
+    if wasRunning && clock.exists(cl => lastClock.exists(_ != cl)) then
+      val cancelled = stopPending(now)
+      captureCursor = CaptureAudioCursor(Retime.resumeFrom(captureCursor.scheduledUntil, cancelled))
+    lastClock = clock
+    val playback      = clock.map(CapturePlayback(captured, _))
+    val (next, ticks) = captureCursor.pump(playback, now, LookAhead)
+    captureCursor = next
+    CaptureBeatSchedule.clicks(ticks).foreach(play(c, _))
+    if pending.nonEmpty then pending.filterInPlace(_._2.start > now)
+
+  /** Leaving capture mode (procedural dancers): capture clicks still to come are dropped, the plain cursor starts over. */
+  private def leaveCaptureMode(now: Double): Unit =
+    if captureMode then
+      stopPending(now)
+      cursor = ClickCursor()
+      captureCursor = CaptureAudioCursor()
+      lastCapture = None
+      captureMode = false
+
+  /** Stops the clicks that have not sounded yet; returns their beats and start times. */
+  private def stopPending(now: Double): Vector[Retime.Scheduled] =
+    val cancelled = pending.filter(_._2.start > now).map(_._2).toVector
+    pending.foreach { (osc, s) => if s.start > now then try osc.stop(0) catch case _: Throwable => () }
+    pending.filterInPlace(_._2.start <= now)
+    cancelled
 
   private def retime(now: Double): Unit =
     val cancelled = pending.filter(_._2.start > now)
@@ -76,3 +132,6 @@ final class ClickPlayer:
     osc.start(t)
     osc.stop(t + s.stop)
     pending += ((osc, Retime.Scheduled(click.beat.toDouble, t)))
+    scheduled += js.Dictionary("count" -> click.count, "beat" -> click.beat.toDouble, "time" -> t,
+      "level" -> click.level.toString, "capture" -> captureMode)
+    if scheduled.size > 200 then scheduled.remove(0)

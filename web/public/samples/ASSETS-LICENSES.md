@@ -27,40 +27,22 @@ Converted to mono 16-bit WAV at 22.05 kHz with macOS afconvert; nothing else was
 Nothing in Salsa Studio is taken from Salsa 360 (Salsa Vida); the patterns are own transcriptions of the standard
 salsa patterns.
 
-## Count voice (German, "eins" ... "acht")
+## Count voice (German and Spanish) — ElevenLabs "Lily" (since 2026-12-26)
 
-Files: count-de/count-1.wav ... count-de/count-8.wav. Source: **Lingua Libre** recordings by **Sebastian Wallroth**
-on Wikimedia Commons, each **CC0** (checked via the Commons API, extmetadata License = cc0, on 2026-12-12).
+Files: count-de/count-1.wav ... count-de/count-8.wav ("eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht") and
+count-es/count-1.wav ... count-es/count-8.wav ("uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho").
 
-| File | Commons page | Direct URL | Licence |
-|---|---|---|---|
-| count-de/count-1.wav | https://commons.wikimedia.org/wiki/File:LL-Q188_(deu)-Sebastian_Wallroth-eins.wav | https://upload.wikimedia.org/wikipedia/commons/5/5c/LL-Q188_%28deu%29-Sebastian_Wallroth-eins.wav | CC0 |
-| count-de/count-2.wav | https://commons.wikimedia.org/wiki/File:LL-Q188_(deu)-Sebastian_Wallroth-zwei.wav | https://upload.wikimedia.org/wikipedia/commons/5/5d/LL-Q188_%28deu%29-Sebastian_Wallroth-zwei.wav | CC0 |
-| count-de/count-3.wav | https://commons.wikimedia.org/wiki/File:LL-Q188_(deu)-Sebastian_Wallroth-drei.wav | https://upload.wikimedia.org/wikipedia/commons/d/db/LL-Q188_%28deu%29-Sebastian_Wallroth-drei.wav | CC0 |
-| count-de/count-4.wav | https://commons.wikimedia.org/wiki/File:LL-Q188_(deu)-Sebastian_Wallroth-vier.wav | https://upload.wikimedia.org/wikipedia/commons/a/a3/LL-Q188_%28deu%29-Sebastian_Wallroth-vier.wav | CC0 |
-| count-de/count-5.wav | https://commons.wikimedia.org/wiki/File:LL-Q188_(deu)-Sebastian_Wallroth-fünf.wav | https://upload.wikimedia.org/wikipedia/commons/7/7c/LL-Q188_%28deu%29-Sebastian_Wallroth-f%C3%BCnf.wav | CC0 |
-| count-de/count-6.wav | https://commons.wikimedia.org/wiki/File:LL-Q188_(deu)-Sebastian_Wallroth-sechs.wav | https://upload.wikimedia.org/wikipedia/commons/9/90/LL-Q188_%28deu%29-Sebastian_Wallroth-sechs.wav | CC0 |
-| count-de/count-7.wav | https://commons.wikimedia.org/wiki/File:LL-Q188_(deu)-Sebastian_Wallroth-sieben.wav | https://upload.wikimedia.org/wikipedia/commons/5/53/LL-Q188_%28deu%29-Sebastian_Wallroth-sieben.wav | CC0 |
-| count-de/count-8.wav | https://commons.wikimedia.org/wiki/File:LL-Q188_(deu)-Sebastian_Wallroth-acht.wav | https://upload.wikimedia.org/wikipedia/commons/e/e0/LL-Q188_%28deu%29-Sebastian_Wallroth-acht.wav | CC0 |
+Source: generated with the **ElevenLabs** text-to-speech API, voice **Lily** (voice id pFZP5JQG7iQjIQuC4Bku, a premade
+ElevenLabs voice), model **eleven_multilingual_v2**, language code de / es, one request per word ("Eins.", ... "Ocho."),
+voice settings stability 0.65, similarity 0.8, style 0, speaker boost on, speed 1.15. Use of the generated audio is
+governed by the ElevenLabs terms of the account's plan.
 
-Processing (offline, Python wave module + macOS afconvert): resampled to mono 16-bit 22.05 kHz; leading silence cut
-(onset = first 5 ms window above 5 % of the peak envelope, 3 ms pre-roll kept, 3 ms fade-in); trailing silence cut
-(last window above 3 % of the peak + 20 ms) with a 60 ms cosine fade-out. No tail cap: the longest words (eins 0.84 s,
-sieben 0.69 s) would be cut audibly at 0.45 s, so they may overlap the next beat, fading out. Loudness: RMS normalised
-to 0.15 with a peak ceiling of 0.95 (eins, fünf, acht are peak-limited and a little quieter).
+Processing (offline, Python numpy/scipy + ffmpeg): decoded to mono 22.05 kHz; leading silence cut (first 5 ms window above
+2 % of the peak, 2 ms pre-roll, 1.5 ms fade-in); trailing silence cut (last window above 1.5 % of the peak + 25 ms);
+words longer than 0.40 s shortened with pitch-preserving ffmpeg atempo (German "sieben" 1.115x; Spanish "cinco" and
+"seis" 1.135x, "siete" 1.365x); 30 ms cosine fade-out; each clip normalised to an active RMS of -17 dB with a peak
+ceiling of -1 dBFS. Written as mono 16-bit WAV at 22.05 kHz (the format the player loads). All 16 clips are between
+0.306 s and 0.416 s long, with leading silence between 1.5 ms and 6.6 ms.
 
-## Count voice (Spanish) — "Numbers in Spanish" by sergeeo (CC BY 3.0)
-
-Files: count-es/count-1.wav ... count-es/count-8.wav ("uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho"; female voice).
-
-**Attribution (required by CC BY 3.0):** Spanish count voice: "Numbers in Spanish" by sergeeo
-(https://freesound.org/people/sergeeo/sounds/177270/), licensed under CC BY 3.0
-(https://creativecommons.org/licenses/by/3.0/). Cut into per-count clips and loudness-normalized.
-
-The clips were cut from the **Freesound HQ preview** (MP3) of that recording (uno to diez, about 15.3 s). Processing (offline,
-ffmpeg silencedetect + Python): the eight words were located by silence detection (-38 dB) and identified by their position in the
-sequence; each was cut out, resampled to mono 16-bit 22.05 kHz WAV (same format as the German set), leading silence cut
-(onset = first 5 ms window above 5 % of the peak envelope, 3 ms pre-roll, 3 ms fade-in), trailing silence cut (last window
-above 3 % of the peak + 20 ms) with a 60 ms cosine fade-out, RMS normalised to 0.15 with a peak ceiling of 0.95 (like the German
-clips). Durations: uno 0.557 s, dos 0.612 s, tres 0.522 s, cuatro 0.502 s, cinco 0.587 s, seis 0.701 s, siete 0.557 s,
-ocho 0.532 s (all under 0.85 s). The earlier macOS text-to-speech placeholders were removed. Not copied from Salsa 360.
+The previous sets (German: Lingua Libre / Sebastian Wallroth, CC0; Spanish: "Numbers in Spanish" by sergeeo, Freesound,
+CC BY 3.0) were replaced and are backed up outside the repository.

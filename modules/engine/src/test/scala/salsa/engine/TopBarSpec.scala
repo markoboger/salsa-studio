@@ -12,6 +12,7 @@ class TopBarSpec extends AnyFunSuite:
         TopBar.Item.Position,
         TopBar.Item.HandHold,
         TopBar.Item.Variation,
+        TopBar.Item.Tags,
         TopBar.Item.Figure,
         TopBar.Item.Travel,
         TopBar.Item.Visibility,
@@ -69,12 +70,22 @@ class TopBarSpec extends AnyFunSuite:
     assert(TopBar.caption(TopBar.Item.HandHold) == Some("Handholds"))
     assert(TopBar.caption(TopBar.Item.Figure) == Some("Steps"))
     assert(TopBar.caption(TopBar.Item.Variation) == Some("Figure"))
+    assert(TopBar.caption(TopBar.Item.Tags) == Some("Tags"))
     assert(TopBar.caption(TopBar.Item.Travel) == Some("Variant"))
     Seq(TopBar.Item.Title, TopBar.Item.Visibility, TopBar.Item.Camera, TopBar.Item.Edit).foreach(i => assert(TopBar.caption(i) == None))
-    assert(TopBar.Items.flatMap(TopBar.caption) == Vector("Style", "Position", "Handholds", "Figure", "Steps", "Variant"))
+    assert(TopBar.Items.flatMap(TopBar.caption) == Vector("Style", "Position", "Handholds", "Figure", "Tags", "Steps", "Variant"))
   }
 
   test("the camera view is a row of five radio buttons labelled Standard, Top, Side, Leader, Follower") {
     assert(CameraPreset.Radios.map(_.label) == Vector("Standard", "Top", "Side", "Leader", "Follower", "Video", "Leaderboard", "Followerboard"))
   }
 
+
+class TopBarTagsItemSpec extends AnyFunSuite:
+  test("the Tags button sits directly after the Figure dropdown (Figur) and before Step, captioned Tags") {
+    val i = TopBar.Items.indexOf(TopBar.Item.Tags)
+    assert(TopBar.Items(i - 1) == TopBar.Item.Variation)
+    assert(TopBar.Items(i + 1) == TopBar.Item.Figure)
+    assert(TopBar.Item.Tags.label == "Tags")
+    assert(TopBar.caption(TopBar.Item.Tags) == Some("Tags"))
+  }

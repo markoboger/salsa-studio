@@ -1,0 +1,8858 @@
+{
+ "version": 1,
+ "generator": "generate_tags.py",
+ "clipCount": 247,
+ "catalogClipCount": 237,
+ "facets": [
+  "Style",
+  "Level",
+  "Figure",
+  "Element",
+  "Position"
+ ],
+ "taxonomy": {
+  "Style": [
+   {
+    "id": "cuban",
+    "tag": "Cuban",
+    "description": "Cuban salsa / Casino, circular figures (Rueda de Casino vocabulary)",
+    "count": 85
+   },
+   {
+    "id": "linear",
+    "tag": "Linear",
+    "description": "Linear salsa (slot), Cross-Body based",
+    "count": 162
+   },
+   {
+    "id": "on1",
+    "tag": "On1",
+    "description": "Taught and counted On1 (explicit in the source titles)",
+    "count": 75
+   }
+  ],
+  "Level": [
+   {
+    "id": "basic",
+    "tag": "Basic",
+    "description": "Beginner level (Dance Dojo 'Beginner', basic steps, first figures)",
+    "count": 57
+   },
+   {
+    "id": "intermediate",
+    "tag": "Intermediate",
+    "description": "Intermediate level",
+    "count": 147
+   },
+   {
+    "id": "advanced",
+    "tag": "Advanced",
+    "description": "Advanced level (Dance Dojo 'Advanced', 'complicado' / 'con sabor' figures, long combinations)",
+    "count": 43
+   }
+  ],
+  "Figure": [
+   {
+    "id": "basic-step",
+    "tag": "Basic Step",
+    "description": "Basic step in any variant (Side, Back, Cumbia, closed/open Cuban basic)",
+    "count": 13
+   },
+   {
+    "id": "cross-body-lead",
+    "tag": "Cross Body Lead",
+    "description": "Cross Body Lead and variants (Reverse, Repeated, Cross-Body Transition)",
+    "count": 20
+   },
+   {
+    "id": "right-turn",
+    "tag": "Right Turn",
+    "description": "Follower's or leader's right / outside turn",
+    "count": 9
+   },
+   {
+    "id": "left-turn",
+    "tag": "Left Turn",
+    "description": "Left / inside turn",
+    "count": 15
+   },
+   {
+    "id": "spot-turn",
+    "tag": "Spot Turn",
+    "description": "Spot turn (incl. back spot turn, chained spot turns)",
+    "count": 12
+   },
+   {
+    "id": "double-triple-turn",
+    "tag": "Double / Triple Turn",
+    "description": "Double or triple turns, 360",
+    "count": 14
+   },
+   {
+    "id": "free-spin",
+    "tag": "Free Spin",
+    "description": "Free spin of the follower",
+    "count": 8
+   },
+   {
+    "id": "dile-que-no",
+    "tag": "Dile Que No",
+    "description": "Dile Que No (Cuban Cross Body Lead equivalent)",
+    "count": 1
+   },
+   {
+    "id": "guapea",
+    "tag": "Guapea",
+    "description": "Guapea",
+    "count": 2
+   },
+   {
+    "id": "enchufla",
+    "tag": "Enchufla",
+    "description": "Enchufla and combinations starting with Enchufla",
+    "count": 8
+   },
+   {
+    "id": "vacilala",
+    "tag": "Vacilala",
+    "description": "Vacilala / Vacila / Vacilan los dos",
+    "count": 5
+   },
+   {
+    "id": "exhibela",
+    "tag": "Exhibela",
+    "description": "Exhibela",
+    "count": 1
+   },
+   {
+    "id": "paseala",
+    "tag": "Paseala",
+    "description": "Paseala / Pasea figures (walk-around)",
+    "count": 6
+   },
+   {
+    "id": "prima",
+    "tag": "Prima",
+    "description": "Prima and Prima con la hermana / familia",
+    "count": 3
+   },
+   {
+    "id": "setenta",
+    "tag": "Setenta",
+    "description": "Setenta (70) family",
+    "count": 10
+   },
+   {
+    "id": "sombrero",
+    "tag": "Sombrero",
+    "description": "Sombrero family (incl. Corona, Juana la Cubana, Sombrero Neck Roll)",
+    "count": 13
+   },
+   {
+    "id": "coca-cola",
+    "tag": "Coca-Cola",
+    "description": "Coca-Cola turn and figures containing it",
+    "count": 3
+   },
+   {
+    "id": "dedo",
+    "tag": "Dedo",
+    "description": "Dedo / El Uno, El Dos ... finger-count figures",
+    "count": 7
+   },
+   {
+    "id": "siete",
+    "tag": "Siete",
+    "description": "Siete family",
+    "count": 6
+   },
+   {
+    "id": "bayamo",
+    "tag": "Bayamo",
+    "description": "Bayamo",
+    "count": 2
+   },
+   {
+    "id": "candado",
+    "tag": "Candado",
+    "description": "Candado (lock / embrace)",
+    "count": 2
+   },
+   {
+    "id": "copa",
+    "tag": "Copa",
+    "description": "Copa family (Cradle Copa, Rainbow Copa, Free Copa)",
+    "count": 6
+   },
+   {
+    "id": "ochos",
+    "tag": "Ochos",
+    "description": "Ochos (Cuban eights, leader or follower solo)",
+    "count": 5
+   },
+   {
+    "id": "shoulder-catch",
+    "tag": "Shoulder Catch",
+    "description": "Shoulder catch",
+    "count": 5
+   },
+   {
+    "id": "change-of-place",
+    "tag": "Change of Place",
+    "description": "Change of Place / Position Change",
+    "count": 4
+   },
+   {
+    "id": "suave",
+    "tag": "Suave",
+    "description": "Suave (The Suave, Senor Suave, El Suave)",
+    "count": 3
+   },
+   {
+    "id": "arch-turn",
+    "tag": "Arch Turn",
+    "description": "Arch turn",
+    "count": 8
+   },
+   {
+    "id": "cradle",
+    "tag": "Cradle",
+    "description": "Cradle position / cradle figures",
+    "count": 6
+   },
+   {
+    "id": "dishrag",
+    "tag": "Dishrag",
+    "description": "Dishrag",
+    "count": 5
+   },
+   {
+    "id": "matador",
+    "tag": "Matador",
+    "description": "Matador",
+    "count": 3
+   },
+   {
+    "id": "sweetheart",
+    "tag": "Sweetheart",
+    "description": "Sweetheart",
+    "count": 4
+   },
+   {
+    "id": "windows",
+    "tag": "Windows",
+    "description": "Windows",
+    "count": 3
+   },
+   {
+    "id": "mixmaster",
+    "tag": "Mixmaster",
+    "description": "Mixmaster",
+    "count": 3
+   },
+   {
+    "id": "he-goes-she-goes",
+    "tag": "He Goes She Goes",
+    "description": "He Goes, She Goes",
+    "count": 3
+   },
+   {
+    "id": "hammerlock",
+    "tag": "Hammerlock",
+    "description": "Hammerlock",
+    "count": 2
+   },
+   {
+    "id": "wrap",
+    "tag": "Wrap",
+    "description": "Wrap / pretzel / barrel wrap",
+    "count": 15
+   },
+   {
+    "id": "mariposa",
+    "tag": "Mariposa",
+    "description": "Mariposa / butterfly",
+    "count": 3
+   },
+   {
+    "id": "crossed-hands",
+    "tag": "Crossed Hands",
+    "description": "Figures danced from a crossed two-hand hold (Cuban 'con dos manos cruzadas')",
+    "count": 11
+   },
+   {
+    "id": "dip",
+    "tag": "Dip",
+    "description": "Dip",
+    "count": 5
+   },
+   {
+    "id": "new-york",
+    "tag": "New York",
+    "description": "New York walk / side break",
+    "count": 1
+   },
+   {
+    "id": "hesitation",
+    "tag": "Hesitation",
+    "description": "Hesitation / checks",
+    "count": 3
+   }
+  ],
+  "Element": [
+   {
+    "id": "turn",
+    "tag": "Turn",
+    "description": "Contains any turn or spin",
+    "count": 144
+   },
+   {
+    "id": "hand-change",
+    "tag": "Hand Change",
+    "description": "Hand change / behind-the-back hand change / hand switch",
+    "count": 21
+   },
+   {
+    "id": "walk-traveling",
+    "tag": "Walk / Traveling",
+    "description": "Traveling figures, walks, paseos",
+    "count": 19
+   },
+   {
+    "id": "break",
+    "tag": "Break",
+    "description": "Breaks (back break, crossover break, fallaway break)",
+    "count": 5
+   },
+   {
+    "id": "armwork-styling",
+    "tag": "Armwork / Styling",
+    "description": "Arm work, hand styling, shines for the arms",
+    "count": 13
+   },
+   {
+    "id": "combination",
+    "tag": "Combination",
+    "description": "Combination of several figures in one clip",
+    "count": 32
+   }
+  ],
+  "Position": [
+   {
+    "id": "closed-position",
+    "tag": "Closed Position",
+    "description": "Starts / danced in closed position",
+    "count": 3
+   },
+   {
+    "id": "open-position",
+    "tag": "Open Position",
+    "description": "Starts / danced in open position",
+    "count": 2
+   },
+   {
+    "id": "cuddle-position",
+    "tag": "Cuddle Position",
+    "description": "Cuddle / embracing position",
+    "count": 6
+   }
+  ]
+ },
+ "aliases": {
+  "70": "Setenta",
+  "abierto": "Open Position",
+  "abrazando": "Cuddle Position",
+  "basico": "Basic",
+  "beginner": "Basic",
+  "butterfly": "Mariposa",
+  "candado": "Candado",
+  "casino": "Cuban",
+  "cerrado": "Closed Position",
+  "coca cola": "Coca-Cola",
+  "coca-cola": "Coca-Cola",
+  "combination": "Combination",
+  "combo": "Combination",
+  "copa": "Copa",
+  "corona": "Sombrero",
+  "cross body": "Cross Body Lead",
+  "cross-body": "Cross Body Lead",
+  "crossbody": "Cross Body Lead",
+  "cubana": "Cuban",
+  "cuddle": "Cuddle Position",
+  "dile que no": "Dile Que No",
+  "dip": "Dip",
+  "el dos": "Dedo",
+  "el uno": "Dedo",
+  "enchufla": "Enchufla",
+  "giro": "Turn",
+  "inside turn": "Left Turn",
+  "la style": "Linear",
+  "mariposa": "Mariposa",
+  "ny style": "Linear",
+  "ocho": "Ochos",
+  "on 1": "On1",
+  "on-1": "On1",
+  "outside turn": "Right Turn",
+  "pasea": "Paseala",
+  "paseala": "Paseala",
+  "pretzel": "Wrap",
+  "rueda": "Cuban",
+  "setenta": "Setenta",
+  "sombrero": "Sombrero",
+  "vacila": "Vacilala",
+  "vuelta": "Turn"
+ },
+ "authors": {
+  "Library of Dance": 84,
+  "Dance Dojo": 75,
+  "jose lunares 2": 54,
+  "Yant y Polina (Poly Na)": 30,
+  "Salsa Studio": 4
+ },
+ "clips": {
+  "yt:dance_dojo_on1:01": {
+   "id": "yt:dance_dojo_on1:01",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Basic Salsa Steps for Beginners On1 - Side Basic & Front-Back Basic",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Basic Step"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "basic-step"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:02": {
+   "id": "yt:dance_dojo_on1:02",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Dancing Basic Steps for Beginners On1 - Back Basic & Cumbia Basic",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Basic Step"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "basic-step"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:03": {
+   "id": "yt:dance_dojo_on1:03",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Turns and Spins for Beginners On1 - 5 Basic Right Turns",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Right Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "right-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Right Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:04": {
+   "id": "yt:dance_dojo_on1:04",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Cross Body Lead On1 - Beginner Salsa Steps for Couples",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Cross Body Lead"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "cross-body-lead"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Cross Body Lead"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:05": {
+   "id": "yt:dance_dojo_on1:05",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Change of Place - Beginner Salsa Moves On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Change of Place"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "change-of-place"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Change of Place"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:06": {
+   "id": "yt:dance_dojo_on1:06",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Basic Turns On1 - 5 Right Turns (with back breaks)",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Right Turn",
+    "Turn",
+    "Break"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "right-turn",
+    "turn",
+    "break"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Right Turn"
+    ],
+    "Element": [
+     "Turn",
+     "Break"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:07": {
+   "id": "yt:dance_dojo_on1:07",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Left Turn with Checks - Basic Salsa Turns On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Left Turn",
+    "Hesitation",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "left-turn",
+    "hesitation",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Left Turn",
+     "Hesitation"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:08": {
+   "id": "yt:dance_dojo_on1:08",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Basic Salsa Moves On1: Shoulder Catches",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Shoulder Catch"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "shoulder-catch"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Shoulder Catch"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:09": {
+   "id": "yt:dance_dojo_on1:09",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Basic Salsa Moves On1: Continuous Shoulder Catches",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Shoulder Catch"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "shoulder-catch"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Shoulder Catch"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:10": {
+   "id": "yt:dance_dojo_on1:10",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Basic Salsa Steps For Men: Ochos On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Basic Step",
+    "Ochos"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "basic-step",
+    "ochos"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step",
+     "Ochos"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:11": {
+   "id": "yt:dance_dojo_on1:11",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Basic Salsa Steps For Men: Cascading Ochos On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Basic Step",
+    "Ochos"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "basic-step",
+    "ochos"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step",
+     "Ochos"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:12": {
+   "id": "yt:dance_dojo_on1:12",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Beginner Salsa Steps: Hand Switch Ochos On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Ochos",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "ochos",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Ochos"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:13": {
+   "id": "yt:dance_dojo_on1:13",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Beginner Salsa Moves for Couples: New York Walk On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "New York",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "new-york",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "New York"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:14": {
+   "id": "yt:dance_dojo_on1:14",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Beginner Salsa Turns and Spins: Inside Turn On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Left Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "left-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Left Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:15": {
+   "id": "yt:dance_dojo_on1:15",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Turns and Spins for Beginners: Inside Shoulder Turn On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Left Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "left-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Left Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:16": {
+   "id": "yt:dance_dojo_on1:16",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Turns and Spins for Beginners: Outside Turn On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Right Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "right-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Right Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:17": {
+   "id": "yt:dance_dojo_on1:17",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Beginner Salsa Moves: Reverse Cross Body Lead On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Cross Body Lead"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "cross-body-lead"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Cross Body Lead"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:18": {
+   "id": "yt:dance_dojo_on1:18",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Beginner Salsa Moves for Men: The Suave On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Suave"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "suave"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Suave"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:19": {
+   "id": "yt:dance_dojo_on1:19",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Beginner Salsa Steps for Men: The Rejection On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:20": {
+   "id": "yt:dance_dojo_on1:20",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Hesitation - Beginner Salsa Moves On1",
+   "category": "Beginner Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Hesitation",
+    "Break"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "hesitation",
+    "break"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Hesitation"
+    ],
+    "Element": [
+     "Break"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:21": {
+   "id": "yt:dance_dojo_on1:21",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Salsa Basics & Cross Body Leads - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Cross Body Lead",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "cross-body-lead",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Cross Body Lead"
+    ],
+    "Element": [
+     "Combination"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:22": {
+   "id": "yt:dance_dojo_on1:22",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Right Turns with Cross Body Leads - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Cross Body Lead",
+    "Right Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "cross-body-lead",
+    "right-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Right Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:23": {
+   "id": "yt:dance_dojo_on1:23",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Change of Place & Cross Body Lead - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Cross Body Lead",
+    "Change of Place",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "cross-body-lead",
+    "change-of-place",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Change of Place"
+    ],
+    "Element": [
+     "Combination"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:24": {
+   "id": "yt:dance_dojo_on1:24",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Pass Right and Turn - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:25": {
+   "id": "yt:dance_dojo_on1:25",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Everyone to the Right - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:26": {
+   "id": "yt:dance_dojo_on1:26",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Hammerlock Unwind - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Hammerlock",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "hammerlock",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Hammerlock"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:27": {
+   "id": "yt:dance_dojo_on1:27",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "The Loopy Waiter - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:28": {
+   "id": "yt:dance_dojo_on1:28",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Siesta Swoop - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Wrap"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "wrap"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Wrap"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:29": {
+   "id": "yt:dance_dojo_on1:29",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Handshake - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:30": {
+   "id": "yt:dance_dojo_on1:30",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Around the World - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Turn",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "turn",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:31": {
+   "id": "yt:dance_dojo_on1:31",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Red Light Green Light - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:32": {
+   "id": "yt:dance_dojo_on1:32",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Rolling Barrel - Beginner Salsa Patterns On1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Wrap",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "wrap",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:33": {
+   "id": "yt:dance_dojo_on1:33",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Change the Locks - Beginner Salsa Combo On 1",
+   "category": "Beginner Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Basic",
+    "Hammerlock",
+    "Hand Change",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "basic",
+    "hammerlock",
+    "hand-change",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Hammerlock"
+    ],
+    "Element": [
+     "Hand Change",
+     "Combination"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:35": {
+   "id": "yt:dance_dojo_on1:35",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Arm Spiral - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Turn",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "turn",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn",
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:36": {
+   "id": "yt:dance_dojo_on1:36",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Pull Through - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:40": {
+   "id": "yt:dance_dojo_on1:40",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Semi Circle - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:42": {
+   "id": "yt:dance_dojo_on1:42",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Traveling Turns - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Turn",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "turn",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:43": {
+   "id": "yt:dance_dojo_on1:43",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Back Spot Turn - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Spot Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "spot-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:44": {
+   "id": "yt:dance_dojo_on1:44",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Multiple Back Spot Turn - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Spot Turn",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "spot-turn",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Spot Turn",
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:45": {
+   "id": "yt:dance_dojo_on1:45",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Copa - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Copa"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "copa"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Copa"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:46": {
+   "id": "yt:dance_dojo_on1:46",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "The Cape - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Wrap"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "wrap"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Wrap"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:47": {
+   "id": "yt:dance_dojo_on1:47",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Barrel Roll - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Wrap",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "wrap",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:49": {
+   "id": "yt:dance_dojo_on1:49",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "360 Turn - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:50": {
+   "id": "yt:dance_dojo_on1:50",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Double Turn - Salsa Turns and Spins On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:51": {
+   "id": "yt:dance_dojo_on1:51",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Swing Step with a Partner - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:52": {
+   "id": "yt:dance_dojo_on1:52",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Reverse Inside Turn - Intermediate Salsa Moves On1",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Left Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "left-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Left Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:54": {
+   "id": "yt:dance_dojo_on1:54",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Backhand Pass On1 - Salsa Dance Turns and Spins",
+   "category": "Intermediate Salsa Moves On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:55": {
+   "id": "yt:dance_dojo_on1:55",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "El Arco - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:56": {
+   "id": "yt:dance_dojo_on1:56",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Mariposa - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Mariposa",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "mariposa",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Mariposa"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:59": {
+   "id": "yt:dance_dojo_on1:59",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Spanish Butterfly - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Mariposa",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "mariposa",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Mariposa"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:60": {
+   "id": "yt:dance_dojo_on1:60",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Toss and Catch - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:61": {
+   "id": "yt:dance_dojo_on1:61",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Walk and Roll - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Turn",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "turn",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:62": {
+   "id": "yt:dance_dojo_on1:62",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "The Spiral Strut - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Turn",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "turn",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:63": {
+   "id": "yt:dance_dojo_on1:63",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Hesitation Turn - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Hesitation",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "hesitation",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Hesitation"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:64": {
+   "id": "yt:dance_dojo_on1:64",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Criss Cross Cuddle - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Wrap",
+    "Cuddle Position"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "wrap",
+    "cuddle-position"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Position": [
+     "Cuddle Position"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:65": {
+   "id": "yt:dance_dojo_on1:65",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Inside Out - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:66": {
+   "id": "yt:dance_dojo_on1:66",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Jimmy Juggles - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Hand Change",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "hand-change",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Hand Change",
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:67": {
+   "id": "yt:dance_dojo_on1:67",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Señor Suave - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Suave"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "suave"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Suave"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:68": {
+   "id": "yt:dance_dojo_on1:68",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Handcuffs - Intermediate Salsa Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Wrap"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "wrap"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Wrap"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:69": {
+   "id": "yt:dance_dojo_on1:69",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Libera la Mariposa - Intermediate Salsa Combinations On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Mariposa",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "mariposa",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Mariposa"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:70": {
+   "id": "yt:dance_dojo_on1:70",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Inside Job - Intermediate Salsa Turn Patterns On1",
+   "category": "Intermediate Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:72": {
+   "id": "yt:dance_dojo_on1:72",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Bouncy Hands - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:73": {
+   "id": "yt:dance_dojo_on1:73",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Not Just a Fling - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:74": {
+   "id": "yt:dance_dojo_on1:74",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Sneaky Hands - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Hand Change",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "hand-change",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Hand Change",
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:75": {
+   "id": "yt:dance_dojo_on1:75",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "The Vortex - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Wrap",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "wrap",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:76": {
+   "id": "yt:dance_dojo_on1:76",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Behind the Back - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:77": {
+   "id": "yt:dance_dojo_on1:77",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Buena Onda - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:78": {
+   "id": "yt:dance_dojo_on1:78",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Three Six Twist - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Wrap",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "wrap",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:79": {
+   "id": "yt:dance_dojo_on1:79",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Carrusel - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:80": {
+   "id": "yt:dance_dojo_on1:80",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Around the Way On1 - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Turn",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "turn",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:81": {
+   "id": "yt:dance_dojo_on1:81",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "The Illusionist - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:82": {
+   "id": "yt:dance_dojo_on1:82",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Twister - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Wrap",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "wrap",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:83": {
+   "id": "yt:dance_dojo_on1:83",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Double Double - Advanced Salsa Patterns On1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:84": {
+   "id": "yt:dance_dojo_on1:84",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Triple Trouble - Advanced Salsa Combinations On 1",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Double / Triple Turn",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "double-triple-turn",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:dance_dojo_on1:85": {
+   "id": "yt:dance_dojo_on1:85",
+   "kind": "youtube",
+   "batch": "dance_dojo_on1",
+   "author": "Dance Dojo",
+   "label": "Advanced Salsa Pattern On 1 - You Then Me (Test Your Technique!)",
+   "category": "Advanced Salsa Patterns On1",
+   "tags": [
+    "Linear",
+    "On1",
+    "Advanced",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "on1",
+    "advanced",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear",
+     "On1"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:atc": {
+   "id": "yt:library_of_dance_more:atc",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Arch Turn to Cradle, Double Outside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Right Turn",
+    "Double / Triple Turn",
+    "Arch Turn",
+    "Cradle",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "right-turn",
+    "double-triple-turn",
+    "arch-turn",
+    "cradle",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Right Turn",
+     "Double / Triple Turn",
+     "Arch Turn",
+     "Cradle"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:atd": {
+   "id": "yt:library_of_dance_more:atd",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Arch Turn with Deney Terrio Exit",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Arch Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "arch-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Arch Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:ath": {
+   "id": "yt:library_of_dance_more:ath",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Arch Turn with High Low Exit",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Arch Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "arch-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Arch Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:atp": {
+   "id": "yt:library_of_dance_more:atp",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Arch Turn Side Pass",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Arch Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "arch-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Arch Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:ats": {
+   "id": "yt:library_of_dance_more:ats",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Arch Turn Free Spin",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Free Spin",
+    "Arch Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "free-spin",
+    "arch-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Free Spin",
+     "Arch Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:brc": {
+   "id": "yt:library_of_dance_more:brc",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Braced R-to-R Turn Combo",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:brr": {
+   "id": "yt:library_of_dance_more:brr",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Braced R-to-R Rollaway",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:brs": {
+   "id": "yt:library_of_dance_more:brs",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Braced R-to-R Free Spin",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Free Spin",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "free-spin",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Free Spin"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:brt": {
+   "id": "yt:library_of_dance_more:brt",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Braced R-to-R Outside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Right Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "right-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Right Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:btb": {
+   "id": "yt:library_of_dance_more:btb",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Behind-the-Back Hand Change",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cbb": {
+   "id": "yt:library_of_dance_more:cbb",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross-Body Lead, Crossover Break, Spot Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Cross Body Lead",
+    "Spot Turn",
+    "Turn",
+    "Break",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "cross-body-lead",
+    "spot-turn",
+    "turn",
+    "break",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn",
+     "Break",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cbc": {
+   "id": "yt:library_of_dance_more:cbc",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross-Body Lead to Cradle, Double Outside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Right Turn",
+    "Double / Triple Turn",
+    "Cradle",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "right-turn",
+    "double-triple-turn",
+    "cradle",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Right Turn",
+     "Double / Triple Turn",
+     "Cradle"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cbf": {
+   "id": "yt:library_of_dance_more:cbf",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Crossover Break, Spot Turn to Fallaway Break",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Spot Turn",
+    "Turn",
+    "Break",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "spot-turn",
+    "turn",
+    "break",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn",
+     "Break",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cbi": {
+   "id": "yt:library_of_dance_more:cbi",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross-Body Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Left Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "left-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Left Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cbr": {
+   "id": "yt:library_of_dance_more:cbr",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Repeated Cross-Body Lead",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Cross Body Lead"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "cross-body-lead"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Cross Body Lead"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cbt": {
+   "id": "yt:library_of_dance_more:cbt",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross-Body Lead, Spot Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Spot Turn",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "spot-turn",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cbx": {
+   "id": "yt:library_of_dance_more:cbx",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross-Body Lead, Texas Tommy",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Wrap",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "wrap",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Wrap"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:ccp": {
+   "id": "yt:library_of_dance_more:ccp",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cradle Copa",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Copa",
+    "Cradle",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "copa",
+    "cradle",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Copa",
+     "Cradle"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cdp": {
+   "id": "yt:library_of_dance_more:cdp",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross-Body Lead Dip",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Cross Body Lead",
+    "Dip"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "cross-body-lead",
+    "dip"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Dip"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cha": {
+   "id": "yt:library_of_dance_more:cha",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "L-over-R Cross-Body Inside Turn, Arch Turn Free Spin",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Left Turn",
+    "Free Spin",
+    "Arch Turn",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "left-turn",
+    "free-spin",
+    "arch-turn",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Left Turn",
+     "Free Spin",
+     "Arch Turn"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:chc": {
+   "id": "yt:library_of_dance_more:chc",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Crossed-Hand Matador, Cross-Body Lead",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Matador",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "matador",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Matador"
+    ],
+    "Element": [
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:chm": {
+   "id": "yt:library_of_dance_more:chm",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Crossed-Hand Matador",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Matador"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "matador"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Matador"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cho": {
+   "id": "yt:library_of_dance_more:cho",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "L-over-R Cross-Body Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Left Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "left-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Left Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:chs": {
+   "id": "yt:library_of_dance_more:chs",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross-Body Dishrag, He Goes, She Goes",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Cross Body Lead",
+    "Dishrag",
+    "He Goes She Goes",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "cross-body-lead",
+    "dishrag",
+    "he-goes-she-goes",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Dishrag",
+     "He Goes She Goes"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:crd": {
+   "id": "yt:library_of_dance_more:crd",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cradle Bounce",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cradle",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cradle",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cradle"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:csa": {
+   "id": "yt:library_of_dance_more:csa",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Chained Spot Turns, Arch Turn Free Spin",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Spot Turn",
+    "Free Spin",
+    "Arch Turn",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "spot-turn",
+    "free-spin",
+    "arch-turn",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Spot Turn",
+     "Free Spin",
+     "Arch Turn"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cst": {
+   "id": "yt:library_of_dance_more:cst",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Chained Spot Turns",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Spot Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "spot-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:cwp": {
+   "id": "yt:library_of_dance_more:cwp",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cradle Whip",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cradle",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cradle",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cradle"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:dcb": {
+   "id": "yt:library_of_dance_more:dcb",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Dishrag, Cross-Body Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Left Turn",
+    "Dishrag",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "left-turn",
+    "dishrag",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Left Turn",
+     "Dishrag"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:dci": {
+   "id": "yt:library_of_dance_more:dci",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Double Cross-Body Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cross Body Lead",
+    "Left Turn",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cross-body-lead",
+    "left-turn",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cross Body Lead",
+     "Left Turn",
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:dcp": {
+   "id": "yt:library_of_dance_more:dcp",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Double Rainbow Copa",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Copa"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "copa"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Copa"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:dcr": {
+   "id": "yt:library_of_dance_more:dcr",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Double Rainbow Copa with Reverse Exit",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Copa"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "copa"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Copa"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:ddr": {
+   "id": "yt:library_of_dance_more:ddr",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Double Dishrag Down the Tracks",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Dishrag",
+    "Turn",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "dishrag",
+    "turn",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dishrag"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:dit": {
+   "id": "yt:library_of_dance_more:dit",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Double Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Left Turn",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "left-turn",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Left Turn",
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:dot": {
+   "id": "yt:library_of_dance_more:dot",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Double Outside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Right Turn",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "right-turn",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Right Turn",
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:drs": {
+   "id": "yt:library_of_dance_more:drs",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Dishrag Sunburst",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Dishrag",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "dishrag",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dishrag"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:dsd": {
+   "id": "yt:library_of_dance_more:dsd",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Dishrag Sunburst Down the Tracks",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Dishrag",
+    "Turn",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "dishrag",
+    "turn",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dishrag"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:dst": {
+   "id": "yt:library_of_dance_more:dst",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Double Spot Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Spot Turn",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "spot-turn",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Spot Turn",
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:fcp": {
+   "id": "yt:library_of_dance_more:fcp",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Free Copa",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Copa"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "copa"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Copa"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:ffd": {
+   "id": "yt:library_of_dance_more:ffd",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Face-to-Face Side Dip",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Dip"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "dip"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Dip"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:fsd": {
+   "id": "yt:library_of_dance_more:fsd",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Arch Turn Free Spin Dip",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Free Spin",
+    "Arch Turn",
+    "Dip",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "free-spin",
+    "arch-turn",
+    "dip",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Free Spin",
+     "Arch Turn",
+     "Dip"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:fwb": {
+   "id": "yt:library_of_dance_more:fwb",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Fallaway Breaks",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Break"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "break"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Break"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:ghs": {
+   "id": "yt:library_of_dance_more:ghs",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Goofy Hand Free Spin",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Free Spin",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "free-spin",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Free Spin"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:hcr": {
+   "id": "yt:library_of_dance_more:hcr",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Circular Hands",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:hgs": {
+   "id": "yt:library_of_dance_more:hgs",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "He Goes, She Goes",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "He Goes She Goes"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "he-goes-she-goes"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "He Goes She Goes"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:hmj": {
+   "id": "yt:library_of_dance_more:hmj",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Mirrored J-Stroke",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:hpj": {
+   "id": "yt:library_of_dance_more:hpj",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Parallel J-Stroke",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:lba": {
+   "id": "yt:library_of_dance_more:lba",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Basic",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Basic Step"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "basic-step"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:lcs": {
+   "id": "yt:library_of_dance_more:lcs",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross-Body Transition",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Cross Body Lead"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "cross-body-lead"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Cross Body Lead"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:ldl": {
+   "id": "yt:library_of_dance_more:ldl",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Loop-de-Loops (Chained Inside Turns)",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Left Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "left-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Left Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:lfl": {
+   "id": "yt:library_of_dance_more:lfl",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Lead's Face Loop",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:mdi": {
+   "id": "yt:library_of_dance_more:mdi",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Matador, Double Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Left Turn",
+    "Double / Triple Turn",
+    "Matador",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "left-turn",
+    "double-triple-turn",
+    "matador",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Left Turn",
+     "Double / Triple Turn",
+     "Matador"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:mix": {
+   "id": "yt:library_of_dance_more:mix",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Mixmaster",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Mixmaster"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "mixmaster"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Mixmaster"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:nrd": {
+   "id": "yt:library_of_dance_more:nrd",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Sombrero Neck Roll Dip",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Sombrero",
+    "Dip",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "sombrero",
+    "dip",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Sombrero",
+     "Dip"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:nrf": {
+   "id": "yt:library_of_dance_more:nrf",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Sombrero Neck Roll Dip to Free Spin",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Free Spin",
+    "Sombrero",
+    "Dip",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "free-spin",
+    "sombrero",
+    "dip",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Free Spin",
+     "Sombrero",
+     "Dip"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:occ": {
+   "id": "yt:library_of_dance_more:occ",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Ochos (Counter Crossing)",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Ochos"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "ochos"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Ochos"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:ofs": {
+   "id": "yt:library_of_dance_more:ofs",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Ochos (Follow's Solo)",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Ochos",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "ochos",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Ochos"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:rcp": {
+   "id": "yt:library_of_dance_more:rcp",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Rainbow Copa",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Copa"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "copa"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Copa"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:scf": {
+   "id": "yt:library_of_dance_more:scf",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross on 5, Turn 6-7",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:sch": {
+   "id": "yt:library_of_dance_more:sch",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "The Chase",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:sct": {
+   "id": "yt:library_of_dance_more:sct",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Cross on 3, Turn 5-6-7",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:shc": {
+   "id": "yt:library_of_dance_more:shc",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Shoulder Catch",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Shoulder Catch"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "shoulder-catch"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Shoulder Catch"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:shd": {
+   "id": "yt:library_of_dance_more:shd",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Shoulder Catch, Double Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Left Turn",
+    "Double / Triple Turn",
+    "Shoulder Catch",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "left-turn",
+    "double-triple-turn",
+    "shoulder-catch",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Left Turn",
+     "Double / Triple Turn",
+     "Shoulder Catch"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:shf": {
+   "id": "yt:library_of_dance_more:shf",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Shoulder Catch, Free Spin",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Free Spin",
+    "Shoulder Catch",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "free-spin",
+    "shoulder-catch",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Free Spin",
+     "Shoulder Catch"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:snr": {
+   "id": "yt:library_of_dance_more:snr",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Sombrero Neck Roll",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:som": {
+   "id": "yt:library_of_dance_more:som",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Sombrero",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:sot": {
+   "id": "yt:library_of_dance_more:sot",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Outside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Right Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "right-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Right Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:srt": {
+   "id": "yt:library_of_dance_more:srt",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Reverse Spot Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Spot Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "spot-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:sst": {
+   "id": "yt:library_of_dance_more:sst",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Spot Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Spot Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "spot-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:swb": {
+   "id": "yt:library_of_dance_more:swb",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Sweetheart (Back and Forth)",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Sweetheart"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "sweetheart"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sweetheart"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:swh": {
+   "id": "yt:library_of_dance_more:swh",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Sweetheart Bounce",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Sweetheart"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "sweetheart"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sweetheart"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:swm": {
+   "id": "yt:library_of_dance_more:swm",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Sweetheart (Back and Forth) with Mixmaster Exit",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Sweetheart",
+    "Mixmaster"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "sweetheart",
+    "mixmaster"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sweetheart",
+     "Mixmaster"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:tin": {
+   "id": "yt:library_of_dance_more:tin",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Triple Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Left Turn",
+    "Double / Triple Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "left-turn",
+    "double-triple-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Left Turn",
+     "Double / Triple Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:wfl": {
+   "id": "yt:library_of_dance_more:wfl",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Windows with Face Loop Exit",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Windows",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "windows",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Windows"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:whp": {
+   "id": "yt:library_of_dance_more:whp",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Whip",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:wim": {
+   "id": "yt:library_of_dance_more:wim",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Sweetheart, Windows, Mixmaster Combo",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Advanced",
+    "Sweetheart",
+    "Windows",
+    "Mixmaster",
+    "Combination"
+   ],
+   "tagIds": [
+    "linear",
+    "advanced",
+    "sweetheart",
+    "windows",
+    "mixmaster",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Sweetheart",
+     "Windows",
+     "Mixmaster"
+    ],
+    "Element": [
+     "Combination"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:win": {
+   "id": "yt:library_of_dance_more:win",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Windows",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Windows"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "windows"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Windows"
+    ]
+   }
+  },
+  "yt:library_of_dance_more:yoy": {
+   "id": "yt:library_of_dance_more:yoy",
+   "kind": "youtube",
+   "batch": "library_of_dance_more",
+   "author": "Library of Dance",
+   "label": "Yo Yo to Cradle with Deney Terrio Exit",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Cradle",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "cradle",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Cradle"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:01": {
+   "id": "yt:K9jNJCZ420E:01",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Bàsico (cerrado)",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Basic Step",
+    "Closed Position"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "basic-step",
+    "closed-position"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ],
+    "Position": [
+     "Closed Position"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:02": {
+   "id": "yt:K9jNJCZ420E:02",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Bàsico (abierto)",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Basic Step",
+    "Open Position"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "basic-step",
+    "open-position"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ],
+    "Position": [
+     "Open Position"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:03": {
+   "id": "yt:K9jNJCZ420E:03",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Cambio: cerrado-abierto",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Basic Step",
+    "Closed Position",
+    "Open Position"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "basic-step",
+    "closed-position",
+    "open-position"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ],
+    "Position": [
+     "Closed Position",
+     "Open Position"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:04": {
+   "id": "yt:K9jNJCZ420E:04",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Caminamos arriba/abajo",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Basic Step",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "basic-step",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:05": {
+   "id": "yt:K9jNJCZ420E:05",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Cambio de posición",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Change of Place",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "change-of-place",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Change of Place"
+    ],
+    "Element": [
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:06": {
+   "id": "yt:K9jNJCZ420E:06",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Cambio de posición con vuelta",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Change of Place",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "change-of-place",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Change of Place"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:07": {
+   "id": "yt:K9jNJCZ420E:07",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Dile que no",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Dile Que No",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "dile-que-no",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Dile Que No"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:08": {
+   "id": "yt:K9jNJCZ420E:08",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Guapea (Abajo)",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Guapea"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "guapea"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Guapea"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:09": {
+   "id": "yt:K9jNJCZ420E:09",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Exhibela / Exhibela doble",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Exhibela",
+    "Walk / Traveling",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "exhibela",
+    "walk-traveling",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Exhibela"
+    ],
+    "Element": [
+     "Walk / Traveling",
+     "Combination"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:10": {
+   "id": "yt:K9jNJCZ420E:10",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Vacilala",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Vacilala",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "vacilala",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Vacilala"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:11": {
+   "id": "yt:K9jNJCZ420E:11",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Paseala por atras",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Paseala",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "paseala",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Paseala"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:12": {
+   "id": "yt:K9jNJCZ420E:12",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Enchufla",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Enchufla",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "enchufla",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Enchufla"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:13": {
+   "id": "yt:K9jNJCZ420E:13",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Enchufla doble",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Enchufla",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "enchufla",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Enchufla"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:14": {
+   "id": "yt:K9jNJCZ420E:14",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Enchufla triple",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Enchufla",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "enchufla",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Enchufla"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:15": {
+   "id": "yt:K9jNJCZ420E:15",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Prima",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Prima",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "prima",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Prima"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:16": {
+   "id": "yt:K9jNJCZ420E:16",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Prima con la hermana",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Prima",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "prima",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Prima"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:17": {
+   "id": "yt:K9jNJCZ420E:17",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Prima con la familia",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Prima",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "prima",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Prima"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:18": {
+   "id": "yt:K9jNJCZ420E:18",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "El Uno",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Dedo"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "dedo"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dedo"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:19": {
+   "id": "yt:K9jNJCZ420E:19",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "El uno complicado",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Dedo"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "dedo"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Dedo"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:20": {
+   "id": "yt:K9jNJCZ420E:20",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Setenta",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Setenta",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "setenta",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:21": {
+   "id": "yt:K9jNJCZ420E:21",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Setenta y uno",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Setenta",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "setenta",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:22": {
+   "id": "yt:K9jNJCZ420E:22",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Setenta complicado",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Setenta",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "setenta",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:23": {
+   "id": "yt:K9jNJCZ420E:23",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Sombrero",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:24": {
+   "id": "yt:K9jNJCZ420E:24",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Sombrero doble",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:25": {
+   "id": "yt:K9jNJCZ420E:25",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Sombrero complicado",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:26": {
+   "id": "yt:K9jNJCZ420E:26",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Corona",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:27": {
+   "id": "yt:K9jNJCZ420E:27",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Corona doble",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:28": {
+   "id": "yt:K9jNJCZ420E:28",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Candado",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Candado",
+    "Wrap",
+    "Cuddle Position"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "candado",
+    "wrap",
+    "cuddle-position"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Candado",
+     "Wrap"
+    ],
+    "Position": [
+     "Cuddle Position"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:29": {
+   "id": "yt:K9jNJCZ420E:29",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Coca-cola",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Coca-Cola",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "coca-cola",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Coca-Cola"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:K9jNJCZ420E:30": {
+   "id": "yt:K9jNJCZ420E:30",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "Yant y Polina (Poly Na)",
+   "label": "Bayamo",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Bayamo",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "bayamo",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Bayamo"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:01": {
+   "id": "yt:ekuRErhF_l4:01",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Setenta",
+   "category": "Familia del 70",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Setenta",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "setenta",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:02": {
+   "id": "yt:ekuRErhF_l4:02",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "70 Complicado",
+   "category": "Familia del 70",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Setenta",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "setenta",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:03": {
+   "id": "yt:ekuRErhF_l4:03",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Siete Setenta",
+   "category": "Familia del 70",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Setenta",
+    "Siete",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "setenta",
+    "siete",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Setenta",
+     "Siete"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:04": {
+   "id": "yt:ekuRErhF_l4:04",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Azuquita",
+   "category": "Familia del 70",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Setenta",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "setenta",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:05": {
+   "id": "yt:ekuRErhF_l4:05",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "70 Nuevo",
+   "category": "Familia del 70",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Setenta",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "setenta",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:06": {
+   "id": "yt:ekuRErhF_l4:06",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Consorte",
+   "category": "Familia del 70",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Setenta",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "setenta",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:07": {
+   "id": "yt:ekuRErhF_l4:07",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Noventa",
+   "category": "Familia del 70",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Setenta",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "setenta",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Setenta"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:08": {
+   "id": "yt:ekuRErhF_l4:08",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Sombrero",
+   "category": "Algunos Sombreros",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:09": {
+   "id": "yt:ekuRErhF_l4:09",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Sombrero Doble",
+   "category": "Algunos Sombreros",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:10": {
+   "id": "yt:ekuRErhF_l4:10",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Juana La Cubana",
+   "category": "Algunos Sombreros",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:11": {
+   "id": "yt:ekuRErhF_l4:11",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Sombrero de Manny",
+   "category": "Algunos Sombreros",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Sombrero",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "sombrero",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Sombrero"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:12": {
+   "id": "yt:ekuRErhF_l4:12",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Candado",
+   "category": "Abrazando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Candado",
+    "Wrap",
+    "Cuddle Position"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "candado",
+    "wrap",
+    "cuddle-position"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Candado",
+     "Wrap"
+    ],
+    "Position": [
+     "Cuddle Position"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:13": {
+   "id": "yt:ekuRErhF_l4:13",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Kentaky",
+   "category": "Abrazando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Wrap",
+    "Cuddle Position"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "wrap",
+    "cuddle-position"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Position": [
+     "Cuddle Position"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:14": {
+   "id": "yt:ekuRErhF_l4:14",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "La Habana",
+   "category": "Abrazando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Wrap",
+    "Cuddle Position"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "wrap",
+    "cuddle-position"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Position": [
+     "Cuddle Position"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:15": {
+   "id": "yt:ekuRErhF_l4:15",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Enchufla y Paseala",
+   "category": "Paseando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Enchufla",
+    "Paseala",
+    "Turn",
+    "Walk / Traveling",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "enchufla",
+    "paseala",
+    "turn",
+    "walk-traveling",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Enchufla",
+     "Paseala"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling",
+     "Combination"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:16": {
+   "id": "yt:ekuRErhF_l4:16",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Enchufla y Paseala por Arriba",
+   "category": "Paseando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Enchufla",
+    "Paseala",
+    "Turn",
+    "Walk / Traveling",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "enchufla",
+    "paseala",
+    "turn",
+    "walk-traveling",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Enchufla",
+     "Paseala"
+    ],
+    "Element": [
+     "Turn",
+     "Walk / Traveling",
+     "Combination"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:17": {
+   "id": "yt:ekuRErhF_l4:17",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Pasea Complicado",
+   "category": "Paseando",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Paseala",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "paseala",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Paseala"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:18": {
+   "id": "yt:ekuRErhF_l4:18",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Pasea por el Parque",
+   "category": "Paseando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Paseala",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "paseala",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Paseala"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:19": {
+   "id": "yt:ekuRErhF_l4:19",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "La Jenny",
+   "category": "Paseando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Paseala",
+    "Walk / Traveling"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "paseala",
+    "walk-traveling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Paseala"
+    ],
+    "Element": [
+     "Walk / Traveling"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:20": {
+   "id": "yt:ekuRErhF_l4:20",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Vacila",
+   "category": "Vacilando",
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Vacilala",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "vacilala",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Vacilala"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:21": {
+   "id": "yt:ekuRErhF_l4:21",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Vacilan los dos",
+   "category": "Vacilando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Vacilala",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "vacilala",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Vacilala"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:22": {
+   "id": "yt:ekuRErhF_l4:22",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Enchufla y Vacila",
+   "category": "Vacilando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Enchufla",
+    "Vacilala",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "enchufla",
+    "vacilala",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Enchufla",
+     "Vacilala"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:23": {
+   "id": "yt:ekuRErhF_l4:23",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Enchufla y Vacilan los dos",
+   "category": "Vacilando",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Enchufla",
+    "Vacilala",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "enchufla",
+    "vacilala",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Enchufla",
+     "Vacilala"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:24": {
+   "id": "yt:ekuRErhF_l4:24",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Abrazala",
+   "category": "A una mano (R to R)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Wrap",
+    "Cuddle Position"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "wrap",
+    "cuddle-position"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Wrap"
+    ],
+    "Position": [
+     "Cuddle Position"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:25": {
+   "id": "yt:ekuRErhF_l4:25",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Dedo",
+   "category": "A una mano (R to R)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Dedo"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "dedo"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dedo"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:26": {
+   "id": "yt:ekuRErhF_l4:26",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Bayamo",
+   "category": "A una mano (R to R)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Bayamo",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "bayamo",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Bayamo"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:27": {
+   "id": "yt:ekuRErhF_l4:27",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Abanico",
+   "category": "Con dos manos (cruzadas)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Crossed Hands",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "crossed-hands",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:28": {
+   "id": "yt:ekuRErhF_l4:28",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Balsero",
+   "category": "Con dos manos (cruzadas)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Crossed Hands"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "crossed-hands"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:29": {
+   "id": "yt:ekuRErhF_l4:29",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Besito",
+   "category": "Con dos manos (cruzadas)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Crossed Hands"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "crossed-hands"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:30": {
+   "id": "yt:ekuRErhF_l4:30",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Montaña",
+   "category": "Con dos manos (cruzadas)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Crossed Hands"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "crossed-hands"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:31": {
+   "id": "yt:ekuRErhF_l4:31",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "84",
+   "category": "Con dos manos (cruzadas)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Crossed Hands"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "crossed-hands"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:32": {
+   "id": "yt:ekuRErhF_l4:32",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Bacardí Limón",
+   "category": "Con dos manos (cruzadas)",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Crossed Hands"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "crossed-hands"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:33": {
+   "id": "yt:ekuRErhF_l4:33",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Bebé",
+   "category": "Con dos manos (cruzadas) Complicandolo",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Crossed Hands"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "crossed-hands"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:34": {
+   "id": "yt:ekuRErhF_l4:34",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Besito Complicado",
+   "category": "Con dos manos (cruzadas) Complicandolo",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Crossed Hands"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "crossed-hands"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:35": {
+   "id": "yt:ekuRErhF_l4:35",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Montaña Complicada",
+   "category": "Con dos manos (cruzadas) Complicandolo",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Crossed Hands"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "crossed-hands"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:36": {
+   "id": "yt:ekuRErhF_l4:36",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Abanico Complicado",
+   "category": "Con dos manos (cruzadas) Complicandolo",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Crossed Hands",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "crossed-hands",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:37": {
+   "id": "yt:ekuRErhF_l4:37",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Ponle Sabor",
+   "category": "Figuras con Sabor",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:38": {
+   "id": "yt:ekuRErhF_l4:38",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Montaña Saboreada",
+   "category": "Figuras con Sabor",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Crossed Hands",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "crossed-hands",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Crossed Hands"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:39": {
+   "id": "yt:ekuRErhF_l4:39",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Tres Sabores",
+   "category": "Figuras con Sabor",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:40": {
+   "id": "yt:ekuRErhF_l4:40",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Sabrosura",
+   "category": "Figuras con Sabor",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Armwork / Styling"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "armwork-styling"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Element": [
+     "Armwork / Styling"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:41": {
+   "id": "yt:ekuRErhF_l4:41",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "El Uno",
+   "category": "El Uno, El dos...",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Dedo"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "dedo"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dedo"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:42": {
+   "id": "yt:ekuRErhF_l4:42",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "El Dos",
+   "category": "El Uno, El dos...",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Dedo"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "dedo"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dedo"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:43": {
+   "id": "yt:ekuRErhF_l4:43",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "El Doce",
+   "category": "El Uno, El dos...",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Dedo"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "dedo"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dedo"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:44": {
+   "id": "yt:ekuRErhF_l4:44",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "El Dedo de Lázaro",
+   "category": "El Uno, El dos...",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Dedo"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "dedo"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Dedo"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:45": {
+   "id": "yt:ekuRErhF_l4:45",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Siete",
+   "category": "Familiares del Siete",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Siete",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "siete",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Siete"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:46": {
+   "id": "yt:ekuRErhF_l4:46",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Siete con Coca-Cola",
+   "category": "Familiares del Siete",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Coca-Cola",
+    "Siete",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "coca-cola",
+    "siete",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Coca-Cola",
+     "Siete"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:47": {
+   "id": "yt:ekuRErhF_l4:47",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Siete Moderno",
+   "category": "Familiares del Siete",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Siete",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "siete",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Siete"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:48": {
+   "id": "yt:ekuRErhF_l4:48",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Siete Loco",
+   "category": "Familiares del Siete",
+   "tags": [
+    "Cuban",
+    "Advanced",
+    "Siete",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "advanced",
+    "siete",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Advanced"
+    ],
+    "Figure": [
+     "Siete"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:49": {
+   "id": "yt:ekuRErhF_l4:49",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "El Suave",
+   "category": "Familiares del Siete",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Siete",
+    "Suave",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "siete",
+    "suave",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Siete",
+     "Suave"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:50": {
+   "id": "yt:ekuRErhF_l4:50",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Enclufla y Coca-Cola",
+   "category": "Algunas más",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Enchufla",
+    "Coca-Cola",
+    "Turn",
+    "Combination"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "enchufla",
+    "coca-cola",
+    "turn",
+    "combination"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Enchufla",
+     "Coca-Cola"
+    ],
+    "Element": [
+     "Turn",
+     "Combination"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:51": {
+   "id": "yt:ekuRErhF_l4:51",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Micaela",
+   "category": "Algunas más",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:52": {
+   "id": "yt:ekuRErhF_l4:52",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Registrala",
+   "category": "Algunas más",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:53": {
+   "id": "yt:ekuRErhF_l4:53",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "El Niño",
+   "category": "Algunas más",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "yt:ekuRErhF_l4:54": {
+   "id": "yt:ekuRErhF_l4:54",
+   "kind": "youtube",
+   "batch": "training_84",
+   "author": "jose lunares 2",
+   "label": "Zambuca",
+   "category": "Algunas más",
+   "tags": [
+    "Cuban",
+    "Intermediate",
+    "Turn"
+   ],
+   "tagIds": [
+    "cuban",
+    "intermediate",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "take:basic": {
+   "id": "take:basic",
+   "kind": "built-in-take",
+   "batch": "library_of_dance",
+   "author": "Library of Dance",
+   "label": "BasicStep",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Basic Step",
+    "Closed Position"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "basic-step",
+    "closed-position"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ],
+    "Position": [
+     "Closed Position"
+    ]
+   }
+  },
+  "take:crossbody-lead": {
+   "id": "take:crossbody-lead",
+   "kind": "built-in-take",
+   "batch": "library_of_dance",
+   "author": "Library of Dance",
+   "label": "Crossbody Lead",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Cross Body Lead"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "cross-body-lead"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Cross Body Lead"
+    ]
+   }
+  },
+  "take:spot-turn": {
+   "id": "take:spot-turn",
+   "kind": "built-in-take",
+   "batch": "library_of_dance",
+   "author": "Library of Dance",
+   "label": "Spot Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Spot Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "spot-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "take:she-goes": {
+   "id": "take:she-goes",
+   "kind": "built-in-take",
+   "batch": "library_of_dance",
+   "author": "Library of Dance",
+   "label": "She Goes, He Goes, She Goes",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "He Goes She Goes"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "he-goes-she-goes"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "He Goes She Goes"
+    ]
+   }
+  },
+  "take:behind-the-back-spot-turn": {
+   "id": "take:behind-the-back-spot-turn",
+   "kind": "built-in-take",
+   "batch": "library_of_dance",
+   "author": "Library of Dance",
+   "label": "Behind-the-Back Hand Change, Spot Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Intermediate",
+    "Spot Turn",
+    "Turn",
+    "Hand Change"
+   ],
+   "tagIds": [
+    "linear",
+    "intermediate",
+    "spot-turn",
+    "turn",
+    "hand-change"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Intermediate"
+    ],
+    "Figure": [
+     "Spot Turn"
+    ],
+    "Element": [
+     "Turn",
+     "Hand Change"
+    ]
+   }
+  },
+  "take:inside-turn": {
+   "id": "take:inside-turn",
+   "kind": "built-in-take",
+   "batch": "library_of_dance",
+   "author": "Library of Dance",
+   "label": "Inside Turn",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Left Turn",
+    "Turn"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "left-turn",
+    "turn"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Left Turn"
+    ],
+    "Element": [
+     "Turn"
+    ]
+   }
+  },
+  "dsl:basicStep": {
+   "id": "dsl:basicStep",
+   "kind": "built-in-dsl",
+   "batch": "salsa_studio",
+   "author": "Salsa Studio",
+   "label": "Basic Step",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Basic Step"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "basic-step"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ]
+   }
+  },
+  "dsl:koordination": {
+   "id": "dsl:koordination",
+   "kind": "built-in-dsl",
+   "batch": "salsa_studio",
+   "author": "Salsa Studio",
+   "label": "Koordination",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Basic Step"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "basic-step"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ]
+   }
+  },
+  "dsl:cucaracha": {
+   "id": "dsl:cucaracha",
+   "kind": "built-in-dsl",
+   "batch": "salsa_studio",
+   "author": "Salsa Studio",
+   "label": "Cucaracha",
+   "category": null,
+   "tags": [
+    "Linear",
+    "Basic",
+    "Basic Step"
+   ],
+   "tagIds": [
+    "linear",
+    "basic",
+    "basic-step"
+   ],
+   "facets": {
+    "Style": [
+     "Linear"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Basic Step"
+    ]
+   }
+  },
+  "dsl:guapea": {
+   "id": "dsl:guapea",
+   "kind": "built-in-dsl",
+   "batch": "salsa_studio",
+   "author": "Salsa Studio",
+   "label": "Guapea",
+   "category": null,
+   "tags": [
+    "Cuban",
+    "Basic",
+    "Guapea"
+   ],
+   "tagIds": [
+    "cuban",
+    "basic",
+    "guapea"
+   ],
+   "facets": {
+    "Style": [
+     "Cuban"
+    ],
+    "Level": [
+     "Basic"
+    ],
+    "Figure": [
+     "Guapea"
+    ]
+   }
+  }
+ }
+}

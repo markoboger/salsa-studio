@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "trainedAt": "2026-12-20T19:35:22.911364+00:00",
+  "trainedAt": "2026-12-25T12:08:17.876422+00:00",
   "model": "BarSequenceClassifier (1D-CNN + 2-layer Transformer over 8-count bar windows)",
   "splitStrategy": "strict_video_level_kfold",
   "augmentation": [
@@ -9,7 +9,7 @@
   ],
   "clipsCount": 6,
   "barsCount": 44,
-  "activeLearningCorrections": 0,
+  "activeLearningCorrections": 14,
   "metrics": {
     "heuristic_baseline": {
       "step_vs_neutral_accuracy": 0.6562,
@@ -18,32 +18,32 @@
       "neutral_recall": 0.0,
       "category_accuracy": 0.608,
       "foot_accuracy": 0.6108,
-      "direction_accuracy": 0.7102,
+      "direction_accuracy": 0.7045,
       "pivot_accuracy": 0.9545,
       "pivot_nonzero_recall": 0.7736,
       "total_counts": 352
     },
     "frame_level_mlp": {
-      "step_vs_neutral_accuracy": 0.9688,
-      "step_vs_neutral_f1": 0.9793,
-      "step_recall": 0.9848,
-      "neutral_recall": 0.9205,
-      "category_accuracy": 0.8807,
-      "foot_accuracy": 0.929,
+      "step_vs_neutral_accuracy": 0.9631,
+      "step_vs_neutral_f1": 0.9752,
+      "step_recall": 0.9697,
+      "neutral_recall": 0.9432,
+      "category_accuracy": 0.892,
+      "foot_accuracy": 0.9233,
       "direction_accuracy": 0.9006,
-      "pivot_accuracy": 0.9034,
-      "pivot_nonzero_recall": 0.6415,
+      "pivot_accuracy": 0.8977,
+      "pivot_nonzero_recall": 0.6038,
       "total_counts": 352
     },
     "per_count_mlp": {
-      "step_vs_neutral_accuracy": 0.9545,
-      "step_vs_neutral_f1": 0.97,
-      "step_recall": 0.9811,
+      "step_vs_neutral_accuracy": 0.9517,
+      "step_vs_neutral_f1": 0.9681,
+      "step_recall": 0.9773,
       "neutral_recall": 0.875,
-      "category_accuracy": 0.892,
-      "foot_accuracy": 0.8892,
-      "direction_accuracy": 0.9148,
-      "pivot_accuracy": 0.9176,
+      "category_accuracy": 0.8835,
+      "foot_accuracy": 0.8864,
+      "direction_accuracy": 0.9034,
+      "pivot_accuracy": 0.9205,
       "pivot_nonzero_recall": 0.6792,
       "total_counts": 352
     },
@@ -53,9 +53,9 @@
       "step_recall": 0.9962,
       "neutral_recall": 0.9886,
       "category_accuracy": 0.9716,
-      "foot_accuracy": 0.9773,
-      "direction_accuracy": 0.9659,
-      "pivot_accuracy": 0.9318,
+      "foot_accuracy": 0.9716,
+      "direction_accuracy": 0.9744,
+      "pivot_accuracy": 0.9375,
       "pivot_nonzero_recall": 0.7925,
       "total_counts": 352
     }
@@ -70,7 +70,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9998
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "BasicStep",
@@ -81,7 +84,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -92,7 +98,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -103,7 +112,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -114,7 +126,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9998
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -125,7 +140,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -136,7 +154,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -147,7 +168,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -158,7 +182,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -169,7 +196,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -180,7 +210,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -191,7 +224,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -202,7 +238,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -213,7 +252,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -224,7 +266,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -235,7 +280,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -246,7 +294,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -257,7 +308,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -268,7 +322,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -279,7 +336,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -290,7 +350,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -301,7 +364,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -312,7 +378,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -323,7 +392,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -334,7 +406,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -345,7 +420,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -356,7 +434,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -367,7 +448,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -378,7 +462,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -389,7 +476,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -400,7 +490,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -411,7 +504,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -422,7 +518,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9944
+      "confidence": 0.9991,
+      "handHold": "LeftRight",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": true
     },
     {
       "figure": "BasicStep",
@@ -433,7 +532,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -444,7 +546,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -455,7 +560,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -466,7 +574,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -477,7 +588,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -488,7 +602,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -499,7 +616,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -510,7 +630,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -521,7 +644,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -532,7 +658,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -543,7 +672,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -554,7 +686,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -565,7 +700,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -576,7 +714,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -587,7 +728,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -598,7 +742,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -609,7 +756,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -620,7 +770,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -631,7 +784,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -642,7 +798,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -653,7 +812,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -664,7 +826,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -675,7 +840,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -686,7 +854,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -697,7 +868,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -708,7 +882,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -719,7 +896,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -730,7 +910,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -741,7 +924,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -752,7 +938,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "BasicStep",
@@ -763,7 +952,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -774,7 +966,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9998
+      "confidence": 0.9998,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -785,7 +980,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -796,7 +994,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -807,7 +1008,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9998,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -818,7 +1022,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -829,7 +1036,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -840,7 +1050,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -851,7 +1064,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -862,7 +1078,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -873,7 +1092,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -884,7 +1106,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -895,7 +1120,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -906,7 +1134,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9996,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -917,7 +1148,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 0.9991
+      "confidence": 0.9986,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -928,7 +1162,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -939,7 +1176,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -950,7 +1190,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -961,7 +1204,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -972,7 +1218,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -983,7 +1232,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -994,7 +1246,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1005,7 +1260,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1016,7 +1274,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1027,7 +1288,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1038,7 +1302,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1049,7 +1316,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1060,7 +1330,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1071,7 +1344,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1082,7 +1358,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1093,7 +1372,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9994
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1104,7 +1386,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1115,7 +1400,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1126,7 +1414,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9993
+      "confidence": 0.9989,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1137,7 +1428,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1148,7 +1442,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1159,7 +1456,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1170,7 +1470,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1181,7 +1484,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1192,7 +1498,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1203,7 +1512,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1214,7 +1526,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1225,7 +1540,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1236,7 +1554,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1247,7 +1568,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1258,7 +1582,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 0.9997
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1269,7 +1596,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 1.0
+      "confidence": 0.9986,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1280,7 +1610,10 @@
       "foot": "Left",
       "direction": "Right",
       "pivot": 90.0,
-      "confidence": 1.0
+      "confidence": 0.9997,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1291,7 +1624,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 0.9998
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1302,7 +1638,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1313,7 +1652,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1324,7 +1666,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1335,7 +1680,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1346,7 +1694,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1357,7 +1708,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1368,7 +1722,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1379,7 +1736,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1390,7 +1750,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1401,7 +1764,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Crossbody Lead",
@@ -1412,7 +1778,10 @@
       "foot": "Right",
       "direction": "Right",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1423,7 +1792,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1434,7 +1806,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 90.0,
-      "confidence": 0.9986
+      "confidence": 0.9989,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1445,7 +1820,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1456,7 +1834,10 @@
       "foot": "Left",
       "direction": "Right",
       "pivot": 90.0,
-      "confidence": 0.9999
+      "confidence": 0.9997,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Crossbody Lead",
@@ -1467,7 +1848,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1478,7 +1862,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9996
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1489,7 +1876,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1500,7 +1890,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Spot Turn",
@@ -1511,7 +1904,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1522,7 +1918,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1533,7 +1932,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1544,7 +1946,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1555,7 +1960,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1566,7 +1974,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1577,7 +1988,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1588,7 +2002,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1599,7 +2016,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1610,7 +2030,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "RightLeft",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Spot Turn",
@@ -1621,7 +2044,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1632,7 +2058,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1643,7 +2072,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1654,7 +2086,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1665,7 +2100,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1676,7 +2114,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1687,7 +2128,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1698,7 +2142,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1709,7 +2156,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1720,7 +2170,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1731,7 +2184,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Spot Turn",
@@ -1742,7 +2198,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9998
+      "confidence": 0.9997,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1753,7 +2212,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1764,7 +2226,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Spot Turn",
@@ -1775,7 +2240,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1786,7 +2254,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1797,7 +2268,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1808,7 +2282,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1819,7 +2296,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1830,7 +2310,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1841,7 +2324,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1852,7 +2338,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1863,7 +2352,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1874,7 +2366,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -180.0,
-      "confidence": 1.0
+      "confidence": 0.9992,
+      "handHold": "RightLeft",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Spot Turn",
@@ -1885,7 +2380,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9989
+      "confidence": 0.999,
+      "handHold": "None",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1896,7 +2394,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1907,7 +2408,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1918,7 +2422,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1929,7 +2436,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1940,7 +2450,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1951,7 +2464,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1962,7 +2478,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1973,7 +2492,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1984,7 +2506,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Spot Turn",
@@ -1995,7 +2520,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2006,7 +2534,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9996
+      "confidence": 0.9996,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2017,7 +2548,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2028,7 +2562,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2039,7 +2576,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2050,7 +2590,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2061,7 +2604,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2072,7 +2618,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2083,7 +2632,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2094,7 +2646,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2105,7 +2660,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2116,7 +2674,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "RightLeft",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2127,7 +2688,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightLeft",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2138,7 +2702,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "RightLeft",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2149,7 +2716,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2160,7 +2730,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2171,7 +2744,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9997
+      "confidence": 0.9994,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2182,7 +2758,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2193,7 +2772,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2204,7 +2786,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2215,7 +2800,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2226,7 +2814,10 @@
       "foot": "Right",
       "direction": "Left",
       "pivot": -90.0,
-      "confidence": 0.9996
+      "confidence": 0.9999,
+      "handHold": "None",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2237,7 +2828,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2248,7 +2842,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2259,7 +2856,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2270,7 +2870,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2281,7 +2884,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2292,7 +2898,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2303,7 +2912,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2314,7 +2926,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2325,7 +2940,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2336,7 +2954,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2347,7 +2968,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2358,7 +2982,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2369,7 +2996,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2380,7 +3010,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightLeft",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2391,7 +3024,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightLeft",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2402,7 +3038,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 0.9979,
+      "handHold": "RightLeft",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2413,7 +3052,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9983
+      "confidence": 0.9983,
+      "handHold": "None",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2424,7 +3066,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2435,7 +3080,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2446,7 +3094,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2457,7 +3108,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2468,7 +3122,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2479,7 +3136,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "None",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2490,7 +3150,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9967
+      "confidence": 0.999,
+      "handHold": "None",
+      "handLevel": "TopShelf",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2501,7 +3164,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9983
+      "confidence": 0.9955,
+      "handHold": "None",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2512,7 +3178,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "She Goes, He Goes, She Goes",
@@ -2523,7 +3192,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2534,7 +3206,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9997
+      "confidence": 0.9996,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2545,7 +3220,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2556,7 +3234,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2567,7 +3248,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2578,7 +3262,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2589,7 +3276,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2600,7 +3290,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2611,7 +3304,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9996
+      "confidence": 0.9997,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2622,7 +3318,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2633,7 +3332,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "CrossHandsLeftUp",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2644,7 +3346,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2655,7 +3360,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2666,7 +3374,10 @@
       "foot": "Right",
       "direction": "Left",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2677,7 +3388,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2688,7 +3402,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2699,7 +3416,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2710,7 +3430,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2721,7 +3444,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2732,7 +3458,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2743,7 +3472,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2754,7 +3486,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2765,7 +3500,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2776,7 +3514,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2787,7 +3528,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2798,7 +3542,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2809,7 +3556,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "CrossHandsLeftUp",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2820,7 +3570,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "CrossHandsRightUp",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2831,7 +3584,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2842,7 +3598,10 @@
       "foot": "Right",
       "direction": "Left",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9998,
+      "handHold": "RightRight",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2853,7 +3612,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2864,7 +3626,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2875,7 +3640,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2886,7 +3654,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9987
+      "confidence": 0.9997,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2897,7 +3668,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2908,7 +3682,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2919,7 +3696,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2930,7 +3710,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2941,7 +3724,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2952,7 +3738,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2963,7 +3752,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2974,7 +3766,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2985,7 +3780,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "CrossHandsLeftUp",
+      "handLevel": "Hip",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -2996,7 +3794,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -3007,7 +3808,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -3018,194 +3822,248 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "TopShelf",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
       "role": "Follower",
       "bar": 2,
-      "count": 6,
-      "category": "Turn",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9997
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 2,
-      "count": 7,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": -90.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 2,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 1,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 3,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 5,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 7,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 3,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 4,
-      "count": 1,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 4,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 4,
-      "count": 3,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 4,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9999
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 4,
-      "count": 5,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": -90.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Behind-the-Back Hand Change, Spot Turn",
-      "role": "Follower",
-      "bar": 4,
       "count": 6,
       "category": "Turn",
       "foot": "Right",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9992
+      "confidence": 0.9994,
+      "handHold": "RightRight",
+      "handLevel": "Halo",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 0.9998,
+      "handHold": "RightRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 7,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 3,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 1,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "RightRight",
+      "handLevel": "Hip",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "CrossHandsLeftUp",
+      "handLevel": "Hip",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 3,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "CrossHandsRightUp",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9999,
+      "handHold": "RightRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 5,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": -90.0,
+      "confidence": 0.9998,
+      "handHold": "RightRight",
+      "handLevel": "TopShelf",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Behind-the-Back Hand Change, Spot Turn",
+      "role": "Follower",
+      "bar": 4,
+      "count": 6,
+      "category": "Turn",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9995,
+      "handHold": "RightRight",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -3216,7 +4074,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Behind-the-Back Hand Change, Spot Turn",
@@ -3227,7 +4088,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3236,9 +4100,12 @@
       "count": 1,
       "category": "Step",
       "foot": "Left",
-      "direction": "None",
+      "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3249,7 +4116,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3260,7 +4130,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3271,7 +4144,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3282,7 +4158,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9998,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3293,7 +4172,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3304,7 +4186,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3315,7 +4200,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3326,7 +4214,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3337,7 +4228,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3348,7 +4242,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3359,7 +4256,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3368,196 +4268,250 @@
       "count": 5,
       "category": "Step",
       "foot": "Right",
-      "direction": "Left",
+      "direction": "Forward",
       "pivot": -90.0,
-      "confidence": 0.9998
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
       "role": "Leader",
       "bar": 2,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": -90.0,
-      "confidence": 0.9989
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 2,
-      "count": 7,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 2,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 3,
-      "count": 1,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 3,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 3,
-      "count": 3,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 3,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 3,
-      "count": 5,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 3,
-      "count": 6,
-      "category": "Rock",
-      "foot": "Left",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 3,
-      "count": 7,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 3,
-      "count": 8,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 4,
-      "count": 1,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 4,
-      "count": 2,
-      "category": "Rock",
-      "foot": "Right",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 4,
-      "count": 3,
-      "category": "Step",
-      "foot": "Left",
-      "direction": "Backward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 4,
-      "count": 4,
-      "category": "Pause",
-      "foot": "None",
-      "direction": "None",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 4,
-      "count": 5,
-      "category": "Step",
-      "foot": "Right",
-      "direction": "Forward",
-      "pivot": 0.0,
-      "confidence": 1.0
-    },
-    {
-      "figure": "Inside Turn",
-      "role": "Leader",
-      "bar": 4,
       "count": 6,
       "category": "Rock",
       "foot": "Left",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9989
+      "confidence": 0.9996,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 7,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 8,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 1,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 2,
+      "category": "Rock",
+      "foot": "Right",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 3,
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0.0,
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 4,
+      "category": "Pause",
+      "foot": "None",
+      "direction": "None",
+      "pivot": 0.0,
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 5,
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "pivot": 0.0,
+      "confidence": 0.9999,
+      "handHold": "LeftLeft",
+      "handLevel": "Halo",
+      "handHoldChanged": true
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 6,
+      "category": "Rock",
+      "foot": "Left",
+      "direction": "None",
+      "pivot": -90.0,
+      "confidence": 0.9998,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3568,7 +4522,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3579,7 +4536,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3590,7 +4550,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9995
+      "confidence": 0.9998,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3601,7 +4564,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3612,7 +4578,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3623,7 +4592,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3634,7 +4606,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3645,7 +4620,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3656,7 +4634,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3667,7 +4648,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3678,7 +4662,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3689,7 +4676,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3700,7 +4690,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3711,7 +4704,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3722,7 +4718,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Halo",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3733,7 +4732,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 90.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3744,7 +4746,10 @@
       "foot": "Left",
       "direction": "Right",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3755,7 +4760,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "Chest",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3766,7 +4774,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3777,7 +4788,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3788,7 +4802,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3799,7 +4816,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3810,7 +4830,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3821,7 +4844,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3832,7 +4858,10 @@
       "foot": "Left",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3843,7 +4872,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3854,7 +4886,10 @@
       "foot": "Right",
       "direction": "Backward",
       "pivot": 0.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3865,7 +4900,10 @@
       "foot": "Left",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "SolarPlexus",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3876,7 +4914,10 @@
       "foot": "Right",
       "direction": "Forward",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3887,7 +4928,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3898,7 +4942,10 @@
       "foot": "Left",
       "direction": "Forward",
       "pivot": 90.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "LeftLeft",
+      "handLevel": "Halo",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3909,7 +4956,10 @@
       "foot": "Right",
       "direction": "None",
       "pivot": -90.0,
-      "confidence": 0.9999
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "NeckShoulder",
+      "handHoldChanged": true
     },
     {
       "figure": "Inside Turn",
@@ -3920,7 +4970,10 @@
       "foot": "Left",
       "direction": "Right",
       "pivot": 90.0,
-      "confidence": 1.0
+      "confidence": 0.9999,
+      "handHold": "BothHands",
+      "handLevel": "Chest",
+      "handHoldChanged": false
     },
     {
       "figure": "Inside Turn",
@@ -3931,7 +4984,10 @@
       "foot": "None",
       "direction": "None",
       "pivot": 0.0,
-      "confidence": 1.0
+      "confidence": 1.0,
+      "handHold": "LeftRight",
+      "handLevel": "ShoulderBlade",
+      "handHoldChanged": true
     }
   ]
 }

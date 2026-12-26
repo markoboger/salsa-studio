@@ -3,7 +3,7 @@ package salsa.web
 import org.scalajs.dom
 import org.scalajs.dom.html
 import salsa.dsl.{Dancer, Foot}
-import salsa.engine.{LeaderboardBarMove, LeaderboardCategory, LeaderboardDirection, LeaderboardEditorPlacement, LeaderboardLayout, LeaderboardNav, LeaderboardTurn, LeaderboardViewport, LeaderboardRow, LeaderboardRowEdit, LeaderboardRowKey, LeaderboardRuleStatus, LeaderboardTable}
+import salsa.engine.{HandHoldChoice, LeaderboardBarMove, LeaderboardCategory, LeaderboardDirection, LeaderboardEditorPlacement, LeaderboardHandLevel, LeaderboardLayout, LeaderboardNav, LeaderboardTurn, LeaderboardViewport, LeaderboardRow, LeaderboardRowEdit, LeaderboardRowKey, LeaderboardRuleStatus, LeaderboardTable, YoutubeClipBoard}
 import salsa.web.three.*
 import scala.scalajs.js
 import scala.scalajs.js.annotation.JSImport
@@ -159,7 +159,7 @@ final class LeaderboardStage(
   private val tableEl = dom.document.createElement("table").asInstanceOf[html.Table]
   tableEl.className = "lb-table"
   private val thead = dom.document.createElement("thead")
-  thead.innerHTML = "<tr><th>Bar</th><th>Count</th><th>Category</th><th>Foot</th><th>Direction</th><th title=\"Foot turn in degrees (Step: in the air, Turn: pivot on the floor)\">Turn</th><th title=\"Pivot of the weighted supporting foot on the floor in degrees (+ CCW, - CW)\">Pivot</th><th>Rule</th><th>Exc</th><th>Status</th><th>Note</th></tr>"
+  thead.innerHTML = "<tr><th>Bar</th><th>Count</th><th>Category</th><th title=\"Foot (color shows rule status: green = OK, amber = Exception, red = Flagged)\">Foot</th><th>Direction</th><th title=\"Foot turn in degrees (Step: in the air, Turn: pivot on the floor)\">Turn</th><th title=\"Pivot of the weighted supporting foot on the floor in degrees (+ CCW, - CW)\">Pivot</th><th>Exc</th><th title=\"Handhold (shown only when it changes)\">Handhold</th><th title=\"Hand height plane (Hip to Top Shelf), shown only when it changes\">Level</th><th>Note</th></tr>"
   private val tbody = dom.document.createElement("tbody")
   tableEl.append(thead, tbody)
   tableWrap.append(tableEl)
@@ -180,8 +180,10 @@ final class LeaderboardStage(
   private var turnInputs: Map[LeaderboardRowKey, html.Input] = Map.empty
   private var pivotInputs: Map[LeaderboardRowKey, html.Input] = Map.empty
   private var dirSelects: Map[LeaderboardRowKey, html.Select] = Map.empty
+  private var handHoldSelects: Map[LeaderboardRowKey, html.Select] = Map.empty
+  private var handLevelSelects: Map[LeaderboardRowKey, html.Select] = Map.empty
   private var builtCategories: Vector[String] = Vector.empty
-  private var rowEls: Vector[(LeaderboardRowKey, html.TableRow, html.Input, html.Select, html.Span, html.Input, html.Span, html.Input)] = Vector.empty
+  private var rowEls: Vector[(LeaderboardRowKey, html.TableRow, html.Input, html.Select, html.Input, html.Input)] = Vector.empty
 
   place(currentLayout)
 
@@ -240,7 +242,7 @@ final class LeaderboardStage(
       scrollEditorToBar(viewportTopBar)
 
   private def scrollEditorToBar(bar: Int): Unit =
-    rowEls.find(_._1.bar == bar).foreach { case (_, tr, _, _, _, _, _, _) =>
+    rowEls.find(_._1.bar == bar).foreach { case (_, tr, _, _, _, _) =>
       tr.asInstanceOf[js.Dynamic].scrollIntoView(literal(block = "start", behavior = "smooth"))
     }
 
@@ -269,7 +271,7 @@ final class LeaderboardStage(
       lastActiveBar = table.activeBar
       viewportTopBar = LeaderboardViewport.followActive(viewportTopBar, table.activeBar, table.barCount)
       if editorVisible && !overlay.contains(dom.document.activeElement) then
-        rowEls.find(e => e._1.bar == table.activeBar && e._1.count == table.activeCount).foreach { case (_, tr, _, _, _, _, _, _) =>
+        rowEls.find(e => e._1.bar == table.activeBar && e._1.count == table.activeCount).foreach { case (_, tr, _, _, _, _) =>
           tr.asInstanceOf[js.Dynamic].scrollIntoView(literal(block = "nearest"))
         }
     else
@@ -282,10 +284,11 @@ final class LeaderboardStage(
 
   private def renderKeyOf(t: LeaderboardTable): String =
     val sb = new StringBuilder()
-    sb.append(t.figureName).append('|').append(t.activeBar).append(':').append(t.activeCount).append('@').append(viewportTopBar).append('|').append(t.barMoves.toVector.sortBy(_._1).mkString(",")).append('|')
+    sb.append(t.figureName).append('|').append(t.activeBar).append(':').append(t.activeCount).append('@').append(viewportTopBar).append('|').append(t.barMoves.toVector.sortBy(_._1).mkString(",")).append('|').append(t.barStartHandHolds.toVector.sortBy(_._1).mkString(",")).append('|').append(t.barStartPositions.toVector.sortBy(_._1).mkString(",")).append('|')
     t.rows.foreach { r =>
       sb.append(r.bar).append(',').append(r.count).append(',').append(r.category).append(',')
         .append(r.footLabel).append(',').append(r.directionShortLabel).append(',').append(r.exception).append(',').append(r.ruleStatus.ordinal)
+        .append(',').append(r.handHoldDisplayLabel).append(',').append(r.handLevelDisplayShortLabel)
         .append(',').append(r.note).append(',').append(r.turnLabel).append(';')
     }
     sb.toString()
@@ -302,7 +305,7 @@ final class LeaderboardStage(
       }
 
   private def syncEditor(table: LeaderboardTable): Unit =
-    figureEl.textContent = table.figureName
+    figureEl.textContent = YoutubeClipBoard.displayName(table.figureName)
     resetBtn.disabled = !table.hasEdits
     val flagged = table.flaggedCount
     val exc     = table.exceptionCount
@@ -334,10 +337,12 @@ final class LeaderboardStage(
 
   private def rebuildRows(table: LeaderboardTable): Unit =
     tbody.innerHTML = ""
-    val turns  = Map.newBuilder[LeaderboardRowKey, html.Input]
-    val pivots = Map.newBuilder[LeaderboardRowKey, html.Input]
-    val dirs  = Map.newBuilder[LeaderboardRowKey, html.Select]
-    val built = Vector.newBuilder[(LeaderboardRowKey, html.TableRow, html.Input, html.Select, html.Span, html.Input, html.Span, html.Input)]
+    val turns      = Map.newBuilder[LeaderboardRowKey, html.Input]
+    val pivots     = Map.newBuilder[LeaderboardRowKey, html.Input]
+    val dirs       = Map.newBuilder[LeaderboardRowKey, html.Select]
+    val handHolds  = Map.newBuilder[LeaderboardRowKey, html.Select]
+    val handLevels = Map.newBuilder[LeaderboardRowKey, html.Select]
+    val built      = Vector.newBuilder[(LeaderboardRowKey, html.TableRow, html.Input, html.Select, html.Input, html.Input)]
     val moves = Map.newBuilder[Int, html.Input]
     var seenBars = Set.empty[Int]
     table.rows.foreach { row =>
@@ -358,12 +363,16 @@ final class LeaderboardStage(
         mv.className = "lb-move"
         mv.placeholder = "Move…"
         mv.value = table.moveOf(row.bar)
+        val sh = dom.document.createElement("span").asInstanceOf[html.Span]
+        sh.className = "lb-bar-start-handhold"
+        sh.textContent = if table.barStartStateLabel(row.bar).nonEmpty then "\u00b7 " + table.barStartStateLabel(row.bar) else ""
+        sh.title = "Position and handhold at the start of bar " + row.bar
         mv.setAttribute("aria-label", "Move for bar " + row.bar)
         val bar = row.bar
         val commitMove = () => onMoveEdit(currentTable.figureName, bar, Some(mv.value))
         mv.oninput = _ => commitMove()
         mv.onchange = _ => commitMove()
-        td.append(lbl, mv)
+        td.append(lbl, mv, sh)
         dtr.appendChild(td)
         tbody.appendChild(dtr)
         moves += (row.bar -> mv)
@@ -481,12 +490,6 @@ final class LeaderboardStage(
       tdPivot.appendChild(pivotInput)
       pivots += (row.key -> pivotInput)
 
-      val tdExp = dom.document.createElement("td").asInstanceOf[html.TableCell]
-      val expSpan = dom.document.createElement("span").asInstanceOf[html.Span]
-      expSpan.className = "lb-expected"
-      expSpan.textContent = row.expectedFootLabel
-      tdExp.appendChild(expSpan)
-
       val tdExc = dom.document.createElement("td").asInstanceOf[html.TableCell]
       val excInput = dom.document.createElement("input").asInstanceOf[html.Input]
       excInput.setAttribute("type", "checkbox")
@@ -498,9 +501,45 @@ final class LeaderboardStage(
         emitRowEdit(row.key, cur => cur.copy(exception = Some(excInput.checked)))
       tdExc.appendChild(excInput)
 
-      val tdStatus = dom.document.createElement("td").asInstanceOf[html.TableCell]
-      val statusSpan = dom.document.createElement("span").asInstanceOf[html.Span]
-      tdStatus.appendChild(statusSpan)
+      val tdHandHold = dom.document.createElement("td").asInstanceOf[html.TableCell]
+      val hhSel = dom.document.createElement("select").asInstanceOf[html.Select]
+      hhSel.className = "lb-handhold"
+      hhSel.setAttribute("aria-label", s"Handhold for bar ${row.bar} count ${row.count}")
+      val emptyHhOpt = dom.document.createElement("option").asInstanceOf[html.Option]
+      emptyHhOpt.value = ""; emptyHhOpt.textContent = ""
+      hhSel.appendChild(emptyHhOpt)
+      HandHoldChoice.Options.foreach { (hh, lbl) =>
+        val o = dom.document.createElement("option").asInstanceOf[html.Option]
+        o.value = HandHoldChoice.value(hh); o.textContent = lbl
+        hhSel.appendChild(o)
+      }
+      hhSel.value = if row.handHoldChanged then row.handHold.fold("")(HandHoldChoice.value) else ""
+      hhSel.title = if row.handHoldChanged then row.handHoldLabel else if row.handHoldLabel.nonEmpty then s"Unchanged (${row.handHoldLabel})" else "Handhold (shown only on change)"
+      hhSel.onchange = _ =>
+        val nextHh = HandHoldChoice.parse(hhSel.value)
+        emitRowEdit(row.key, cur => cur.copy(handHold = Some(nextHh)))
+      tdHandHold.appendChild(hhSel)
+      handHolds += (row.key -> hhSel)
+
+      val tdLevel = dom.document.createElement("td").asInstanceOf[html.TableCell]
+      val lvlSel = dom.document.createElement("select").asInstanceOf[html.Select]
+      lvlSel.className = "lb-level"
+      lvlSel.setAttribute("aria-label", s"Hand level for bar ${row.bar} count ${row.count}")
+      val emptyLvlOpt = dom.document.createElement("option").asInstanceOf[html.Option]
+      emptyLvlOpt.value = ""; emptyLvlOpt.textContent = "\u2014"
+      lvlSel.appendChild(emptyLvlOpt)
+      LeaderboardHandLevel.Choices.foreach { hp =>
+        val o = dom.document.createElement("option").asInstanceOf[html.Option]
+        o.value = LeaderboardHandLevel.value(hp); o.textContent = LeaderboardHandLevel.label(hp)
+        lvlSel.appendChild(o)
+      }
+      lvlSel.value = if row.handLevelChanged then row.handLevel.fold("")(LeaderboardHandLevel.value) else ""
+      lvlSel.title = if row.handLevelChanged then row.handLevelLabel else if row.handLevelLabel.nonEmpty then s"Unchanged (${row.handLevelLabel})" else "Hand level (shown only on change)"
+      lvlSel.onchange = _ =>
+        val nextLvl = LeaderboardHandLevel.parse(lvlSel.value)
+        emitRowEdit(row.key, cur => cur.copy(handLevel = Some(nextLvl)))
+      tdLevel.appendChild(lvlSel)
+      handLevels += (row.key -> lvlSel)
 
       val tdNote = dom.document.createElement("td").asInstanceOf[html.TableCell]
       val noteInput = dom.document.createElement("input").asInstanceOf[html.Input]
@@ -515,22 +554,24 @@ final class LeaderboardStage(
       noteInput.onchange = _ => commitNote()
       tdNote.appendChild(noteInput)
 
-      tr.append(tdBar, tdCount, tdCat, tdFoot, tdDir, tdTurn, tdPivot, tdExp, tdExc, tdStatus, tdNote)
+      tr.append(tdBar, tdCount, tdCat, tdFoot, tdDir, tdTurn, tdPivot, tdExc, tdHandHold, tdLevel, tdNote)
       tbody.appendChild(tr)
-      applyRowState(table, row, tr, catInput, footSel, expSpan, excInput, statusSpan, noteInput)
-      built += ((row.key, tr, catInput, footSel, expSpan, excInput, statusSpan, noteInput))
+      applyRowState(table, row, tr, catInput, footSel, excInput, noteInput)
+      built += ((row.key, tr, catInput, footSel, excInput, noteInput))
     }
     rowEls = built.result()
     moveInputs = moves.result()
     turnInputs = turns.result()
     pivotInputs = pivots.result()
     dirSelects = dirs.result()
+    handHoldSelects = handHolds.result()
+    handLevelSelects = handLevels.result()
 
   private def patchRows(table: LeaderboardTable): Unit =
     val byKey = table.rows.map(r => r.key -> r).toMap
-    rowEls.foreach { (key, tr, catInput, footSel, expSpan, excInput, statusSpan, noteInput) =>
+    rowEls.foreach { (key, tr, catInput, footSel, excInput, noteInput) =>
       byKey.get(key).foreach { row =>
-        applyRowState(table, row, tr, catInput, footSel, expSpan, excInput, statusSpan, noteInput)
+        applyRowState(table, row, tr, catInput, footSel, excInput, noteInput)
         dirSelects.get(key).foreach { ds =>
           val dv = row.direction.fold("")(_.code)
           if dom.document.activeElement != ds && ds.value != dv then ds.value = dv
@@ -541,6 +582,16 @@ final class LeaderboardStage(
         pivotInputs.get(key).foreach { pi =>
           if dom.document.activeElement != pi && LeaderboardTurn.parse(pi.value) != Some(row.pivot) then pi.value = LeaderboardTurn.text(row.pivot)
         }
+        handHoldSelects.get(key).foreach { hs =>
+          val hv = if row.handHoldChanged then row.handHold.fold("")(HandHoldChoice.value) else ""
+          if dom.document.activeElement != hs && hs.value != hv then hs.value = hv
+          hs.title = if row.handHoldChanged then row.handHoldLabel else if row.handHoldLabel.nonEmpty then s"Unchanged (${row.handHoldLabel})" else "Handhold (shown only on change)"
+        }
+        handLevelSelects.get(key).foreach { ls =>
+          val lv = if row.handLevelChanged then row.handLevel.fold("")(LeaderboardHandLevel.value) else ""
+          if dom.document.activeElement != ls && ls.value != lv then ls.value = lv
+          ls.title = if row.handLevelChanged then row.handLevelLabel else if row.handLevelLabel.nonEmpty then s"Unchanged (${row.handLevelLabel})" else "Hand level (shown only on change)"
+        }
       }
     }
 
@@ -550,9 +601,7 @@ final class LeaderboardStage(
       tr: html.TableRow,
       catInput: html.Input,
       footSel: html.Select,
-      expSpan: html.Span,
       excInput: html.Input,
-      statusSpan: html.Span,
       noteInput: html.Input
   ): Unit =
     val active = table.isActive(row)
@@ -566,14 +615,14 @@ final class LeaderboardStage(
       case Some(Foot.Left)  => "L"
       case Some(Foot.Right) => "R"
     if dom.document.activeElement != footSel && footSel.value != footVal then footSel.value = footVal
-    expSpan.textContent = row.expectedFootLabel
+    val statusCls = row.ruleStatus match
+      case LeaderboardRuleStatus.Valid             => "status-ok"
+      case LeaderboardRuleStatus.Exception         => "status-exception"
+      case LeaderboardRuleStatus.FlaggedOtherFoot  => "status-flagged"
+      case LeaderboardRuleStatus.FlaggedPauseCount => "status-flagged"
+    footSel.className = "lb-foot " + statusCls
+    footSel.title = s"${row.ruleStatus.label} (expected: ${row.expectedFootLabel})"
     if excInput.checked != row.exception then excInput.checked = row.exception
-    statusSpan.textContent = row.ruleStatus.label
-    statusSpan.className = row.ruleStatus match
-      case LeaderboardRuleStatus.Valid             => "lb-status ok"
-      case LeaderboardRuleStatus.Exception         => "lb-status exception"
-      case LeaderboardRuleStatus.FlaggedOtherFoot  => "lb-status flagged"
-      case LeaderboardRuleStatus.FlaggedPauseCount => "lb-status flagged"
     if dom.document.activeElement != noteInput && noteInput.value != row.note then noteInput.value = row.note
 
   private def emitRowEdit(key: LeaderboardRowKey, fn: LeaderboardRowEdit => LeaderboardRowEdit): Unit =
@@ -607,7 +656,7 @@ final class LeaderboardStage(
     g.font = "700 42px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
     g.fillText(boardTitleUpper, 36, 52)
 
-    val figText = if table.figureName.nonEmpty then table.figureName else "Salsa Studio"
+    val figText = if table.figureName.nonEmpty then YoutubeClipBoard.displayName(table.figureName) else "Salsa Studio"
     g.fillStyle = accentHex
     g.font = "600 32px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
     g.fillText(figText, if isLeader then 385 else 435, 53)
@@ -632,18 +681,18 @@ final class LeaderboardStage(
     g.fillStyle = "#e2e8f0"
     g.fillRect(24, colY, contentW, colH)
 
-    // Exact order: Bar, Count, Category, Foot, Direction, Turn, Pivot, Rule, Status, Note
+    // Exact order: Bar, Count, Category, Foot (status-colored), Direction, Turn, Pivot, Handhold (on change), Level, Note
     val cols = Array(
       (34, "BAR"),
-      (98, "CNT"),
-      (172, "CATEGORY"),
-      (392, "FOOT"),
-      (474, "DIR"),
-      (584, "TURN"),
-      (692, "PIVOT"),
-      (804, "RULE"),
-      (888, "STATUS"),
-      (1112, "NOTE")
+      (96, "CNT"),
+      (164, "CATEGORY"),
+      (352, "FOOT"),
+      (446, "DIR"),
+      (544, "TURN"),
+      (644, "PIVOT"),
+      (746, "HANDHOLD"),
+      (1038, "LEVEL"),
+      (1224, "NOTE")
     )
     g.fillStyle = "#334155"
     g.font = "700 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
@@ -675,7 +724,14 @@ final class LeaderboardStage(
           g.fillText("BAR " + row.bar, 44, dy + divH / 2)
           g.fillStyle = accentHex
           g.font = "700 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-          g.fillText(truncate(table.moveOf(row.bar), 40), 192, dy + divH / 2)
+          val moveTxt = truncate(table.moveOf(row.bar), 40)
+          g.fillText(moveTxt, 192, dy + divH / 2)
+          val startHold = table.barStartStateLabel(row.bar)
+          if startHold.nonEmpty then
+            val mw = g.measureText(moveTxt).width
+            g.fillStyle = "#e9d5ff"
+            g.font = "600 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+            g.fillText("\u00b7 " + startHold, 192 + mw + 18, dy + divH / 2)
         val active = table.isActive(row)
         val bg =
           if active then "#fef3c7"
@@ -704,46 +760,47 @@ final class LeaderboardStage(
 
         g.fillStyle = if row.count == 1 || row.count == 5 then "#0f172a" else "#334155"
         g.font = s"${if row.count == 1 || row.count == 5 then 800 else 600} ${fontSize}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.count.toString, 108, cy)
+        g.fillText(row.count.toString, 104, cy)
 
         g.fillStyle = if row.category.equalsIgnoreCase("Pause") then "#64748b" else "#0f172a"
         g.font = s"600 ${fontSize}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(truncate(row.category, 12), 172, cy)
+        g.fillText(truncate(row.category, 11), 164, cy)
 
-        g.fillStyle = row.foot match
-          case Some(Foot.Left)  => "#1d4ed8"
-          case Some(Foot.Right) => "#0369a1"
-          case None             => "#94a3b8"
-        g.font = s"700 ${fontSize}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.footLabel, 404, cy)
-
-        g.fillStyle = if row.direction.isDefined then "#0f766e" else "#94a3b8"
-        g.font = s"600 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.directionShortLabel, 474, cy)
-
-        g.fillStyle = if row.turn.exists(_ != 0.0) then "#7c3aed" else "#94a3b8"
-        g.font = s"700 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.turnLabel, 584, cy)
-
-        g.fillStyle = if row.pivot.exists(_ != 0.0) then "#0284c7" else "#94a3b8"
-        g.font = s"700 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.pivotLabel, 692, cy)
-
-        g.fillStyle = "#64748b"
-        g.font = s"600 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(row.expectedFootLabel, 816, cy)
-
-        val (sBg, sFg) = row.ruleStatus match
-          case LeaderboardRuleStatus.Valid             => ("#dcfce7", "#166534")
+        val pillH = math.min(36.0, rowH - 10)
+        val (fBg, fFg) = row.ruleStatus match
+          case LeaderboardRuleStatus.Valid =>
+            if row.foot.isDefined then ("#dcfce7", "#166534") else ("#e2e8f0", "#64748b")
           case LeaderboardRuleStatus.Exception         => ("#fef08a", "#854d0e")
           case LeaderboardRuleStatus.FlaggedOtherFoot  => ("#fecaca", "#991b1b")
           case LeaderboardRuleStatus.FlaggedPauseCount => ("#fecaca", "#991b1b")
-        val pillH = math.min(36.0, rowH - 10)
-        drawPill(g, 888, cy - pillH / 2, 204, pillH, sBg, sFg, row.ruleStatus.label, smallFont - 2)
+        drawPill(g, 352, cy - pillH / 2, 72, pillH, fBg, fFg, row.footLabel, smallFont)
+
+        g.fillStyle = if row.direction.isDefined then "#0f766e" else "#94a3b8"
+        g.font = s"600 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+        g.fillText(row.directionShortLabel, 446, cy)
+
+        g.fillStyle = if row.turn.exists(_ != 0.0) then "#7c3aed" else "#94a3b8"
+        g.font = s"700 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+        g.fillText(row.turnLabel, 544, cy)
+
+        g.fillStyle = if row.pivot.exists(_ != 0.0) then "#0284c7" else "#94a3b8"
+        g.font = s"700 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+        g.fillText(row.pivotLabel, 644, cy)
+
+        if row.handHoldDisplayLabel.nonEmpty then
+          g.fillStyle = "#9333ea"
+          g.font = s"700 ${smallFont - 2}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+          g.fillText(truncate(row.handHoldDisplayLabel, 22), 746, cy)
+
+        g.font = s"600 ${smallFont - 2}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+        if row.handLevelDisplayShortLabel.nonEmpty then
+          g.fillStyle = "#0f766e"
+          g.font = s"600 ${smallFont - 2}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+          g.fillText(row.handLevelDisplayShortLabel, 1038, cy)
 
         g.fillStyle = "#475569"
         g.font = s"500 ${smallFont}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-        g.fillText(truncate(row.note, 20), 1112, cy)
+        g.fillText(truncate(row.note, 16), 1224, cy)
       }
 
     // Visible scrollbar track & thumb when figure has more than 2 bars
@@ -804,6 +861,8 @@ final class LeaderboardStage(
       activeCount = currentTable.activeCount,
       barCount = currentTable.barCount,
       barMoves = js.Dictionary(currentTable.bars.map(b => b.toString -> currentTable.moveOf(b))*),
+      barStartHandHolds = js.Dictionary(currentTable.bars.map(b => b.toString -> currentTable.barStartHandHoldLabel(b))*),
+      barHeaders = js.Dictionary(currentTable.bars.map(b => b.toString -> currentTable.barHeaderLabel(b))*),
       layout = literal(
         center = js.Array(currentLayout.center.x, currentLayout.center.y, currentLayout.center.z),
         width = currentLayout.width,
@@ -830,6 +889,12 @@ final class LeaderboardStage(
           turnLabel = r.turnLabel,
           pivot = r.pivot.fold[js.Any](null)(d => d),
           pivotLabel = r.pivotLabel,
+          handHold = r.handHoldLabel,
+          handHoldChanged = r.handHoldChanged,
+          handHoldDisplay = r.handHoldDisplayLabel,
+          handLevel = r.handLevelLabel,
+          handLevelChanged = r.handLevelChanged,
+          handLevelDisplay = r.handLevelDisplayLabel,
           edited = r.edited,
           active = currentTable.isActive(r)
         )

@@ -1,0 +1,2141 @@
+{
+  "version": 1,
+  "source": "prompthmr",
+  "hands": "mean",
+  "updatedAt": "2026-12-26T15:17:47+01:00",
+  "clips": {
+    "yt:dance_dojo_on1:01": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/01_FjuphdzCM48_Basic_Salsa_Steps_for_Beginners_On1_Side_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 27.2355,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.5025,
+      "endSec": 29.7797
+    },
+    "yt:dance_dojo_on1:02": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/02_i0rQ3YlkgDw_Salsa_Dancing_Basic_Steps_for_Beginners__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 60.9359,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.6276,
+      "endSec": 63.6052
+    },
+    "yt:dance_dojo_on1:03": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/03_zYRoj4Dj4dk_Salsa_Turns_and_Spins_for_Beginners_On1__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 40.749,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.6276,
+      "endSec": 43.4184
+    },
+    "yt:dance_dojo_on1:04": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/04_JL5XnGt8Bj0_Salsa_Cross_Body_Lead_On1_Beginner_Salsa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.8622,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 31.2812
+    },
+    "yt:dance_dojo_on1:05": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/05_SnYQFo9Huy0_Salsa_Change_of_Place_Beginner_Salsa_Mov_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 25.6923,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.2105,
+      "endSec": 27.9446
+    },
+    "yt:dance_dojo_on1:06": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/06_dGtw4x6trJk_Salsa_Basic_Turns_On1_5_Right_Turns_with_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 42.8345,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.4191,
+      "endSec": 45.2952
+    },
+    "yt:dance_dojo_on1:07": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/07_aq-t2JOHpHw_Salsa_Left_Turn_with_Checks_Basic_Salsa__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 38.5802,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 40.9993
+    },
+    "yt:dance_dojo_on1:08": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/08_Wc07a0ufac8_Basic_Salsa_Moves_On1_Shoulder_Catches_T_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 33.033,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 35.4104
+    },
+    "yt:dance_dojo_on1:09": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/09_XZNjmBuprAI_Basic_Salsa_Moves_On1_Continuous_Shoulde_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 31.74,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 34.1174
+    },
+    "yt:dance_dojo_on1:10": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/10_Fy9b2rN6zV8_Basic_Salsa_Steps_For_Men_Ochos_On1_TheD_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 24.8999,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 27.2772
+    },
+    "yt:dance_dojo_on1:11": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/11_LJn43K9e9kM_Basic_Salsa_Steps_For_Men_Cascading_Ocho_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 25.2752,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 27.6526
+    },
+    "yt:dance_dojo_on1:12": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/12_2YGQOeyBxOg_Beginner_Salsa_Steps_Hand_Switch_Ochos_O_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.2028,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.5859,
+      "endSec": 38.8305
+    },
+    "yt:dance_dojo_on1:13": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/13_SR837R01Hmw_Beginner_Salsa_Moves_for_Couples_New_Yor_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 16.8835,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.9696,
+      "endSec": 19.8865
+    },
+    "yt:dance_dojo_on1:14": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/14_kElTQEXtUqo_Beginner_Salsa_Turns_and_Spins_Inside_Tu_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 18.727,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 21.1461
+    },
+    "yt:dance_dojo_on1:15": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/15_K2pkwiNeadg_Salsa_Turns_and_Spins_for_Beginners_Insi_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 30.4888,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.4191,
+      "endSec": 32.9496
+    },
+    "yt:dance_dojo_on1:16": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/16_ibARkYMJvzs_Salsa_Turns_and_Spins_for_Beginners_Outs_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.0567,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 17.4758
+    },
+    "yt:dance_dojo_on1:17": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/17_P7glB9ckt9E_Beginner_Salsa_Moves_Reverse_Cross_Body__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 23.4818,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 25.9009
+    },
+    "yt:dance_dojo_on1:18": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/18_E5g6m_bc6lA_Beginner_Salsa_Moves_for_Men_The_Suave_O_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 21.8552,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 24.2742
+    },
+    "yt:dance_dojo_on1:19": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/19_ckgu-EXCn1w_Beginner_Salsa_Steps_for_Men_The_Rejecti_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 23.8155,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 26.2345
+    },
+    "yt:dance_dojo_on1:20": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/20_mM2Tp2xHWl0_Hesitation_Beginner_Salsa_Moves_On1_TheD_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 30.03,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.9363,
+      "endSec": 32.9996
+    },
+    "yt:dance_dojo_on1:21": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/21_dsK50wpfaNA_Salsa_Basics_Cross_Body_Leads_Beginner_S_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.8682,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 37.2873
+    },
+    "yt:dance_dojo_on1:22": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/22_XP6dc30yEf8_Right_Turns_with_Cross_Body_Leads_Beginn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 47.5058,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 49.9249
+    },
+    "yt:dance_dojo_on1:23": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/23_g9S7cX-tJs8_Change_of_Place_Cross_Body_Lead_Beginner_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 23.4818,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3774,
+      "endSec": 25.9009
+    },
+    "yt:dance_dojo_on1:24": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/24_TLGYsFSol1o_Pass_Right_and_Turn_Beginner_Salsa_Patte_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 38.33,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.5025,
+      "endSec": 40.8742
+    },
+    "yt:dance_dojo_on1:25": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/25_ZvfaGouKXJU_Everyone_to_the_Right_Beginner_Salsa_Pat_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 42.5008,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 44.8782
+    },
+    "yt:dance_dojo_on1:26": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/26_19pVq3xO29U_Hammerlock_Unwind_Beginner_Salsa_Pattern_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 33.1998,
+      "fps": 23.976023976023978,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 35.5772
+    },
+    "yt:dance_dojo_on1:27": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/27_jknGmCobbiE_The_Loopy_Waiter_Beginner_Salsa_Patterns_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 31.4314,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 33.8004
+    },
+    "yt:dance_dojo_on1:28": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/28_MX5EOAAcbWc_Siesta_Swoop_Beginner_Salsa_Patterns_On1_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.5285,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 30.8975
+    },
+    "yt:dance_dojo_on1:29": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/29_iyzBsJlqKbA_Handshake_Beginner_Salsa_Patterns_On1_Th_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.3019,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 37.671
+    },
+    "yt:dance_dojo_on1:30": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/30_SDty8htpSgU_Around_the_World_Beginner_Salsa_Patterns_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.0614,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 30.7307
+    },
+    "yt:dance_dojo_on1:31": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/31_RCQ6336BFQ8_Red_Light_Green_Light_Beginner_Salsa_Pat_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 27.8278,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 30.1968
+    },
+    "yt:dance_dojo_on1:32": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/32_WPr30S-frpw_Rolling_Barrel_Beginner_Salsa_Patterns_O_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 31.8985,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 34.5679
+    },
+    "yt:dance_dojo_on1:33": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/33_5LFIZXbi_A4_Change_the_Locks_Beginner_Salsa_Combo_On_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 37.7711,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 40.4404
+    },
+    "yt:dance_dojo_on1:35": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/35_R5ay-z7sKnk_Arm_Spiral_Intermediate_Salsa_Moves_On1__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.5452,
+      "fps": 59.94005994005994,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1522,
+      "endSec": 30.714
+    },
+    "yt:dance_dojo_on1:36": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/36_-zL_EMT_IqA_Pull_Through_Intermediate_Salsa_Moves_On_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 24.0741,
+      "fps": 59.94005994005994,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.686,
+      "endSec": 26.7767
+    },
+    "yt:dance_dojo_on1:40": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/40_mvW_Un0TenQ_Semi_Circle_Intermediate_Salsa_Moves_On1_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 18.8855,
+      "fps": 59.94005994005994,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1522,
+      "endSec": 21.0544
+    },
+    "yt:dance_dojo_on1:42": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/42_lvDOgM1uLa0_Traveling_Turns_Intermediate_Salsa_Moves_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 23.8905,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 3.9706,
+      "endSec": 27.8945
+    },
+    "yt:dance_dojo_on1:43": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/43_AqKRFFRAQJs_Back_Spot_Turn_Intermediate_Salsa_Moves__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 26.343,
+      "fps": 59.94005994005994,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1522,
+      "endSec": 28.5118
+    },
+    "yt:dance_dojo_on1:44": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/44_5LPY3UBN6z4_Multiple_Back_Spot_Turn_Intermediate_Sal_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 33.3333,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 35.7023
+    },
+    "yt:dance_dojo_on1:45": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/45_dJysEWMTsco_Copa_Intermediate_Salsa_Moves_On1_TheDan_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.5285,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1688,
+      "endSec": 30.7307
+    },
+    "yt:dance_dojo_on1:46": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/46_jUGR_3dFUqU_The_Cape_Intermediate_Salsa_Moves_On1_Th_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 32.1655,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.369,
+      "endSec": 35.0016
+    },
+    "yt:dance_dojo_on1:47": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/47_iZpn51dq1GE_Barrel_Roll_Intermediate_Salsa_Moves_On1_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 26.8101,
+      "fps": 59.94005994005994,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.2189,
+      "endSec": 29.0457
+    },
+    "yt:dance_dojo_on1:49": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/49_SahNslF9CzQ_360_Turn_Intermediate_Salsa_Moves_On1_Th_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 21.9886,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 24.3577
+    },
+    "yt:dance_dojo_on1:50": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/50_ljyPXoYeRas_Double_Turn_Salsa_Turns_and_Spins_On1_Th_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.9956,
+      "fps": 59.94005994005994,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1688,
+      "endSec": 31.1811
+    },
+    "yt:dance_dojo_on1:51": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/51_D9zkRJvLgRI_Swing_Step_with_a_Partner_Intermediate_S_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 30.03,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1688,
+      "endSec": 32.2322
+    },
+    "yt:dance_dojo_on1:52": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/52_f8jNJO5mr4c_Reverse_Inside_Turn_Intermediate_Salsa_M_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 20.7207,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.9363,
+      "endSec": 23.6903
+    },
+    "yt:dance_dojo_on1:54": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/54_FSF-M6-GrP0_Backhand_Pass_On1_Salsa_Dance_Turns_and__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 20.8208,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.9363,
+      "endSec": 23.7904
+    },
+    "yt:dance_dojo_on1:55": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/55_PCVu9IzaD14_El_Arco_Intermediate_Salsa_Patterns_On1__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 39.6062,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.369,
+      "endSec": 42.0086
+    },
+    "yt:dance_dojo_on1:56": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/56_frXkPnaHlMo_Mariposa_Intermediate_Salsa_Patterns_On1_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 51.9519,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 3.0697,
+      "endSec": 55.055
+    },
+    "yt:dance_dojo_on1:59": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/59_f7PfdMRmZJI_Spanish_Butterfly_Intermediate_Salsa_Pat_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.8358,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 38.2048
+    },
+    "yt:dance_dojo_on1:60": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/60_HTCqG4xEnV8_Toss_and_Catch_Intermediate_Salsa_Patter_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.7681,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1688,
+      "endSec": 36.9703
+    },
+    "yt:dance_dojo_on1:61": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/61_HX9dARdBOf0_Walk_and_Roll_Intermediate_Salsa_Pattern_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 37.037,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.2022,
+      "endSec": 39.2726
+    },
+    "yt:dance_dojo_on1:62": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/62_SCm71o0sgUY_The_Spiral_Strut_Intermediate_Salsa_Patt_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 39.8064,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 42.1755
+    },
+    "yt:dance_dojo_on1:63": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/63_wTKqTF6ht5c_Hesitation_Turn_Intermediate_Salsa_Patte_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 41.8418,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 44.2108
+    },
+    "yt:dance_dojo_on1:64": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/64_I09d5pRrW9Q_Criss_Cross_Cuddle_Intermediate_Salsa_Pa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 33.5001,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 35.8692
+    },
+    "yt:dance_dojo_on1:65": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/65_8rMDJiyZ7Jk_Inside_Out_Intermediate_Salsa_Patterns_O_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.4364,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 38.8054
+    },
+    "yt:dance_dojo_on1:66": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/66_ohCoXOdsZkg_Jimmy_Juggles_Intermediate_Salsa_Pattern_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 43.8104,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1688,
+      "endSec": 46.0126
+    },
+    "yt:dance_dojo_on1:67": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/67_adY8HGRSxqE_Se_or_Suave_Intermediate_Salsa_Patterns__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 30.7974,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 33.4668
+    },
+    "yt:dance_dojo_on1:68": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/68_uBlyD-84A9U_Handcuffs_Intermediate_Salsa_Patterns_On_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 38.3717,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 41.041
+    },
+    "yt:dance_dojo_on1:69": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/69_Vx2mPRyAIXs_Libera_la_Mariposa_Intermediate_Salsa_Co_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.7367,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 39.406
+    },
+    "yt:dance_dojo_on1:70": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/70_ldT8ITidZe0_Inside_Job_Intermediate_Salsa_Turn_Patte_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 29.5295,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 32.1988
+    },
+    "yt:dance_dojo_on1:72": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/72_kIF7ty8rRGc_Bouncy_Hands_Advanced_Salsa_Patterns_On1_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 27.3273,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 29.6963
+    },
+    "yt:dance_dojo_on1:73": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/73_kioQYZhc8s0_Not_Just_a_Fling_Advanced_Salsa_Patterns_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 39.8064,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 42.1755
+    },
+    "yt:dance_dojo_on1:74": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/74_fCOdRHBBLMs_Sneaky_Hands_Advanced_Salsa_Patterns_On1_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 40.7073,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1688,
+      "endSec": 42.9095
+    },
+    "yt:dance_dojo_on1:75": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/75_2DBjyGxzkt4_The_Vortex_Advanced_Salsa_Patterns_On1_T_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.0016,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1688,
+      "endSec": 37.2038
+    },
+    "yt:dance_dojo_on1:76": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/76_X56lf7odWHs_Behind_the_Back_Advanced_Salsa_Patterns__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 53.3199,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 55.689
+    },
+    "yt:dance_dojo_on1:77": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/77_Zrk43uOFqu4_Buena_Onda_Advanced_Salsa_Patterns_On1_T_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 45.5455,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 47.9145
+    },
+    "yt:dance_dojo_on1:78": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/78_PYauuQpVtV8_Three_Six_Twist_Advanced_Salsa_Patterns__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.4698,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 38.8388
+    },
+    "yt:dance_dojo_on1:79": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/79_7h2j-bIkBo8_Carrusel_Advanced_Salsa_Patterns_On1_The_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 47.4808,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 49.8498
+    },
+    "yt:dance_dojo_on1:80": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/80_BHrFk2gQ2A4_Around_the_Way_On1_Advanced_Salsa_Patter_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 33.0997,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.3357,
+      "endSec": 35.4688
+    },
+    "yt:dance_dojo_on1:81": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/81_hvOYSBqX7EQ_The_Illusionist_Advanced_Salsa_Patterns__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.0006,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.1688,
+      "endSec": 36.2028
+    },
+    "yt:dance_dojo_on1:82": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/82_6XTUiABh4-c_Twister_Advanced_Salsa_Patterns_On1_TheD_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 41.675,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 44.3443
+    },
+    "yt:dance_dojo_on1:83": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/83_edrTX6LlHCM_Double_Double_Advanced_Salsa_Patterns_On_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 42.2756,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 44.9449
+    },
+    "yt:dance_dojo_on1:84": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/84_cl_rk9ALlGw_Triple_Trouble_Advanced_Salsa_Combinatio_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 48.8822,
+      "fps": 29.97002997002997,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 2.636,
+      "endSec": 51.5515
+    },
+    "yt:dance_dojo_on1:85": {
+      "asset": "mocap/training_prompthmr/dance_dojo_on1/85_XDt6GHHI0R8_Advanced_Salsa_Pattern_On_1_You_Then_Me__prompthmr_smplx_clothed.glb",
+      "durationSeconds": 41.7083,
+      "fps": 24.0,
+      "batch": "dance_dojo_on1",
+      "source": "prompthmr",
+      "startSec": 4.0833,
+      "endSec": 45.8333
+    },
+    "yt:library_of_dance_more:atc": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_atc_Arch_Turn_to_Cradle_Double_Outside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.0211,
+      "fps": 29.365079365079364,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.0551
+    },
+    "yt:library_of_dance_more:atd": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_atd_with_Deney_Terrio_Exit_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1259,
+      "fps": 29.559902200489,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.1597
+    },
+    "yt:library_of_dance_more:ath": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_ath_with_High_Low_Exit_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1379,
+      "fps": 29.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.1724
+    },
+    "yt:library_of_dance_more:atp": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_atp_Arch_Turn_Side_Pass_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.2132,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2466
+    },
+    "yt:library_of_dance_more:ats": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_ats_Arch_Turn_Free_Spin_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1798,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2132
+    },
+    "yt:library_of_dance_more:brc": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_brc_Braced_R_to_R_Turn_Combo_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.2112,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 11.2446
+    },
+    "yt:library_of_dance_more:brr": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_brr_Braced_R_to_R_Rollaway_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.5802,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.6136
+    },
+    "yt:library_of_dance_more:brs": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_brs_Braced_R_to_R_Free_Spin_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.8805,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.9139
+    },
+    "yt:library_of_dance_more:brt": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_brt_Braced_R_to_R_Outside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.5802,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.6136
+    },
+    "yt:library_of_dance_more:btb": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_btb_Behind_the_Back_Hand_Change_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.0,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 11.0333
+    },
+    "yt:library_of_dance_more:cbb": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cbb_Cross_Body_Lead_Crossover_Break_Spot_Tur_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.645,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 11.6783
+    },
+    "yt:library_of_dance_more:cbc": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cbc_Cross_Body_Lead_to_Cradle_Double_Outside_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1585,
+      "fps": 29.486552567237165,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.1925
+    },
+    "yt:library_of_dance_more:cbf": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cbf_Crossover_Break_Spot_Turn_to_Fallaway_Br_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.0464,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.0797
+    },
+    "yt:library_of_dance_more:cbi": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cbi_Cross_Body_Inside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.5459,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.5792
+    },
+    "yt:library_of_dance_more:cbr": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cbr_Repeated_Cross_Body_Lead_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.8333,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.8667
+    },
+    "yt:library_of_dance_more:cbt": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cbt_Cross_Body_Lead_Spot_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.1,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.1333
+    },
+    "yt:library_of_dance_more:cbx": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cbx_Cross_Body_Lead_Texas_Tommy_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.0434,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.0767
+    },
+    "yt:library_of_dance_more:ccp": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_ccp_Cradle_Copa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 7.266,
+      "fps": 30.00282560857615,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 7.2993
+    },
+    "yt:library_of_dance_more:cdp": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cdp_Cross_Body_Lead_Dip_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 6.2396,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 6.2729
+    },
+    "yt:library_of_dance_more:cha": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cha_L_over_R_Cross_Body_Inside_Turn_Arch_Tur_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.9,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 11.9333
+    },
+    "yt:library_of_dance_more:chc": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_chc_Crossed_Hand_Matador_Cross_Body_Lead_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.2466,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2799
+    },
+    "yt:library_of_dance_more:chm": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_chm_Crossed_Hand_Matador_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.9667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.0
+    },
+    "yt:library_of_dance_more:cho": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cho_L_over_R_Cross_Body_Inside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.4,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 8.4333
+    },
+    "yt:library_of_dance_more:chs": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_chs_Cross_Body_Dishrag_He_Goes_She_Goes_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.2769,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.3103
+    },
+    "yt:library_of_dance_more:crd": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_crd_Cradle_Bounce_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.9,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.9333
+    },
+    "yt:library_of_dance_more:csa": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_csa_Chained_Spot_Turns_Arch_Turn_Free_Spin_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.3667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.4
+    },
+    "yt:library_of_dance_more:cst": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cst_Chained_Spot_Turns_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.8333
+    },
+    "yt:library_of_dance_more:cwp": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_cwp_Cradle_Whip_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 6.7067,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 6.7401
+    },
+    "yt:library_of_dance_more:dcb": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_dcb_Dishrag_Cross_Body_Inside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8775,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.9109
+    },
+    "yt:library_of_dance_more:dci": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_dci_Double_Cross_Body_Inside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.2132,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2466
+    },
+    "yt:library_of_dance_more:dcp": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_dcp_Double_Rainbow_Copa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.627,
+      "fps": 29.50043344935112,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.6609
+    },
+    "yt:library_of_dance_more:dcr": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_dcr_with_Reverse_Exit_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.845,
+      "fps": 29.05023691885292,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.8794
+    },
+    "yt:library_of_dance_more:ddr": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_ddr_Double_Dishrag_Down_the_Tracks_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.116,
+      "fps": 29.27710843373494,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.1502
+    },
+    "yt:library_of_dance_more:dit": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_dit_Double_Inside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.2466,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2799
+    },
+    "yt:library_of_dance_more:dot": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_dot_Double_Outside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2
+    },
+    "yt:library_of_dance_more:drs": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_drs_Dishrag_Sunburst_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.7441,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.7774
+    },
+    "yt:library_of_dance_more:dsd": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_dsd_Dishrag_Sunburst_Down_the_Tracks_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1379,
+      "fps": 29.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.1724
+    },
+    "yt:library_of_dance_more:dst": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_dst_Double_Spot_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1465,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.1798
+    },
+    "yt:library_of_dance_more:fcp": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_fcp_Free_Copa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 7.233,
+      "fps": 30.00146222723011,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 7.2663
+    },
+    "yt:library_of_dance_more:ffd": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_ffd_Face_to_Face_Side_Dip_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.423,
+      "fps": 29.3243862423696,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 8.4571
+    },
+    "yt:library_of_dance_more:fsd": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_fsd_Arch_Turn_Free_Spin_Dip_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 6.8068,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 6.8402
+    },
+    "yt:library_of_dance_more:fwb": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_fwb_Fallaway_Breaks_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.013,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.0464
+    },
+    "yt:library_of_dance_more:ghs": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_ghs_Goofy_Hand_Free_Spin_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.4995,
+      "fps": 29.884169884169886,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 8.5329
+    },
+    "yt:library_of_dance_more:hcr": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_hcr_Circular_Hands_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 6.966,
+      "fps": 30.00294671798123,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 6.9993
+    },
+    "yt:library_of_dance_more:hgs": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_hgs_He_Goes_She_Goes_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.7421,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 8.7754
+    },
+    "yt:library_of_dance_more:hmj": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_hmj_Mirrored_J_Stroke_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8333,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.8667
+    },
+    "yt:library_of_dance_more:hpj": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_hpj_Parallel_J_Stroke_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.9
+    },
+    "yt:library_of_dance_more:lba": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_lba_Basic_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.2789,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.3123
+    },
+    "yt:library_of_dance_more:lcs": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_lcs_Cross_Body_Transition_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.9,
+      "fps": 30.000057164743072,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.9333
+    },
+    "yt:library_of_dance_more:ldl": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_ldl_Loop_de_Loops_Chained_Inside_Turns_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.2667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.3
+    },
+    "yt:library_of_dance_more:lfl": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_lfl_Lead_s_Face_Loop_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 7.3,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 7.3333
+    },
+    "yt:library_of_dance_more:mdi": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_mdi_Matador_Double_Inside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8442,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.8775
+    },
+    "yt:library_of_dance_more:mix": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_mix_Mixmaster_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 7.5075,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 7.5409
+    },
+    "yt:library_of_dance_more:nrd": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_nrd_Sombrero_Neck_Roll_Dip_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.0964,
+      "fps": 29.67828418230563,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.1301
+    },
+    "yt:library_of_dance_more:nrf": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_nrf_Sombrero_Neck_Roll_Dip_to_Free_Spin_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.7333,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 15.7667
+    },
+    "yt:library_of_dance_more:occ": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_occ_Ochos_Counter_Crossing_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.4593,
+      "fps": 29.5615866388309,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 15.4931
+    },
+    "yt:library_of_dance_more:ofs": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_ofs_Ochos_Follow_s_Solo_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.7758,
+      "fps": 29.11764705882353,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.8101
+    },
+    "yt:library_of_dance_more:rcp": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_rcp_Rainbow_Copa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.5,
+      "fps": 30.000065559583827,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.5333
+    },
+    "yt:library_of_dance_more:scf": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_scf_Cross_on_5_Turn_6_7_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8333,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.8667
+    },
+    "yt:library_of_dance_more:sch": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_sch_The_Chase_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.6803,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.7137
+    },
+    "yt:library_of_dance_more:sct": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_sct_Cross_on_3_Turn_5_6_7_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.3,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.3333
+    },
+    "yt:library_of_dance_more:shc": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_shc_Shoulder_Catch_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.8333
+    },
+    "yt:library_of_dance_more:shd": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_shd_Shoulder_Catch_Double_Inside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.2,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2333
+    },
+    "yt:library_of_dance_more:shf": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_shf_Shoulder_Catch_Free_Spin_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 7.4408,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 7.4741
+    },
+    "yt:library_of_dance_more:snr": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_snr_Sombrero_Neck_Roll_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.2469,
+      "fps": 29.214285714285715,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2812
+    },
+    "yt:library_of_dance_more:som": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_som_Sombrero_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8442,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.8775
+    },
+    "yt:library_of_dance_more:sot": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_sot_Outside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.3123,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.3457
+    },
+    "yt:library_of_dance_more:srt": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_srt_Reverse_Spot_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2
+    },
+    "yt:library_of_dance_more:sst": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_sst_Spot_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.8333
+    },
+    "yt:library_of_dance_more:swb": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_swb_Sweetheart_Back_and_Forth_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.3113,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 11.3447
+    },
+    "yt:library_of_dance_more:swh": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_swh_Sweetheart_Bounce_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.9
+    },
+    "yt:library_of_dance_more:swm": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_swm_Sweetheart_Back_and_Forth_with_Mixmaster_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.3,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.3333
+    },
+    "yt:library_of_dance_more:tin": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_tin_Triple_Inside_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.2799,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.3133
+    },
+    "yt:library_of_dance_more:wfl": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_wfl_Windows_with_Face_Loop_Exit_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.8667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.9
+    },
+    "yt:library_of_dance_more:whp": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_whp_Whip_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 6.8667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 6.9
+    },
+    "yt:library_of_dance_more:wim": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_wim_Sweetheart_Windows_Mixmaster_Combo_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.9473,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.9806
+    },
+    "yt:library_of_dance_more:win": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_win_Windows_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.1435,
+      "fps": 29.97002997002997,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.1768
+    },
+    "yt:library_of_dance_more:yoy": {
+      "asset": "mocap/training_prompthmr/library_of_dance_more/salsa_yoy_Yo_Yo_to_Cradle_with_Deney_Terrio_Exit_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.1667,
+      "fps": 30.0,
+      "batch": "library_of_dance_more",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.2
+    },
+    "yt:K9jNJCZ420E:01": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/01_BasicStep_closed_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.04,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 8.08
+    },
+    "yt:K9jNJCZ420E:02": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/02_BasicStep_open_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.24,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 8.28
+    },
+    "yt:K9jNJCZ420E:03": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/03_BasicStep_closed_open_transition_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 27.28,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 27.32
+    },
+    "yt:K9jNJCZ420E:04": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/04_BasicStep_walk_up_down_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 21.84,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 21.88
+    },
+    "yt:K9jNJCZ420E:05": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/05_PositionChange_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.24,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.28
+    },
+    "yt:K9jNJCZ420E:06": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/06_PositionChange_with_turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 14.16,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 14.2
+    },
+    "yt:K9jNJCZ420E:07": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/07_DileQueNo_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.48
+    },
+    "yt:K9jNJCZ420E:08": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/08_Guapea_basic_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.52,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.56
+    },
+    "yt:K9jNJCZ420E:09": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/09_Exhibela_and_ExhibelaDoble_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.48,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 35.52
+    },
+    "yt:K9jNJCZ420E:10": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/10_Vacilala_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 21.52,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 21.56
+    },
+    "yt:K9jNJCZ420E:11": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/11_PasealaPorAtras_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.08,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 28.12
+    },
+    "yt:K9jNJCZ420E:12": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/12_Enchufla_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 17.64,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 17.68
+    },
+    "yt:K9jNJCZ420E:13": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/13_EnchuflaDoble_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 25.48,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 25.52
+    },
+    "yt:K9jNJCZ420E:14": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/14_EnchuflaTriple_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.08,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 35.12
+    },
+    "yt:K9jNJCZ420E:15": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/15_Prima_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 17.56,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 17.6
+    },
+    "yt:K9jNJCZ420E:16": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/16_PrimaConLaHermana_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 25.88,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 25.92
+    },
+    "yt:K9jNJCZ420E:17": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/17_PrimaConLaFamilia_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 35.48
+    },
+    "yt:K9jNJCZ420E:18": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/18_ElUno_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 43.56,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 43.6
+    },
+    "yt:K9jNJCZ420E:19": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/19_ElUnoComplicado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 62.64,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 62.68
+    },
+    "yt:K9jNJCZ420E:20": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/20_Setenta_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 37.28,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 37.32
+    },
+    "yt:K9jNJCZ420E:21": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/21_SetentaYUno_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.92,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 34.96
+    },
+    "yt:K9jNJCZ420E:22": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/22_SetentaComplicado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 38.08,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 38.12
+    },
+    "yt:K9jNJCZ420E:23": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/23_Sombrero_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 29.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 29.48
+    },
+    "yt:K9jNJCZ420E:24": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/24_SombreroDoble_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 37.08,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 37.12
+    },
+    "yt:K9jNJCZ420E:25": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/25_SombreroComplicado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.96,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 36.0
+    },
+    "yt:K9jNJCZ420E:26": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/26_Corona_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.16,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 44.2
+    },
+    "yt:K9jNJCZ420E:27": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/27_CoronaDoble_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 51.36,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 51.4
+    },
+    "yt:K9jNJCZ420E:28": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/28_Candado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 37.16,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 37.2
+    },
+    "yt:K9jNJCZ420E:29": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/29_CocaCola_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 21.72,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 21.76
+    },
+    "yt:K9jNJCZ420E:30": {
+      "asset": "mocap/training_prompthmr/K9jNJCZ420E/30_Bayamo_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 55.68,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 55.72
+    },
+    "yt:ekuRErhF_l4:01": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/01_Setenta_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.56,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.6
+    },
+    "yt:ekuRErhF_l4:02": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/02_SetentaComplicado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.84,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.88
+    },
+    "yt:ekuRErhF_l4:03": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/03_SieteSetenta_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 17.84,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 17.88
+    },
+    "yt:ekuRErhF_l4:04": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/04_Azuquita_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 16.84,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 16.88
+    },
+    "yt:ekuRErhF_l4:05": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/05_SetentaNuevo_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.24,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 15.28
+    },
+    "yt:ekuRErhF_l4:06": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/06_Consorte_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 16.88,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 16.92
+    },
+    "yt:ekuRErhF_l4:07": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/07_Noventa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 19.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 19.48
+    },
+    "yt:ekuRErhF_l4:08": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/08_Sombrero_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 7.92,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 7.96
+    },
+    "yt:ekuRErhF_l4:09": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/09_SombreroDoble_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.84,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 11.88
+    },
+    "yt:ekuRErhF_l4:10": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/10_JuanaLaCubana_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.04,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 15.08
+    },
+    "yt:ekuRErhF_l4:11": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/11_SombreroDeManny_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 16.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 16.48
+    },
+    "yt:ekuRErhF_l4:12": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/12_Candado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 11.48
+    },
+    "yt:ekuRErhF_l4:13": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/13_Kentaky_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.24,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.28
+    },
+    "yt:ekuRErhF_l4:14": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/14_LaHabana_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 16.24,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 16.28
+    },
+    "yt:ekuRErhF_l4:15": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/15_EnchuflaYPaseala_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.92,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.96
+    },
+    "yt:ekuRErhF_l4:16": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/16_EnchuflaYPasealaPorArriba_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.28,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.32
+    },
+    "yt:ekuRErhF_l4:17": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/17_PaseaComplicado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 19.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 19.48
+    },
+    "yt:ekuRErhF_l4:18": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/18_PaseaPorElParque_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 21.32,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 21.36
+    },
+    "yt:ekuRErhF_l4:19": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/19_LaJenny_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 17.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 17.48
+    },
+    "yt:ekuRErhF_l4:20": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/20_Vacila_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.24,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 8.28
+    },
+    "yt:ekuRErhF_l4:21": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/21_VacilanLosDos_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 6.52,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 6.56
+    },
+    "yt:ekuRErhF_l4:22": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/22_EnchuflaYVacila_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.48,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.52
+    },
+    "yt:ekuRErhF_l4:23": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/23_EnchuflaYVacilanLosDos_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.48
+    },
+    "yt:ekuRErhF_l4:24": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/24_Abrazala_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.68,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.72
+    },
+    "yt:ekuRErhF_l4:25": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/25_Dedo_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.48
+    },
+    "yt:ekuRErhF_l4:26": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/26_Bayamo_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 18.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 18.48
+    },
+    "yt:ekuRErhF_l4:27": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/27_Abanico_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 9.36,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 9.4
+    },
+    "yt:ekuRErhF_l4:28": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/28_Balsero_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 10.24,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 10.28
+    },
+    "yt:ekuRErhF_l4:29": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/29_Besito_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.28,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.32
+    },
+    "yt:ekuRErhF_l4:30": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/30_Montana_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 12.84,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 12.88
+    },
+    "yt:ekuRErhF_l4:31": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/31_OchentaYCuatro_84_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.28,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.32
+    },
+    "yt:ekuRErhF_l4:32": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/32_BacardiLimon_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 16.4,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 16.44
+    },
+    "yt:ekuRErhF_l4:33": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/33_Bebe_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 27.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 27.48
+    },
+    "yt:ekuRErhF_l4:34": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/34_BesitoComplicado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 20.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 20.48
+    },
+    "yt:ekuRErhF_l4:35": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/35_MontanaComplicada_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 20.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 20.48
+    },
+    "yt:ekuRErhF_l4:36": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/36_AbanicoComplicado_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 15.48
+    },
+    "yt:ekuRErhF_l4:37": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/37_PonleSabor_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 16.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 16.48
+    },
+    "yt:ekuRErhF_l4:38": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/38_MontanaSaboreada_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 20.08,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 20.12
+    },
+    "yt:ekuRErhF_l4:39": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/39_TresSabores_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 20.88,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 20.92
+    },
+    "yt:ekuRErhF_l4:40": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/40_Sabrosura_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 22.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 22.48
+    },
+    "yt:ekuRErhF_l4:41": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/41_ElUno_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 13.28,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 13.32
+    },
+    "yt:ekuRErhF_l4:42": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/42_ElDos_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 15.48
+    },
+    "yt:ekuRErhF_l4:43": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/43_ElDoce_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 20.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 20.48
+    },
+    "yt:ekuRErhF_l4:44": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/44_ElDedoDeLazaro_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.04,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 28.08
+    },
+    "yt:ekuRErhF_l4:45": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/45_Siete_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 6.68,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 6.72
+    },
+    "yt:ekuRErhF_l4:46": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/46_SieteConCocaCola_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 7.84,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 7.88
+    },
+    "yt:ekuRErhF_l4:47": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/47_SieteModerno_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.72,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 8.76
+    },
+    "yt:ekuRErhF_l4:48": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/48_SieteLoco_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 19.84,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 19.88
+    },
+    "yt:ekuRErhF_l4:49": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/49_ElSuave_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 11.04,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 11.08
+    },
+    "yt:ekuRErhF_l4:50": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/50_EnchuflaYCocaCola_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 16.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 16.48
+    },
+    "yt:ekuRErhF_l4:51": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/51_Micaela_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 18.04,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 18.08
+    },
+    "yt:ekuRErhF_l4:52": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/52_Registrala_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 15.48
+    },
+    "yt:ekuRErhF_l4:53": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/53_ElNino_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 18.04,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 18.08
+    },
+    "yt:ekuRErhF_l4:54": {
+      "asset": "mocap/training_prompthmr/ekuRErhF_l4/54_Zambuca_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 25.44,
+      "fps": 25.0,
+      "batch": "training_84",
+      "source": "prompthmr",
+      "startSec": 0.0,
+      "endSec": 25.48
+    }
+  }
+}

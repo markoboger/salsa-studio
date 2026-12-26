@@ -16,6 +16,8 @@ enum CaptureSource(val id: String, val description: String):
   case FlowHmrClothed extends CaptureSource("flowhmr-clothed", "FlowHMR on the clothed SMPL-X Neutral body (with fingers)")
   /** FlowHMR SMPL-H reconstruction on the AMASS SMPL-H Neutral body (with animated fingers & Foot Lock). */
   case FlowHmrSmplh extends CaptureSource("flowhmr-smplh", "FlowHMR on AMASS SMPL-H Neutral body (with fingers)")
+  /** PromptHMR SMPL-X reconstruction on the clothed SMPL-X Neutral bodies (with dance heels). */
+  case PromptHmrClothed extends CaptureSource("prompthmr-clothed", "PromptHMR on the clothed SMPL-X Neutral body")
 
 object CaptureSource:
   def byId(id: String): Option[CaptureSource] = values.find(_.id.equalsIgnoreCase(id.trim))
@@ -131,7 +133,9 @@ final case class CapturedFigure(figure: Figure, binding: CaptureBinding, control
   def rangePositionAt(position: Double): Double =
     val n = playedCounts.length.toDouble
     val p = position + controls.phaseOffset
-    if controls.loop then ((p % n) + n) % n else math.max(0.0, math.min(n, p))
+    // a looping capture never plays before its first count: a slightly negative position (the latency-compensated
+    // picture clock right after Play starts) holds the first count instead of wrapping to the end of the range
+    if controls.loop then (if p < 0.0 then 0.0 else p % n) else math.max(0.0, math.min(n, p))
 
   /** The clip time to show at a playback position (0.0 = the first played count, 1.0 the next one, ...). */
   def clipTimeAt(position: Double): Double =

@@ -161,7 +161,8 @@ final class InstrumentStrip(player: InstrumentPlayer):
       musicMuted = m2.musicMuted, metronomeMuted = m2.metronomeMuted,
       master = player.masterGain.fold[js.Any](null)(g => g),
       metronome = player.metronomeGain.fold[js.Any](null)(g => g),
-      samplesLoaded = player.loadedSamples)
+      samplesLoaded = player.loadedSamples,
+      clicks = js.Array(player.scheduledClicks.toSeq*))
     val cv = player.countVoice.state
     dom.window.asInstanceOf[js.Dynamic].salsaStudioVoice = js.Dynamic.literal(
       masterOn = cv.masterOn,

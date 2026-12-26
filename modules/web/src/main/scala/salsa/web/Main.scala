@@ -38,8 +38,28 @@ final class App:
     */
   private var transport: Transport = Transport(capture = initialCapture)
   private def capture: CaptureSettings = transport.capture
+  /** Available generated GVHMR training mocap GLBs keyed by YoutubeTrainingClip.id, loaded from /mocap/training/index.json. */
+  private var trainingMocapIndex: Map[String, TrainingMocapEntry] = Map.empty
+  /** Available converted PromptHMR training mocap GLBs keyed by YoutubeTrainingClip.id, from /mocap/training_prompthmr/index.json. */
+  private var promptHmrTrainingIndex: Map[String, TrainingMocapEntry] = Map.empty
+
+  /** Dance Dojo / further Library of Dance clips exist only as PromptHMR GLBs: they show those under every capture
+    * body model (fallback), even under a procedural body model such as SMPL-X Neutral (Clothed).
+    */
+  private def showsExtraClip(c: YoutubeTrainingClip, s: CaptureSettings): Boolean =
+    ExtraTrainingClips.isExtraClipId(c.id) && (s.model.isCapture || s.model == BodyModel.SmplxClothed)
+
   private def capturedOf(s: CaptureSettings): Option[CapturedFigure] =
-    s.model.source.map(src => s.applyTo(CapturedFigures.forTake(src, s.take.id)))
+    Option(youtubeClip).flatten match
+      case Some(c) =>
+        if s.model.isCapture || showsExtraClip(c, s) then
+          PromptHmrTrainingIndex.entryFor(c.id, s.model, trainingMocapIndex, promptHmrTrainingIndex).map { entry =>
+            val base = TrainingMocapIndex.toCapturedFigureCoveringClip(c, entry, Figures.basicStep)
+            if s.mirrored then base.mirrored else base
+          }
+        else None
+      case None =>
+        s.model.source.map(src => s.applyTo(CapturedFigures.forTake(src, s.take.id)))
   /** The captured figure shown (None: procedural dancers). */
   private var captured: Option[CapturedFigure] = capturedOf(initialCapture)
   /** The position chosen in the dropdown (None: "Play figure"). It stays selected while the dance plays. */
@@ -97,7 +117,7 @@ final class App:
   private val scene = Scene()
   scene.background = Color(0x1d2230)
   private val camera   = PerspectiveCamera(45, 1, 0.05, 100)
-  private val renderer = WebGLRenderer(js.Dynamic.literal(antialias = true))
+  private val renderer = WebGLRenderer(js.Dynamic.literal(antialias = true, alpha = true))
   private val controls = OrbitControls(camera, renderer.domElement)
   private val leader   = Mannequin(0x3b7be0, skirt = false)
   private val follower = Mannequin(0xe2555f, skirt = true, salsa.engine.TorsoShape.Follower)
@@ -268,6 +288,168 @@ final class App:
   private var dancerAlignEditor: Option[DancerAlignEditor] = None
 
   private var alignGizmo: AlignGizmoToggle = AlignGizmoToggle.Off
+
+  /** Manual elbow / hand corrections (8 control spheres), per figure, arm and beat; kept in localStorage. */
+  private var armEdits: ArmEdits =
+    try Option(dom.window.localStorage.getItem(ArmEditCodec.StorageKey)).flatMap(t => ArmEditCodec.decode(t).toOption).getOrElse(ArmEdits.Empty)
+    catch case _: Throwable => ArmEdits.Empty
+  /** The Edit-mode on/off switch of the arm spheres (same pattern as "Figur verschieben"). */
+  private var armToggle: ArmEditToggle = ArmEditToggle.Off
+  private val editArmsBar = el[html.Div]("div", "edit-align-bar")
+  private val editArmsToggle = el[html.Button]("button", "edit-align-switch", "Edit Arms: Off")
+  private val editArmsControls = el[html.Span]("span", "edit-align-controls")
+  private val editArmsResetCount = el[html.Button]("button", "edit-align-reset", "Reset Count")
+  private val editArmsResetFigure = el[html.Button]("button", "edit-align-reset", "Reset Figure")
+  private val editArmsStatus = el[html.Span]("span", "edit-align-label", "")
+  private var armEditView: Option[ArmEditView] = None
+
+  /** Learned hold poses per (Position, Handhold), kept in localStorage. */
+  private var learnedHolds: LearnedHoldLibrary =
+    try Option(dom.window.localStorage.getItem(LearnedHoldCodec.StorageKey)).flatMap(t => LearnedHoldCodec.decode(t).toOption).getOrElse(LearnedHoldLibrary.Empty)
+    catch case _: Throwable => LearnedHoldLibrary.Empty
+  private val holdPositionSel = el[html.Select]("select", "edit-hold-select")
+  private val holdHandHoldSel = el[html.Select]("select", "edit-hold-select")
+  private val learnHoldBtn = el[html.Button]("button", "edit-align-reset", "Learn Hold")
+  private val applyHoldBtn = el[html.Button]("button", "edit-align-reset", "Apply Hold")
+  private val deleteHoldBtn = el[html.Button]("button", "edit-align-reset", "Delete Hold")
+  private val exportHoldBtn = el[html.Button]("button", "edit-align-reset", "Export JSON")
+  private val holdStatus = el[html.Span]("span", "edit-align-label", "")
+  private var holdSelectionTouched = false
+  private var holdMessage = ""
+
+  /** Bar headers ("<Position>, <Handhold>") set by Learn Hold / Apply Hold, kept in localStorage. */
+  private var barHoldLabels: BarHoldLabels =
+    try Option(dom.window.localStorage.getItem(BarHoldLabelCodec.StorageKey)).flatMap(t => BarHoldLabelCodec.decode(t).toOption).getOrElse(BarHoldLabels.Empty)
+    catch case _: Throwable => BarHoldLabels.Empty
+
+  private def persistBarHoldLabels(next: BarHoldLabels): Unit =
+    if next != barHoldLabels then
+      barHoldLabels = next
+      try dom.window.localStorage.setItem(BarHoldLabelCodec.StorageKey, BarHoldLabelCodec.encode(next))
+      catch case _: Throwable => ()
+      leaderboard.forceRebuild()
+      followerboard.forceRebuild()
+
+  /** The figure name and bar the Leaderboard / Followerboard show for the current beat. */
+  private def currentBoardBar: Option[(String, Int)] =
+    lastLeaderTable.map(t => (t.figureName, t.activeBar))
+
+  private def resetArmCount(): Unit =
+    persistArmEdits(armEdits.resetBeat(activeFigureName, currentBeat))
+    currentBoardBar.foreach((fig, _) => persistBarHoldLabels(barHoldLabels.resetBeat(fig, currentBeat)))
+
+  private def resetArmFigure(): Unit =
+    persistArmEdits(armEdits.resetFigure(activeFigureName))
+    persistBarHoldLabels(barHoldLabels.resetFigure(currentBoardBar.map(_._1).getOrElse(activeFigureName)))
+
+  private def snapshotJson(s: DancerArmSnapshot): js.Dynamic =
+    def v(p: Vec3) = js.Array(p.x, p.y, p.z)
+    js.Dynamic.literal(
+      leftShoulder = v(s.left.shoulder), leftElbow = v(s.left.elbow), leftHand = v(s.left.hand),
+      rightShoulder = v(s.right.shoulder), rightElbow = v(s.right.elbow), rightHand = v(s.right.hand),
+      frameOrigin = v(s.frame.origin))
+
+  private def persistLearnedHolds(next: LearnedHoldLibrary): Unit =
+    learnedHolds = next
+    try dom.window.localStorage.setItem(LearnedHoldCodec.StorageKey, LearnedHoldCodec.encode(next))
+    catch case _: Throwable => ()
+    syncHoldUi()
+
+  private def selectedHoldKey: Option[HoldKey] =
+    Position.values.find(_.toString == holdPositionSel.value).map(p => HoldKey.of(p, HandHoldChoice.parse(holdHandHoldSel.value)))
+
+  /** Pre-fills the hold selectors with the current bar's Position & Handhold until Marko picks something else. */
+  private def prefillHoldSelectors(): Unit =
+    if !holdSelectionTouched then
+      selectedPosition.foreach(p => holdPositionSel.value = p.toString)
+      holdHandHoldSel.value = HandHoldChoice.value(handHold)
+
+  private def syncHoldUi(): Unit =
+    prefillHoldSelectors()
+    val key = selectedHoldKey
+    holdHandHoldSel.disabled = !Position.values.find(_.toString == holdPositionSel.value).exists(HoldKey.usesHandHold)
+    applyHoldBtn.disabled = !key.exists(k => learnedHolds.get(k).isDefined)
+    deleteHoldBtn.disabled = applyHoldBtn.disabled
+    exportHoldBtn.disabled = learnedHolds.holds.isEmpty
+    val list = learnedHolds.keys.map(_.label).mkString(", ")
+    holdStatus.textContent = (if learnedHolds.holds.isEmpty then "no learned holds" else s"learned (${learnedHolds.holds.size}): $list") +
+      (if holdMessage.nonEmpty then " · " + holdMessage else "")
+
+  private def learnCurrentHold(): Boolean =
+    val res = for
+      v <- armEditView
+      k <- selectedHoldKey
+      l <- v.snapshot(Dancer.Leader)
+      f <- v.snapshot(Dancer.Follower)
+    yield
+      val hold = LearnedHoldPoses.capture(l, f, activeFigureName, currentBeat)
+      holdMessage = "learned " + k.label + (if hold.contacts.isEmpty then "" else s" (${hold.contacts.size} contacts)")
+      persistLearnedHolds(learnedHolds.learn(k, hold))
+      // a hold chosen differently from the bar's current header also relabels the bar
+      for (fig, bar) <- currentBoardBar; t <- lastLeaderTable do
+        val next = barHoldLabels.learn(fig, bar, k, beat = currentBeat, shownPosition = t.barStartPosition(bar), shownHandHold = t.barStartHandHold(bar))
+        if next != barHoldLabels then holdMessage += " · bar " + bar + ": " + k.position.toString
+        persistBarHoldLabels(next)
+      true
+    res.getOrElse(false)
+
+  private def applyLearnedHold(): Boolean =
+    val res = for
+      v <- armEditView
+      k <- selectedHoldKey
+      hold <- learnedHolds.get(k)
+      l <- v.snapshot(Dancer.Leader)
+      f <- v.snapshot(Dancer.Follower)
+    yield
+      if clock.isDefined then pauseHere()
+      val fig = activeFigureName
+      val t   = currentBeat
+      var next = armEdits
+      for (d, own, partner) <- Seq((Dancer.Leader, l, f), (Dancer.Follower, f, l)) do
+        val targets = LearnedHoldPoses.applyTo(hold, d, own, partner, s => v.sourceChain(d, s).getOrElse(own.chain(s)))
+        targets.foreach((side, target) => next = next.set(fig, ArmKey(d, side), t, target))
+      holdMessage = "applied " + k.label
+      persistArmEdits(next)
+      // the bar header of both boards shows the applied Position (and Handhold when Open)
+      currentBoardBar.foreach { (fig, bar) =>
+        persistBarHoldLabels(barHoldLabels.set(fig, bar, k, currentBeat))
+        holdMessage += " · bar " + bar + ": " + k.position.toString
+      }
+      true
+    res.getOrElse(false)
+
+  private def exportLearnedHolds(): String =
+    val json = LearnedHoldCodec.encode(learnedHolds)
+    try dom.window.navigator.clipboard.writeText(json)
+    catch case _: Throwable => ()
+    try
+      val blob = new dom.Blob(js.Array(json), js.Dynamic.literal(`type` = "application/json").asInstanceOf[dom.BlobPropertyBag])
+      val a = document.createElement("a").asInstanceOf[html.Anchor]
+      a.href = dom.URL.createObjectURL(blob)
+      a.download = "salsa-studio-learned-holds.json"
+      a.click()
+    catch case _: Throwable => ()
+    holdMessage = "JSON copied / downloaded"
+    syncHoldUi()
+    json
+
+  private def persistArmEdits(next: ArmEdits): Unit =
+    armEdits = next
+    try dom.window.localStorage.setItem(ArmEditCodec.StorageKey, ArmEditCodec.encode(next))
+    catch case _: Throwable => ()
+    syncEditArmsUi()
+
+  private def syncEditArmsUi(): Unit =
+    editArmsBar.style.display = if editMode then "" else "none"
+    editArmsToggle.textContent = if armToggle.on then "Edit Arms: On" else "Edit Arms: Off"
+    editArmsToggle.className = if armToggle.on then "edit-align-switch active" else "edit-align-switch"
+    editArmsToggle.setAttribute("aria-pressed", armToggle.on.toString)
+    editArmsControls.style.display = if armToggle.on then "" else "none"
+    val f = activeFigureName
+    editArmsResetCount.disabled = !armEdits.hasCorrectionAt(f, currentBeat)
+    editArmsResetFigure.disabled = armEdits.forFigure(f).isEmpty
+    val n = armEdits.forFigure(f).values.map(_.size).sum
+    editArmsStatus.textContent = if n == 0 then "" else n.toString + (if n == 1 then " arm keyframe" else " arm keyframes")
   private val editAlignToggle = el[html.Button]("button", "edit-align-switch", "Figur verschieben: Aus")
   private val editAlignControls = el[html.Span]("span", "edit-align-controls")
   private val editAlignBar            = el[html.Div]("div", "edit-align-bar")
@@ -464,14 +646,16 @@ final class App:
   private def setEditMode(on: Boolean): Unit =
     editMode = on
     alignGizmo = alignGizmo.onEditModeChange
+    armToggle = armToggle.onEditModeChange
     if on && clock.isDefined then pauseHere()
     editButton.className = if on then "edit-toggle active" else "edit-toggle"
     editButton.setAttribute("aria-pressed", on.toString)
     editReset.style.display = if on then "" else "none"
     editHint.style.display = if on then "" else "none"
     placeEditHint()
-    if on then { syncEditPivotUi(); syncEditAlignUi() }
+    if on then { syncEditPivotUi(); syncEditAlignUi(); syncEditArmsUi() }
     else
+      syncEditArmsUi()
       footprintEditor.foreach(_.selectKeys(None))
       renderer.domElement.style.cursor = ""
 
@@ -559,7 +743,76 @@ final class App:
     val legend = el[html.Div]("div", "edit-legend",
       "Leader blau \u00b7 Follower rot \u00b7 kr\u00e4ftig: n\u00e4chster Schritt \u00b7 immer blasser: sp\u00e4tere \u00b7 ganz blass: getanzt \u00b7 Step: ganzer Fu\u00df \u00b7 Tap: Ballen \u00b7 Tipp: Spitze \u00b7 * = bearbeitet")
     legend.title = "Sternchen (*) markiert eine bearbeitete Fu\u00dfspur (lokal gespeichert, geht beim n\u00e4chsten Learn mit)"
-    editHint.append(help, editPivotBar, editAlignBar, legend, editReset)
+    editArmsBar.id = "edit-arms-bar"
+    editArmsToggle.id = "edit-arms-toggle"
+    editArmsToggle.setAttribute("type", "button")
+    editArmsToggle.title = "Show / hide the control spheres on the elbows and hands of Leader and Follower"
+    editArmsToggle.onclick = _ => { armToggle = armToggle.toggled; syncEditArmsUi() }
+    editArmsResetCount.id = "edit-arms-reset-count"
+    editArmsResetCount.setAttribute("type", "button")
+    editArmsResetCount.title = "Drop the arm corrections of this figure at the current count"
+    editArmsResetCount.onclick = _ => resetArmCount()
+    editArmsResetFigure.id = "edit-arms-reset-figure"
+    editArmsResetFigure.setAttribute("type", "button")
+    editArmsResetFigure.title = "Drop all arm corrections of this figure"
+    editArmsResetFigure.onclick = _ => resetArmFigure()
+    editArmsControls.append(editArmsResetCount, editArmsResetFigure, editArmsStatus)
+    def option(sel: html.Select, value: String, label: String): Unit =
+      val o = el[html.Option]("option", text = label); o.value = value; sel.appendChild(o)
+    holdStatus.id = "edit-hold-status"
+    holdPositionSel.id = "edit-hold-position"
+    holdPositionSel.title = "Position of the hold to learn / apply"
+    Position.values.foreach(p => option(holdPositionSel, p.toString, p.toString))
+    holdPositionSel.value = Position.Closed.toString
+    holdPositionSel.onchange = _ => { holdSelectionTouched = true; holdMessage = ""; syncHoldUi() }
+    holdHandHoldSel.id = "edit-hold-handhold"
+    holdHandHoldSel.title = "Handhold of the hold to learn / apply (Open)"
+    option(holdHandHoldSel, "", "None")
+    HandHoldChoice.Options.foreach((h, l) => option(holdHandHoldSel, HandHoldChoice.value(h), l))
+    holdHandHoldSel.onchange = _ => { holdSelectionTouched = true; holdMessage = ""; syncHoldUi() }
+    learnHoldBtn.id = "edit-hold-learn"
+    learnHoldBtn.title = "Learn the current arm pose and partner contacts as the hold for this Position / Handhold"
+    learnHoldBtn.onclick = _ => learnCurrentHold()
+    applyHoldBtn.id = "edit-hold-apply"
+    applyHoldBtn.title = "Apply the learned hold to the current count of this figure"
+    applyHoldBtn.onclick = _ => applyLearnedHold()
+    deleteHoldBtn.id = "edit-hold-delete"
+    deleteHoldBtn.title = "Delete the learned hold for this Position / Handhold"
+    deleteHoldBtn.onclick = _ => selectedHoldKey.foreach { k => holdMessage = "deleted " + k.label; persistLearnedHolds(learnedHolds.remove(k)) }
+    exportHoldBtn.id = "edit-hold-export"
+    exportHoldBtn.title = "Copy the learned holds as JSON to the clipboard and download them"
+    exportHoldBtn.onclick = _ => exportLearnedHolds()
+    for b <- Seq(learnHoldBtn, applyHoldBtn, deleteHoldBtn, exportHoldBtn) do b.setAttribute("type", "button")
+    editArmsControls.append(holdPositionSel, holdHandHoldSel, learnHoldBtn, applyHoldBtn, deleteHoldBtn, exportHoldBtn, holdStatus)
+    editArmsBar.append(editArmsToggle, editArmsControls)
+    editHint.append(help, editPivotBar, editAlignBar, editArmsBar, legend, editReset)
+    // registered before the footprint / alignment editors so a sphere under the pointer wins the pointerdown
+    armEditView = Some(ArmEditView(
+      scene, renderer.domElement, camera, controls, leader.root, follower.root,
+      active = () => armToggle.spheresActive(editMode),
+      figure = () => activeFigureName,
+      beat = () => currentBeat,
+      edits = () => armEdits,
+      setEdits = e => persistArmEdits(e),
+      beforeEdit = () => if clock.isDefined then pauseHere()
+    ))
+    dom.window.asInstanceOf[js.Dynamic].salsaArmEdit = js.Dynamic.literal(
+      status = () => js.Dynamic.literal(
+        editMode = editMode, armsOn = armToggle.on, activeFigure = activeFigureName, beat = currentBeat,
+        keyframes = armEdits.forFigure(activeFigureName).values.map(_.size).sum,
+        shownArms = armEditView.map(_.shownArms()).getOrElse(0),
+        spheres = armEditView.map(_.screenStatus()).getOrElse(js.Array[js.Dynamic]()),
+        stored = ArmEditCodec.encode(armEdits)),
+      resetCount = () => { resetArmCount(); true },
+      resetFigure = () => { resetArmFigure(); true },
+      learnHold = () => learnCurrentHold(),
+      applyHold = () => applyLearnedHold(),
+      selectHold = (p: String, h: String) => { holdPositionSel.value = p; holdHandHoldSel.value = h; holdSelectionTouched = true; syncHoldUi(); true },
+      holds = () => LearnedHoldCodec.encode(learnedHolds),
+      snapshot = () => js.Dynamic.literal(
+        leader = armEditView.flatMap(_.snapshot(Dancer.Leader)).map(snapshotJson).getOrElse(null),
+        follower = armEditView.flatMap(_.snapshot(Dancer.Follower)).map(snapshotJson).getOrElse(null))
+    )
     dancerAlignEditor = Some(DancerAlignEditor(
       renderer.domElement, camera, controls, dancerAlignView,
       editMode = () => editMode,
@@ -768,8 +1021,9 @@ final class App:
       applyVisibility()
 
   private def applyVisibility(): Unit =
-    leader.root.visible = capture.model.showsMannequins && CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown)
-    follower.root.visible = capture.model.showsMannequins && CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown)
+    val showMannequins = CaptureStagePolicy.showsProceduralMannequins(capture.model, captured.isDefined)
+    leader.root.visible = showMannequins && CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown)
+    follower.root.visible = showMannequins && CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown)
     // the same Both / Leader / Follower buttons also show or hide the SMPL-X dancers (DSL stage and capture stage)
     captureStage.setDancerVisibility(visibility.shows(Dancer.Leader), visibility.shows(Dancer.Follower))
     visibilityButtons.foreach { (v, b) =>
@@ -810,20 +1064,30 @@ final class App:
       figureSel.blur()
     val none = el[html.Option]("option", text = "\u2014 Play figure \u2014"); none.value = ""; positionSel.appendChild(none)
     Position.values.foreach { p =>
-      val o = el[html.Option]("option", text = p.toString); o.value = p.toString; positionSel.appendChild(o)
+      val o = el[html.Option]("option", text = StudioBarVideoFilter.withCount(p.toString, ClipTags.positionCount(tagFilteredCatalog, p.toString)))
+      o.value = p.toString; positionSel.appendChild(o)
     }
     positionSel.value = selectedPosition.fold("")(_.toString)
-    positionSel.onchange = _ => changeSelection(selectPosition(Position.values.find(_.toString == positionSel.value)))
+    positionSel.onchange = _ =>
+      changeSelection(selectPosition(Position.values.find(_.toString == positionSel.value)))
+      if !updatingStudioBar then studioBarParentChanged(handholdMayDefault = true) else refreshStudioBarVideos()
     HandHoldChoice.Options.foreach { (h, label) =>
       val o = el[html.Option]("option", text = label); o.value = HandHoldChoice.value(h); handHoldSel.appendChild(o)
     }
     handHoldSel.value = HandHoldChoice.value(handHold)
-    handHoldSel.onchange = _ => changeSelection(HandHoldChoice.parse(handHoldSel.value).foreach(h => handHold = h))
+    handHoldSel.onchange = _ =>
+      changeSelection(HandHoldChoice.parse(handHoldSel.value).foreach(h => handHold = h))
+      if !updatingStudioBar then studioBarParentChanged(handholdMayDefault = false) else refreshStudioBarVideos()
     FigureTree.Default.options(handHold).foreach { n =>
       val o = el[html.Option]("option", text = n.label); o.value = FigureTree.value(n.variant); variantSel.appendChild(o)
     }
     variantSel.value = FigureTree.value(figureVariant)
-    variantSel.onchange = _ => changeSelection(FigureTree.parse(variantSel.value).foreach(v => figureVariant = v))
+    variantSel.onchange = _ =>
+      if updatingStudioBar then ()
+      else if variantSel.value.startsWith(StudioBarVideoFilter.VideoFigurePrefix) then studioBarVideoFigureChosen()
+      else
+        studioBarDslFigureChosen()
+        changeSelection(FigureTree.parse(variantSel.value).foreach(v => figureVariant = v))
     applyHandHoldAvailability()
     TravelChoice.Options.foreach { (t, label) =>
       val o = el[html.Option]("option", text = label); o.value = TravelChoice.value(t); travelSel.appendChild(o)
@@ -866,6 +1130,7 @@ final class App:
       TopBar.Item.Position   -> positionSel,
       TopBar.Item.HandHold   -> handHoldSel,
       TopBar.Item.Variation  -> variantSel,
+      TopBar.Item.Tags       -> tagFilterBtn,
       TopBar.Item.Figure     -> figureSel,
       TopBar.Item.Travel     -> travelSel,
       TopBar.Item.Visibility -> visibilityGroup,
@@ -894,6 +1159,8 @@ final class App:
           panel.appendChild(field)
         case None => panel.appendChild(e)
     }
+    buildStudioBarAuthor(panel)
+    buildTagFilter(panel)
     buildTransport()
     buildEditUi()
     app.append(panel, countView, transportBar, editHint)
@@ -915,6 +1182,486 @@ final class App:
     else
       val (f, t) = capture.effectiveRange(bars)
       BarButton.rangeOfCounts(f, t, bars)
+
+
+  // ---- Salsa Studio bar: the existing Position / Handholds / Figure dropdowns also reach the videos ----
+  // Position (+ Handholds in Open) narrow the video figures listed in the existing Figure dropdown; the only new
+  // control is the Author dropdown right after Figure. Choosing a video figure and an author opens that video.
+  // The Video menu (Author -> Figure) stays the second way. Logic: salsa.engine.StudioBarVideoFilter.
+  private val studioAuthorSel = el[html.Select]("select", "studio-author")
+  /** "Salsa Studio": the synthesized dance (no video author). */
+  private val StudioAuthorLabel = "Salsa Studio"
+  private var studioBarFigureKey: Option[String] = None
+  private var studioBarAuthor: Option[String]    = None
+  private var studioBarOptionKey: String         = ""
+  private var studioBarSyncedVideo: Option[String] = None
+  private var studioBarSyncInit = false
+  /** Re-entrancy guard: while the bar updates its dropdowns programmatically, no studio-bar handler runs again. */
+  private var updatingStudioBar = false
+  /** Signature of the Author dropdown contents last written; the options are only rewritten when it changes. */
+  private var studioBarAuthorKey = ""
+  /** True while the Salsa Studio bar itself opens a video: the Position chosen there must stay selected. */
+  private var studioBarOpeningVideo = false
+
+  // ---- Tags: multi-tag filter of the whole catalog (ClipTags, /mocap/clip_tags.json) ----
+  private val tagFilterBtn = el[html.Button]("button", "tag-filter-toggle", "Tags")
+  private val tagPopover   = el[html.Div]("div", "tag-popover")
+  private var clipTagCatalog: ClipTagCatalog = ClipTagCatalog.empty
+  private var tagFilter: TagFilter           = TagFilter()
+  private var tagPopoverOpen                 = false
+  private var tagPopoverKey                  = ""
+  private var positionCountKey               = ""
+
+  /** The catalog counted by the top bar: Video menu videos (incl. finished extra batches) + the DSL figures. */
+  private def tagCatalogEntries: Vector[CatalogEntry] =
+    ClipTags.catalog(clipTagCatalog, StudioBarVideoFilter.Videos, Figures.all.map(_.name).toVector)
+
+  /** Catalog entries passing the tag selection and the search. */
+  private def tagFilteredCatalog: Vector[CatalogEntry] = ClipTags.filter(tagCatalogEntries, tagFilter, clipTagCatalog)
+
+  /** Clip ids passing the tag filter; None = no tag filter (nothing restricted). */
+  private def tagAllowedIds: Option[Set[String]] = ClipTags.allowedIds(tagCatalogEntries, tagFilter, clipTagCatalog)
+
+  private def catalogHandholdCount(pos: Option[String], hold: String): Int =
+    val es = tagFilteredCatalog
+    pos match
+      case Some(p) if p == StudioBarVideoFilter.Open => es.count(e => e.positions.contains(p) && e.handholds.contains(hold))
+      case Some(p) => es.count(_.primaryPosition.contains(p))
+      case None    => ClipTags.handholdCount(es, hold)
+
+  private def catalogFigureCount(figureKey: String, ids: Set[String]): Int =
+    tagCatalogEntries.count(e => e.figureKey == figureKey && ids.contains(e.clipId))
+
+  /** Author dropdown count: clips of the author (for the chosen video figure, if any) passing the tag filter. */
+  private def catalogAuthorCount(author: String): Int =
+    val es = tagFilteredCatalog.filter(_.author.equalsIgnoreCase(author))
+    studioBarFigureKey.fold(es)(k => es.filter(_.figureKey == k)).size
+
+  private def loadClipTags(): Unit =
+    import scala.concurrent.ExecutionContext.Implicits.global
+    val init = js.Dynamic.literal(cache = "no-store").asInstanceOf[dom.RequestInit]
+    dom.fetch(ClipTags.Url, init).toFuture.foreach { resp =>
+      if resp.ok then
+        resp.text().toFuture.foreach { body =>
+          val next = ClipTags.decode(body)
+          if next.entries.nonEmpty then
+            clipTagCatalog = next
+            refreshTagUi()
+        }
+    }
+
+  private def buildTagFilter(panel: html.Element): Unit =
+    tagFilterBtn.id = "tag-filter-toggle"
+    tagFilterBtn.setAttribute("type", "button")
+    tagFilterBtn.setAttribute("aria-label", "Tags")
+    tagFilterBtn.setAttribute("aria-haspopup", "dialog")
+    tagFilterBtn.title = "Filter clips by tags (Style, Level, Figure, Element, Position) and search"
+    tagFilterBtn.onclick = e =>
+      e.stopPropagation()
+      tagPopoverOpen = !tagPopoverOpen
+      tagPopoverKey = ""
+      refreshTagUi()
+      tagFilterBtn.blur()
+    tagPopover.id = "tag-popover"
+    tagPopover.setAttribute("role", "dialog")
+    tagPopover.setAttribute("aria-label", "Tag filter")
+    tagPopover.style.display = "none"
+    tagPopover.onclick = e => e.stopPropagation()
+    document.body.appendChild(tagPopover)
+    document.addEventListener("click", (_: dom.Event) =>
+      if tagPopoverOpen then
+        tagPopoverOpen = false
+        refreshTagUi())
+    document.addEventListener("keydown", (e: dom.Event) =>
+      if tagPopoverOpen && e.asInstanceOf[dom.KeyboardEvent].key == "Escape" then
+        tagPopoverOpen = false
+        refreshTagUi())
+    loadClipTags()
+
+  private def tagButtonText: String =
+    val n = tagFilter.selected.size
+    if n == 0 && tagFilter.query.trim.isEmpty then "Tags" else s"Tags ($n) \u00b7 ${tagFilteredCatalog.size}"
+
+  private def setTagFilter(f: TagFilter): Unit =
+    tagFilter = f
+    tagPopoverKey = ""
+    refreshTagUi()
+
+  /** Position dropdown counts: every catalog entry once (its primary position), after the tag filter. */
+  private def refreshPositionCounts(): Unit =
+    val es = tagFilteredCatalog
+    val key = es.size.toString + "#" + tagFilter.toString + "#" + clipTagCatalog.entries.size + "#" + YoutubeTrainingClips.catalog.size
+    if key != positionCountKey then
+      positionCountKey = key
+      Position.values.foreach { p =>
+        (0 until positionSel.options.length).map(i => positionSel.options(i).asInstanceOf[html.Option]).find(_.value == p.toString).foreach { o =>
+          val text = ClipTags.withCount(p.toString, ClipTags.positionCount(es, p.toString))
+          if o.text != text then o.text = text
+        }
+      }
+
+  private def refreshTagUi(): Unit =
+    refreshPositionCounts()
+    val btnText = tagButtonText
+    if tagFilterBtn.textContent != btnText then tagFilterBtn.textContent = btnText
+    tagFilterBtn.classList.toggle("active", !tagFilter.isEmpty)
+    refreshStudioBarVideos()
+    if !tagPopoverOpen then
+      if tagPopover.style.display != "none" then tagPopover.style.display = "none"
+    else
+      renderTagPopover()
+
+  private def renderTagPopover(): Unit =
+    val entries = tagCatalogEntries
+    val shown   = tagFilteredCatalog
+    val key = tagFilter.toString + "#" + entries.size + "#" + clipTagCatalog.entries.size + "#" + shown.map(_.clipId).hashCode
+    tagPopover.style.display = "block"
+    val r = tagFilterBtn.getBoundingClientRect()
+    tagPopover.style.left = math.max(8.0, math.min(r.left, dom.window.innerWidth - 560.0)) + "px"
+    tagPopover.style.top = (r.bottom + 6.0) + "px"
+    if key == tagPopoverKey then return
+    tagPopoverKey = key
+    // keep the search text and focus across re-renders
+    val active = Option(document.activeElement).exists(_ == tagSearchInput)
+    val caret = if active then tagSearchInput.selectionStart else 0
+    tagPopover.innerHTML = ""
+    val head = el[html.Div]("div", "tag-popover-head")
+    tagSearchInput.placeholder = "Search clips, figures, authors, tags\u2026"
+    tagSearchInput.value = tagFilter.query
+    head.appendChild(tagSearchInput)
+    val modeBtn = el[html.Button]("button", "tag-mode", if tagFilter.mode == TagMode.All then "Match: All" else "Match: Any")
+    modeBtn.id = "tag-mode"
+    modeBtn.setAttribute("type", "button")
+    modeBtn.title = "All: clips must have every selected tag (AND). Any: clips with at least one selected tag (OR)."
+    modeBtn.onclick = _ => setTagFilter(tagFilter.copy(mode = if tagFilter.mode == TagMode.All then TagMode.Any else TagMode.All))
+    head.appendChild(modeBtn)
+    val clearBtn = el[html.Button]("button", "tag-clear", "Clear")
+    clearBtn.id = "tag-clear"
+    clearBtn.setAttribute("type", "button")
+    clearBtn.onclick = _ => setTagFilter(TagFilter(mode = tagFilter.mode))
+    head.appendChild(clearBtn)
+    tagPopover.appendChild(head)
+    val summary = el[html.Div]("div", "tag-summary", s"${shown.size} of ${entries.size} clips")
+    summary.id = "tag-summary"
+    tagPopover.appendChild(summary)
+    clipTagCatalog.facets.foreach { f =>
+      val defs = clipTagCatalog.tagsOf(f)
+      if defs.nonEmpty then
+        val row = el[html.Div]("div", "tag-facet")
+        row.setAttribute("data-facet", f.label)
+        val cap = el[html.Div]("div", "tag-facet-label", ClipTags.withCount(f.label, ClipTags.facetCount(entries, tagFilter, clipTagCatalog, f)))
+        row.appendChild(cap)
+        val pills = el[html.Div]("div", "tag-pills")
+        defs.foreach { t =>
+          val n = ClipTags.tagCount(entries, tagFilter, clipTagCatalog, t.id)
+          val on = tagFilter.selected.contains(t.id)
+          val b = el[html.Button]("button", if on then "tag-pill active" else "tag-pill", ClipTags.withCount(t.label, n))
+          b.setAttribute("type", "button")
+          b.setAttribute("data-tag", t.id)
+          b.setAttribute("aria-pressed", on.toString)
+          b.title = t.description
+          if n == 0 && !on then b.disabled = true
+          b.onclick = _ => setTagFilter(tagFilter.toggle(t.id))
+          pills.appendChild(b)
+        }
+        row.appendChild(pills)
+        tagPopover.appendChild(row)
+    }
+    val list = el[html.Div]("div", "tag-results")
+    list.id = "tag-results"
+    shown.foreach { e =>
+      val item = el[html.Button]("button", "tag-result")
+      item.setAttribute("type", "button")
+      item.setAttribute("data-clip", e.clipId)
+      val name = el[html.Span]("span", "tag-result-name", s"${e.author} \u00b7 ${e.label}")
+      item.appendChild(name)
+      val tl = e.tagIds.toVector.flatMap(clipTagCatalog.tag).map(_.label)
+      item.appendChild(el[html.Span]("span", "tag-result-tags", tl.mkString(", ")))
+      item.onclick = _ =>
+        tagPopoverOpen = false
+        openCatalogEntry(e)
+        refreshTagUi()
+      list.appendChild(item)
+    }
+    tagPopover.appendChild(list)
+    if active then
+      tagSearchInput.focus()
+      tagSearchInput.setSelectionRange(caret, caret)
+
+  private val tagSearchInput = el[html.Input]("input", "tag-search")
+  tagSearchInput.id = "tag-search"
+  tagSearchInput.setAttribute("type", "search")
+  tagSearchInput.oninput = _ =>
+    tagFilter = tagFilter.copy(query = tagSearchInput.value)
+    tagPopoverKey = ""
+    refreshTagUi()
+  tagSearchInput.onkeydown = e => e.stopPropagation()
+
+  /** Opens a catalog entry chosen in the Tags result list. */
+  private def openCatalogEntry(e: CatalogEntry): Unit =
+    if e.kind == "built-in-dsl" then
+      if Option(youtubeClip).flatten.isDefined then clearYoutubeClip()
+      pickFigure(e.menuValue)
+    else
+      pickFigure(e.menuValue)
+      syncStudioBarAuthor()
+
+  private def buildStudioBarAuthor(panel: html.Element): Unit =
+    studioAuthorSel.id = "studio-author"
+    studioAuthorSel.setAttribute("aria-label", "Author")
+    studioAuthorSel.title = "Author of the video figure chosen in Figure (Salsa Studio: the synthesized dance)"
+    studioAuthorSel.onchange = _ => { if !updatingStudioBar then studioBarAuthorChanged(); studioAuthorSel.blur() }
+    val field = el[html.Div]("div", "field")
+    val cap   = el[html.Span]("span", "caption")
+    cap.textContent = "Author"
+    field.append(cap, studioAuthorSel)
+    // Author right after the Tags button, which follows the Figure dropdown (variantSel)
+    val tagsField = tagFilterBtn.parentElement
+    val figureField = if tagsField != null && tagsField.parentElement == panel then tagsField else variantSel.parentElement
+    if figureField != null && figureField.parentElement == panel then
+      if figureField.nextSibling != null then panel.insertBefore(field, figureField.nextSibling) else panel.appendChild(field)
+    else panel.appendChild(field)
+    refreshStudioBarVideos()
+
+  private def studioBarHasVideos: Boolean =
+    StudioBarVideoFilter.barFigureOptions(studioBarPosition, studioBarHandHold).nonEmpty
+
+  private def studioBarPosition: Option[String] = Option(positionSel.value).filter(_.nonEmpty)
+  private def studioBarHandHold: Option[String] = HandHoldChoice.parse(handHoldSel.value).map(HandHoldChoice.value)
+
+  private def studioBarSetOptions(sel: html.Select, options: Vector[(String, String)], chosen: String): Unit =
+    sel.innerHTML = ""
+    options.foreach { (value, text) =>
+      val o = el[html.Option]("option", text = text); o.value = value
+      sel.appendChild(o)
+    }
+    if options.exists(_._1 == chosen) then sel.value = chosen else sel.selectedIndex = 0
+
+  /** Lists the video figures matching Position / Handholds in the existing Figure dropdown and updates Author. */
+  private def refreshStudioBarVideos(): Unit =
+    if !updatingStudioBar then
+      updatingStudioBar = true
+      try refreshStudioBarVideosUnguarded()
+      finally updatingStudioBar = false
+
+  /** Handholds dropdown: each hold with the number of videos of the current Position (Open) using it. Text only changes
+    * when the count changes, so the animation loop never rewrites the options.
+    */
+  private def refreshStudioBarHandHoldCounts(): Unit =
+    val pos = studioBarPosition
+    HandHoldChoice.Options.zipWithIndex.foreach { case ((h, label), i) =>
+      if i < handHoldSel.options.length then
+        val o = handHoldSel.options(i).asInstanceOf[html.Option]
+        val text = StudioBarVideoFilter.withCount(label, catalogHandholdCount(pos, HandHoldChoice.value(h)))
+        if o.text != text then o.text = text
+    }
+
+  /** Steps and Variant are optional: while a video is shown they are disabled (they do not affect the video). */
+  private def applyStudioBarOptionalSteps(): Unit =
+    val videoShown = currentStudioVideo.exists(v => v.startsWith(YoutubeTrainingClips.MenuPrefix) || CaptureTake.parse(v).exists(_.isCaptureOnly))
+    if videoShown then
+      if !figureSel.disabled then figureSel.disabled = true
+      if !travelSel.disabled then travelSel.disabled = true
+    else if figureSel.disabled then
+      figureSel.disabled = false
+      applyTravelAvailability()
+
+  private def refreshStudioBarVideosUnguarded(): Unit =
+    refreshStudioBarHandHoldCounts()
+    applyStudioBarOptionalSteps()
+    import StudioBarVideoFilter.*
+    val pos  = studioBarPosition
+    val hold = studioBarHandHold
+    val dsl: Vector[(String, String)] =
+      if FigureTree.isDisabled(pos.flatMap(p => Position.values.find(_.toString == p))) then Vector.empty
+      else FigureTree.Default.options(handHold).map(n => FigureTree.value(n.variant) -> n.label)
+    val allowedFigures = tagAllowedIds
+    val vids = barFigureOptions(pos, hold).filter((k, _) => allowedFigures.forall(ids => catalogFigureCount(k, ids) > 0))
+      .map((k, l) => (VideoFigurePrefix + k) -> withCount(l, catalogFigureCount(k, tagAllowedIds.getOrElse(tagCatalogEntries.map(_.clipId).toSet))))
+    val key = pos.getOrElse("") + "|" + hold.getOrElse("") + "|" + HandHoldChoice.value(handHold) + "|" + tagFilter.toString + "|" + tagCatalogEntries.size
+    if key != studioBarOptionKey || variantSel.options.length != dsl.size + vids.size then
+      studioBarOptionKey = key
+      val prev = variantSel.value
+      studioBarSetOptions(variantSel, dsl ++ vids, prev)
+      if studioBarFigureKey.exists(k => !vids.exists(_._1 == VideoFigurePrefix + k)) then studioBarFigureKey = None
+      if studioBarFigureKey.isDefined then variantSel.value = VideoFigurePrefix + studioBarFigureKey.get
+    // videos of a position other than Open: Figure is usable there too (it is otherwise only enabled in Open)
+    val position = pos.flatMap(p => Position.values.find(_.toString == p))
+    variantSel.disabled = FigureTree.isDisabled(position) && vids.isEmpty
+    refreshStudioBarAuthors()
+
+  /** The user chose "Salsa Studio" in Author while a video figure is shown: keep the synthesized dance until the next
+    * Figure / Position / Handholds choice (which defaults Author again).
+    */
+  private var studioBarExplicitStudioAuthor = false
+
+  private def refreshStudioBarAuthors(): Unit =
+    val authors = StudioBarVideoFilter.barAuthorOptions(studioBarPosition, studioBarHandHold, studioBarFigureKey)
+    if studioBarAuthor.exists(a => !authors.contains(a)) then studioBarAuthor = None
+    // Author never stays on "Salsa Studio" while a video figure is shown, unless the user chose Salsa Studio there:
+    // default to the first matching author and open its video (only when something changes, never every frame)
+    var openDefault = false
+    if studioBarFigureKey.isDefined && studioBarAuthor.isEmpty && !studioBarExplicitStudioAuthor &&
+        Option(variantSel.value).exists(_.startsWith(StudioBarVideoFilter.VideoFigurePrefix)) then
+      studioBarAuthor = StudioBarVideoFilter.defaultAuthor(studioBarPosition, studioBarHandHold, studioBarFigureKey)
+      openDefault = studioBarAuthor.isDefined
+    // never rewrite the <option>s while nothing changed: doing it every frame closes / freezes an open native dropdown
+    val key = authors.mkString("|") + "#" + studioBarAuthor.getOrElse("") + "#" + studioBarFigureKey.isEmpty +
+      "#" + studioBarPosition.getOrElse("") + "#" + studioBarFigureKey.getOrElse("") + "#" + tagFilter.toString + "#" + tagFilteredCatalog.size + "#" + tagCatalogEntries.size
+    if key != studioBarAuthorKey || studioAuthorSel.options.length != authors.size + 1 then
+      studioBarAuthorKey = key
+      // no video figure chosen: the Author dropdown lists every catalog author with its clip count (they add up to
+      // the catalog, 247 today); with a video figure: the authors of that figure, counted for that figure
+      val authorOpts: Vector[(String, String)] =
+        if studioBarFigureKey.isEmpty then
+          ("", ClipTags.withCount("All authors", tagFilteredCatalog.size)) +:
+            ClipTags.authorCounts(tagFilteredCatalog).map((a, n) => a -> ClipTags.withCount(a, n))
+        else
+          ("", ClipTags.withCount(StudioAuthorLabel, catalogAuthorCount(ClipTags.StudioAuthor))) +: authors
+            .filter(a => tagAllowedIds.forall(ids => tagCatalogEntries.exists(e => ids.contains(e.clipId) && e.author.equalsIgnoreCase(a))))
+            .map(a => a -> ClipTags.withCount(a, catalogAuthorCount(a)))
+      studioBarSetOptions(studioAuthorSel, authorOpts, studioBarAuthor.getOrElse(""))
+    // usable only while a video figure is chosen in the Figure dropdown
+    val videoFigureShown = studioBarFigureKey.isDefined && Option(variantSel.value).exists(_.startsWith(StudioBarVideoFilter.VideoFigurePrefix))
+    studioAuthorSel.disabled = !videoFigureShown
+    if !videoFigureShown && studioAuthorSel.value.nonEmpty then studioAuthorSel.value = ""
+    if openDefault && !studioBarOpeningVideo then openStudioBarVideo()
+
+  /** A parent dropdown (Position or Handholds) was chosen by the user: move the child dropdowns to the first option with
+    * at least one matching item, so the user never lands on an empty (0) choice. A synthesized DSL figure the user
+    * chose explicitly in Figure is kept. Programmatic updates (Video menu sync) never cascade.
+    */
+  private def studioBarParentChanged(handholdMayDefault: Boolean): Unit =
+    if updatingStudioBar then return
+    studioBarExplicitStudioAuthor = false
+    updatingStudioBar = true
+    try
+      import StudioBarVideoFilter.*
+      if handholdMayDefault then
+        val holds = HandHoldChoice.Options.map((h, _) => HandHoldChoice.value(h))
+        defaultHandHold(studioBarPosition, studioBarHandHold, holds).foreach { h =>
+          handHoldSel.value = h
+          HandHoldChoice.parse(h).foreach(hh => handHold = hh)
+        }
+      refreshStudioBarVideosUnguarded()
+      if studioBarPosition.isDefined && !studioBarExplicitDslFigure then
+        // a video figure already chosen stays while it still has matching authors here
+        val keptFigure = studioBarFigureKey.filter(k =>
+          barFigureOptions(studioBarPosition, studioBarHandHold).exists(_._1 == k) &&
+            figureAuthorCount(studioBarPosition, studioBarHandHold, k) > 0)
+        keptFigure.orElse(defaultVideoFigure(studioBarPosition, studioBarHandHold)) match
+          case Some(k) =>
+            val value = VideoFigurePrefix + k
+            if (0 until variantSel.options.length).exists(i => variantSel.options(i).asInstanceOf[html.Option].value == value) then
+              studioBarFigureKey = Some(k)
+              variantSel.value = value
+          case None =>
+            studioBarFigureKey = None
+        val authors = barAuthorOptions(studioBarPosition, studioBarHandHold, studioBarFigureKey)
+        studioBarAuthor = studioBarFigureKey.flatMap { k =>
+          studioBarAuthor.filter(authors.contains).orElse(defaultAuthor(studioBarPosition, studioBarHandHold, Some(k)))
+        }
+        refreshStudioBarAuthors()
+        if studioBarAuthor.isDefined then openStudioBarVideo()
+      else if studioBarPosition.isEmpty then
+        studioBarFigureKey = None
+        studioBarAuthor = None
+        refreshStudioBarAuthors()
+    finally updatingStudioBar = false
+
+  /** The user picked a synthesized DSL figure (e.g. "— none —", Right Turn) in Figure: keep it across parent changes. */
+  private var studioBarExplicitDslFigure = false
+
+  private def studioBarVideoFigureChosen(): Unit =
+    studioBarExplicitStudioAuthor = false
+    studioBarExplicitDslFigure = false
+    studioBarFigureKey = Some(variantSel.value.stripPrefix(StudioBarVideoFilter.VideoFigurePrefix))
+    // Figure -> Author: default to the first matching author and open its video
+    studioBarAuthor = StudioBarVideoFilter.defaultAuthor(studioBarPosition, studioBarHandHold, studioBarFigureKey)
+    refreshStudioBarAuthors()
+    openStudioBarVideo()
+
+  private def studioBarDslFigureChosen(): Unit =
+    studioBarExplicitDslFigure = true
+    studioBarFigureKey = None
+    studioBarAuthor = None
+    refreshStudioBarAuthors()
+
+  private def studioBarAuthorChanged(): Unit =
+    studioBarAuthor = Option(studioAuthorSel.value).filter(_.nonEmpty)
+    studioBarExplicitStudioAuthor = studioBarAuthor.isEmpty && studioBarFigureKey.isDefined
+    if studioBarFigureKey.isEmpty then studioBarAuthor = None // no video figure chosen: nothing to open
+    if studioBarAuthor.isEmpty then
+      // back to the synthesized dance (also leaving a Library of Dance capture-only take, which would otherwise
+      // become the shown video again and be reflected back into the bar)
+      if Option(youtubeClip).flatten.isDefined then clearYoutubeClip()
+      if capture.active && capture.take.isCaptureOnly then setCapture(capture.withModel(BodyModel.SmplxClothed))
+      if CaptureTake.parse(figureMenu.value).exists(_.isCaptureOnly) then figureMenu.value = figureSel.value
+      // the synthesized BasicStep is also the Library of Dance "BasicStep" entry: it is not a newly opened video here
+      studioBarSyncedVideo = currentStudioVideo.orElse(Some(CaptureTake.BasicStep.label))
+      studioBarSyncInit = true
+    else openStudioBarVideo()
+
+  private def openStudioBarVideo(): Unit =
+    StudioBarVideoFilter.barResolve(studioBarPosition, studioBarHandHold, studioBarFigureKey, studioBarAuthor).foreach { v =>
+      if currentStudioVideo.forall(_ != v.menuValue) then
+        studioBarOpeningVideo = true
+        try pickFigure(v.menuValue)
+        finally studioBarOpeningVideo = false
+      studioBarSyncedVideo = Some(v.menuValue)
+      studioBarSyncInit = true
+    }
+
+  /** The video currently shown, as its Video menu value (YouTube clip id or Library of Dance take label). */
+  private def currentStudioVideo: Option[String] =
+    Option(youtubeClip).flatten.map(_.id).orElse {
+      val a = activeFigureName
+      CaptureTake.parse(a).filter(_ => capture.active || figureMenu.value == a).map(_.label)
+    }
+
+  /** A video opened through the Video menu is shown in the Salsa Studio bar's Figure and Author dropdowns. */
+  private def syncStudioBarAuthor(): Unit =
+    if updatingStudioBar then return
+    updatingStudioBar = true
+    try syncStudioBarAuthorUnguarded()
+    finally updatingStudioBar = false
+
+  private def syncStudioBarAuthorUnguarded(): Unit =
+    refreshStudioBarVideosUnguarded()
+    val now = currentStudioVideo
+    val firstSync = !studioBarSyncInit
+    if !studioBarSyncInit || now != studioBarSyncedVideo then
+      studioBarSyncInit = true
+      studioBarSyncedVideo = now
+      now.flatMap(StudioBarVideoFilter.videoOf) match
+        case Some(v) =>
+          studioBarFigureKey = Some(v.figureKey)
+          studioBarAuthor = Some(v.author)
+          // show the video's position in Position (display only, the dance itself is unchanged) so Figure lists it
+          // (also when the shown position does not contain the video, e.g. Closed while an Open video is opened)
+          // not at startup: with no Position chosen the bar starts empty and Author stays disabled
+          if !firstSync && !studioBarPosition.exists(v.positions.contains) then v.positions.headOption.foreach(p => positionSel.value = p)
+          if !firstSync && studioBarPosition.contains(StudioBarVideoFilter.Open) then
+            v.handholds.headOption.filter(h => HandHoldChoice.parse(h).isDefined).foreach(h => handHoldSel.value = h)
+          refreshStudioBarVideosUnguarded()
+          val value = StudioBarVideoFilter.VideoFigurePrefix + v.figureKey
+          if (0 until variantSel.options.length).exists(i => variantSel.options(i).asInstanceOf[html.Option].value == value) then
+            variantSel.value = value
+          refreshStudioBarAuthors()
+        case None =>
+          if studioBarFigureKey.isDefined then
+            studioBarFigureKey = None
+            studioBarAuthor = None
+            refreshStudioBarVideosUnguarded()
+
+  private def studioBarStatus(): js.Dynamic =
+    def opts(sel: html.Select): js.Array[String] = js.Array(sel.options.toSeq.map(o => o.asInstanceOf[html.Option].text)*)
+    js.Dynamic.literal(
+      position = positionSel.value, handhold = handHoldSel.value, figure = variantSel.value, author = studioAuthorSel.value,
+      figureOptions = opts(variantSel), authorOptions = opts(studioAuthorSel),
+      handholdOptions = opts(handHoldSel), positionOptions = opts(positionSel), stepsDisabled = figureSel.disabled,
+      variantDisabledNow = travelSel.disabled, figureDisabled = variantSel.disabled, authorDisabled = studioAuthorSel.disabled,
+      currentVideo = currentStudioVideo.getOrElse(""))
 
   /** The 1-based bar currently playing (live during playback, seek, beat clicks, and step arrows). */
   private def currentPlayingBar: Int =
@@ -1426,7 +2173,9 @@ final class App:
   /** Enables "Handhaltung" only while the Position dropdown shows Open; the chosen hold is kept while disabled. */
   private def applyHandHoldAvailability(): Unit =
     handHoldSel.disabled = HandHoldChoice.isDisabled(if clock.isDefined then barSwitch.shown.position else selectedPosition)
-    variantSel.disabled = FigureTree.isDisabled(if clock.isDefined then barSwitch.shown.position else selectedPosition) // Figur: like Handhaltung
+    // Figur: like Handhaltung, but usable in other positions too while video figures are listed there (refreshStudioBarVideos)
+    variantSel.disabled = FigureTree.isDisabled(if clock.isDefined then barSwitch.shown.position else selectedPosition) &&
+      !studioBarHasVideos
 
   /** The displayed static pose becomes the start pose of the dance: one lead-in beat (beat -1 shows the pose
     * exactly) leads into the first step. Planes, heels and visibility stay as they are.
@@ -1444,7 +2193,7 @@ final class App:
     * without such a start the figure rewinds to beat 0. Pause (the Play button while playing) keeps the beat.
     */
   private def stop(): Unit =
-    if capture.active then stopCapture() else stopMannequins()
+    if captured.isDefined || capture.active then stopCapture() else stopMannequins()
 
   /** Stop with a capture model: pause and return to the first count of the range (there is no closing step). */
   private def stopCapture(): Unit =
@@ -1503,6 +2252,152 @@ final class App:
   private def smplxDslActive: Boolean = capture.model.isSmplxDsl
   /** The capture's source video on a wall behind the dancers (capture models, Video wall checked). */
   private lazy val videoWall = VideoWallStage(scene)
+  /** A YouTube training clip (Yant y Polina (Poly Na), jose lunares 2) as the background, looped on its [startSec, endSec]. */
+  private lazy val youtubeBackground = YoutubeBackgroundStage(document.getElementById("app").asInstanceOf[html.Element])
+  /** The YouTube training clip chosen in the Figure menu (None = a Library of Dance take or a DSL figure). */
+  private var youtubeClip: Option[YoutubeTrainingClip] = None
+  private var youtubeLastBeat  = Double.NaN
+  private var youtubeWasPlaying = false
+  /** Fetches /mocap/training/index.json (no-store) so newly completed GVHMR training GLBs become playable immediately.
+    * Falls back to Vite's /@fs/ URL if the dev server started before web/public/mocap/training existed. */
+  private def refreshTrainingMocapIndex(): Unit =
+    import scala.concurrent.ExecutionContext.Implicits.global
+    val init = js.Dynamic.literal(cache = "no-store").asInstanceOf[dom.RequestInit]
+    val fsPrefix = "/@fs/Users/markoboger/workspace/salsa-studio/web/public/"
+    def applyBody(body: String, assetPrefix: String): Unit =
+      val raw = TrainingMocapIndex.decode(body)
+      val next =
+        if assetPrefix.isEmpty then raw
+        else raw.view.mapValues(e => if e.asset.startsWith("/") then e else e.copy(asset = assetPrefix + e.asset)).toMap
+      if next != trainingMocapIndex then
+        trainingMocapIndex = next
+        if youtubeClip.isDefined then
+          captured = capturedOf(capture)
+          applyVisibility()
+    val headInit = js.Dynamic.literal(method = "HEAD", cache = "no-store").asInstanceOf[dom.RequestInit]
+    def applyWithProbe(body: String, fallbackPrefix: String): Unit =
+      val raw = TrainingMocapIndex.decode(body)
+      raw.values.headOption match
+        case Some(first) if fallbackPrefix.isEmpty && !first.asset.startsWith("/") =>
+          dom.fetch(first.asset, headInit).toFuture.foreach { hr =>
+            val hct = Option(hr.headers.get("content-type")).getOrElse("")
+            applyBody(body, if hr.ok && !hct.contains("text/html") then "" else fsPrefix)
+          }
+        case _ => applyBody(body, fallbackPrefix)
+    dom.fetch(TrainingMocapIndex.IndexUrl, init).toFuture.foreach { resp =>
+      val ct = Option(resp.headers.get("content-type")).getOrElse("")
+      if resp.ok && ct.contains("json") then
+        resp.text().toFuture.foreach(applyWithProbe(_, ""))
+      else
+        dom.fetch(fsPrefix + TrainingMocapIndex.IndexUrl, init).toFuture.foreach { r2 =>
+          if r2.ok then r2.text().toFuture.foreach(applyWithProbe(_, fsPrefix))
+        }
+    }
+
+  /** Fetches /mocap/training_prompthmr/index.json (no-store) so newly converted PromptHMR training GLBs become playable
+    * after a reload or when a YouTube training clip is selected, with Body = PromptHMR (Clothed, Capture). */
+  private def refreshPromptHmrTrainingIndex(): Unit =
+    import scala.concurrent.ExecutionContext.Implicits.global
+    val init = js.Dynamic.literal(cache = "no-store").asInstanceOf[dom.RequestInit]
+    dom.fetch(PromptHmrTrainingIndex.IndexUrl, init).toFuture.foreach { resp =>
+      val ct = Option(resp.headers.get("content-type")).getOrElse("")
+      if resp.ok && ct.contains("json") then
+        resp.text().toFuture.foreach { body =>
+          val next = PromptHmrTrainingIndex.decode(body)
+          if next != promptHmrTrainingIndex then
+            promptHmrTrainingIndex = next
+            // finished Dance Dojo / Library of Dance clips of this index join the Figure and Author menus
+            if ExtraTrainingClips.registerFromIndex(next) then refreshExtraClipMenus()
+            refreshTagUi()
+            // a selected extra clip takes its track start/end from the freshly loaded index
+            youtubeClip.foreach { c =>
+              YoutubeTrainingClips.catalog.find(_.id == c.id).filter(_ != c).foreach { fresh =>
+                youtubeClip = Some(fresh)
+                youtubeBackground.show(Some(fresh))
+              }
+            }
+            if youtubeClip.isDefined then
+              captured = capturedOf(capture)
+              applyVisibility()
+        }
+    }
+
+  /** Switches to a YouTube training clip: its video becomes the background and starts at startSec, and its GVHMR 3D mocap loads if available. */
+  private def selectYoutubeClip(c: YoutubeTrainingClip): Unit =
+    val changed = !youtubeClip.exists(_.id == c.id)
+    youtubeClip = Some(c)
+    if changed then
+      clock match
+        case Some(_) =>
+          val now = audio.now
+          clock = Some(BeatClock.start(bpm, now, 0.0))
+          audio.reset(now)
+          band.countVoice.restart()
+        case None =>
+          pausedBeat = 0.0
+      youtubeLastClipTime = Double.NaN
+    youtubeBackground.show(Some(c))
+    youtubeBackground.restart()
+    youtubeLastBeat = Double.NaN
+    figureMenu.value = c.id
+    captured = capturedOf(capture)
+    applyVisibility()
+    if captured.isEmpty && (capture.model.isCapture || showsExtraClip(c, capture)) then
+      val src = if PromptHmrTrainingIndex.showsPromptHmr(c.id, capture.model, trainingMocapIndex) then "PromptHMR" else "GVHMR"
+      captureInfo.textContent = s"$src · ${c.menuLabel} · mocap pending"
+    refreshTrainingMocapIndex()
+    refreshPromptHmrTrainingIndex()
+
+  private def clearYoutubeClip(): Unit =
+    if youtubeClip.isDefined then
+      youtubeClip = None
+      youtubeBackground.show(None)
+      captured = capturedOf(capture)
+      applyVisibility()
+
+  /** Every frame: the YouTube clip on the Video Wall follows Play/Pause and jumps back to startSec when the figure
+    * repeats (the beat jumps back at the loop seam) or playback starts again from the beginning. */
+  private var youtubeLastClipTime = Double.NaN
+  private def updateYoutubeBackground(): Unit =
+    youtubeClip.foreach { c =>
+      val playing = clock.isDefined
+      val beat    = currentBeat
+      youtubeBackground.setPlaying(playing)
+      captured match
+        case Some(cf) =>
+          // follow the 3D mocap clock: target = clip start + mocap clip time; the loop seam is where the clip time jumps back
+          val t    = cf.clipTimeAt(beat)
+          val seam = playing && youtubeWasPlaying && !youtubeLastClipTime.isNaN && t < youtubeLastClipTime - 1e-6
+          val target = YoutubeClockSync.targetTime(c, t, cf.clip.durationSeconds)
+          youtubeBackground.syncTo(target, playing, YoutubeClockSync.speedFactor(bpm, cf.binding.sourceBpm), seam)
+          youtubeLastClipTime = t
+        case None =>
+          if playing && ((youtubeWasPlaying && YoutubeClipLoop.figureRepeated(youtubeLastBeat, beat)) ||
+              (!youtubeWasPlaying && beat <= 1e-6)) then youtubeBackground.restart()
+      youtubeLastBeat = beat
+      youtubeWasPlaying = playing
+    }
+
+  private var youtubeBackdrop = false
+  /** While a YouTube clip is shown, the scene background and clear become transparent so the clip, laid behind the
+    * canvas on the Video Wall screen, shows through where the wall is; everything else in the room stays opaque.
+    */
+  private def updateYoutubeBackdrop(): Unit =
+    val on = youtubeClip.isDefined
+    if on != youtubeBackdrop then
+      youtubeBackdrop = on
+      if on then
+        scene.asInstanceOf[js.Dynamic].background = null
+        renderer.asInstanceOf[js.Dynamic].setClearColor(0x1d2230, 0.0)
+      else
+        scene.background = Color(0x1d2230)
+        renderer.asInstanceOf[js.Dynamic].setClearColor(0x1d2230, 1.0)
+
+  /** After rendering: lays the YouTube iframe over the Video Wall screen (projected wall corners, CSS matrix3d). */
+  private def placeYoutubeOnWall(): Unit =
+    if youtubeClip.isDefined then
+      youtubeBackground.placeOnWall(videoWall.wallLayout, camera.asInstanceOf[js.Dynamic], capture.mirrored)
+
   /** Persistent user edits for the Leaderboard (Leader) and Followerboard (Follower) whiteboards. */
   private var leaderboardEdits: LeaderboardEdits =
     try Option(dom.window.localStorage.getItem(LeaderboardEdits.StorageKey)).fold(LeaderboardEdits.Empty)(LeaderboardEdits.decode)
@@ -1616,8 +2511,19 @@ final class App:
       val cur   = Math.floorMod(math.max(0, math.floor(currentBeat).toInt), beats) / BarButton.CountsPerBar + 1
       val next  = LeaderboardNav.step(cur, delta, bars)
       if next != cur then seekToRelativeBeat(((next - 1) * BarButton.CountsPerBar).toDouble)
+  /** ML step predictions of a board figure; none for YouTube training clips (the ML bundle only knows the Library of
+    * Dance figures), so their steps come from the live foot-trace analysis alone.
+    */
+  private def boardMlPredictions(figure: String, dancer: Dancer): Map[(Int, Int), StepPrediction] =
+    if YoutubeClipBoard.isYoutubeBoardKey(figure) then Map.empty else mlBundle.forFigure(figure, dancer)
+
   private def captureCountStep(figure: String): (Dancer, Int) => CapturedCountStep =
-    MotionFootprints.countStepResolver(figure, leaderboardEdits, followerboardEdits, mlBundle)
+    MotionFootprints.countStepResolver(
+      figure,
+      leaderboardEdits,
+      followerboardEdits,
+      if YoutubeClipBoard.isYoutubeBoardKey(figure) then StepClassifierBundle.Empty else mlBundle
+    )
   private def saveLeaderboardEdits(next: LeaderboardEdits): Unit =
     leaderboardEdits = next
     capturedBoardFigure = ""
@@ -1777,7 +2683,7 @@ final class App:
             activeBeat = aBeat,
             dancer = Dancer.Leader,
             soleAt = (f, k) => capturedSoles.get((Dancer.Leader, f, k)),
-            mlPredictions = mlBundle.forFigure(activeFigureName, Dancer.Leader)
+            mlPredictions = boardMlPredictions(activeFigureName, Dancer.Leader)
           ),
           LeaderboardTable.fromCaptured(
             figureName = activeFigureName,
@@ -1789,19 +2695,28 @@ final class App:
             activeBeat = aBeat,
             dancer = Dancer.Follower,
             soleAt = (f, k) => capturedSoles.get((Dancer.Follower, f, k)),
-            mlPredictions = mlBundle.forFigure(activeFigureName, Dancer.Follower)
+            mlPredictions = boardMlPredictions(activeFigureName, Dancer.Follower)
           )
         )
       case None =>
         val aBeat = if staticPosition.isDefined then None else Some(math.max(0, math.floor(beat).toInt))
+        // The video-driven BasicStep (SMPL-X Neutral Clothed) is built from the DSL timeline, whose Closed position has no
+        // hand-to-hand hold and no hand planes: take Handhold and Level from the video hand analysis of that figure.
+        val tlName = dancePlayer.timeline.figureName
         (
-          LeaderboardTable.fromTimeline(dancePlayer.timeline, leaderboardEdits, aBeat, Dancer.Leader),
-          LeaderboardTable.fromTimeline(dancePlayer.timeline, followerboardEdits, aBeat, Dancer.Follower)
+          LeaderboardTable.withAnalyzedHands(
+            LeaderboardTable.fromTimeline(dancePlayer.timeline, leaderboardEdits, aBeat, Dancer.Leader),
+            mlBundle.forFigure(tlName, Dancer.Leader)),
+          LeaderboardTable.withAnalyzedHands(
+            LeaderboardTable.fromTimeline(dancePlayer.timeline, followerboardEdits, aBeat, Dancer.Follower),
+            mlBundle.forFigure(tlName, Dancer.Follower))
         )
-    lastLeaderTable = Some(leaderTable)
-    lastFollowerTable = Some(followerTable)
-    leaderboard.update(leaderTable)
-    followerboard.update(followerTable)
+    val shownLeaderTable   = barHoldLabels.applyTo(YoutubeClipBoard.withKnownStartState(leaderTable))
+    val shownFollowerTable = barHoldLabels.applyTo(YoutubeClipBoard.withKnownStartState(followerTable))
+    lastLeaderTable = Some(shownLeaderTable)
+    lastFollowerTable = Some(shownFollowerTable)
+    leaderboard.update(shownLeaderTable)
+    followerboard.update(shownFollowerTable)
     refreshMlButtons()
     val pivotProgress = if beat < 0 then 0.0 else math.max(0.0, math.min(1.0, beat - math.floor(beat)))
     val stationarySole: (Dancer, Foot, Int) => Option[SoleMark] = (d, f, k) =>
@@ -1814,6 +2729,10 @@ final class App:
   /** The video's own music (the take's audio) with the wall: on = audible, off = muted. */
   private val videoAudioBox = el[html.Input]("input", "capture-video-audio")
   /** The DSL figures, next to Body: picking one shows it (a capture model switches to SMPL-X Neutral (Clothed)). */
+  private val authorMenu   = el[html.Select]("select", "capture-author")
+  /** Rebuilds the Video menu's Figure dropdown and adds Author options of newly registered extra clips (set in
+    * buildCaptureBar; called when the PromptHMR index registers finished Dance Dojo / Library of Dance clips). */
+  private var refreshExtraClipMenus: () => Unit = () => ()
   private val figureMenu = el[html.Select]("select", "capture-figure")
   private val gvhmrBinding = CapturedFigures.basicStepGvhmrCapture.binding
   private val captureBar   = el[html.Div]("div", "capture-bar")
@@ -1835,7 +2754,10 @@ final class App:
   private def activeBaseCapture: CapturedFigure =
     capture.model.source.map(src => CapturedFigures.forTake(src, capture.take.id)).getOrElse(CapturedFigures.basicStepGvhmrCapture)
 
-  private def activeClipBars: Int = math.max(1, activeBaseCapture.binding.barsInClip)
+  private def activeClipBars: Int =
+    // a YouTube training clip has as many bars as its own mocap clip, not as the Library of Dance take / DSL figure
+    Option(youtubeClip).flatten.flatMap(_ => captured).map(c => math.max(1, c.binding.barsInClip))
+      .getOrElse(math.max(1, activeBaseCapture.binding.barsInClip))
 
   private def syncBarAndRangeOptions(bars: Int): Unit =
     val total = CaptureSettings.totalCounts(bars)
@@ -1874,15 +2796,59 @@ final class App:
     videoAudioBox.id = "capture-video-audio"; videoAudioBox.setAttribute("type", "checkbox")
     videoAudioBox.title = "The music of the source video, in time with the wall (unchecked: muted)"
     videoAudioBox.onchange = _ => setCapture(capture.withVideoAudio(videoAudioBox.checked))
-    figureMenu.id = "capture-figure"
-    figureMenu.title = "Show a video-linked figure"
-    // strictly video-linked figures (non-video DSL figures stay in the upper Salsa Studio menu)
-    CaptureTake.values.foreach { t =>
-      val opt = el[html.Option]("option", text = t.label); opt.value = t.label
-      figureMenu.appendChild(opt)
+    authorMenu.id = "capture-author"
+    authorMenu.title = "Categorize videos by author / dance couple / publisher"
+    val allAuthorsOpt = el[html.Option]("option", text = "All authors"); allAuthorsOpt.value = ""
+    authorMenu.appendChild(allAuthorsOpt)
+    CaptureTake.TrainingAuthors.foreach { author =>
+      val opt = el[html.Option]("option", text = author); opt.value = author
+      authorMenu.appendChild(opt)
     }
+    def rebuildFigureMenu(selectedAuthor: String): Unit =
+      val prevVal = if youtubeClip.isDefined then youtubeClip.get.id else figureMenu.value
+      figureMenu.innerHTML = ""
+      val groups = YoutubeTrainingClips.menuGroups(Option(selectedAuthor))
+      if groups.isEmpty then
+        val emptyOpt = el[html.Option]("option", text = s"${Option(selectedAuthor).getOrElse("")} \u2014 (no mocap capture loaded yet)")
+        emptyOpt.value = ""
+        emptyOpt.disabled = true
+        figureMenu.appendChild(emptyOpt)
+      else
+        groups.foreach { g =>
+          val grp = dom.document.createElement("optgroup").asInstanceOf[html.OptGroup]
+          grp.label = g.author
+          g.takes.foreach { t =>
+            val opt = el[html.Option]("option", text = t.displayLabel); opt.value = t.label
+            grp.appendChild(opt)
+          }
+          g.clips.foreach { c =>
+            val opt = el[html.Option]("option", text = c.menuLabel); opt.value = c.id
+            opt.title = c.youtubeUrl
+            grp.appendChild(opt)
+          }
+          figureMenu.appendChild(grp)
+        }
+        val values = groups.flatMap(g => g.takes.map(_.label) ++ g.clips.map(_.id))
+        if values.contains(prevVal) then figureMenu.value = prevVal
+        else values.headOption.foreach(v => figureMenu.value = v)
+    figureMenu.id = "capture-figure"
+    figureMenu.title = "Show a video-linked figure (prefixed by author / publisher)"
+    rebuildFigureMenu("")
+    refreshExtraClipMenus = () =>
+      YoutubeTrainingClips.MenuAuthors.foreach { author =>
+        val present = (0 until authorMenu.options.length).exists(i => authorMenu.options(i).asInstanceOf[html.Option].value == author)
+        if !present then
+          val opt = el[html.Option]("option", text = author); opt.value = author
+          authorMenu.appendChild(opt)
+      }
+      rebuildFigureMenu(authorMenu.value)
+    if YoutubeTrainingClips.Extra.nonEmpty then refreshExtraClipMenus()
+    authorMenu.onchange = _ =>
+      rebuildFigureMenu(authorMenu.value)
+      if figureMenu.value.nonEmpty then pickFigure(figureMenu.value)
+      authorMenu.blur()
     figureMenu.onchange = _ =>
-      pickFigure(figureMenu.value)
+      if figureMenu.value.nonEmpty then pickFigure(figureMenu.value)
       figureMenu.blur()
     phaseIn.id = "capture-phase"; phaseIn.setAttribute("type", "number"); phaseIn.min = "0"; phaseIn.max = "7.5"; phaseIn.step = "0.5"
     entryBpmBtn.id = "capture-bpm-entry"; entryBpmBtn.setAttribute("type", "button"); entryBpmBtn.title = s"Practice tempo: ${CaptureSettings.EntryBpm.toInt} BPM"
@@ -1925,7 +2891,7 @@ final class App:
     videoBpmBtn.onclick = _ => setBpm(captured.fold(gvhmrBinding.sourceBpm)(_.binding.sourceBpm))
     captureOnly ++= Seq(rangeSel, fromIn, toIn, onceBox, mirrorBox, phaseIn) // wall, audio and tempo buttons: every model
     captureBar.append(
-      labelled("Body", modelSel), labelled("Figure", figureMenu), labelled("Counts", rangeSel), labelled("from", fromIn), labelled("to", toIn),
+      labelled("Body", modelSel), labelled("Author", authorMenu), labelled("Figure", figureMenu), labelled("Counts", rangeSel), labelled("from", fromIn), labelled("to", toIn),
       labelled("once", onceBox), labelled("phase", phaseIn), labelled("mirrored", mirrorBox),
       labelled("Video wall", videoWallBox), labelled("Video audio", videoAudioBox),
       labelled("BPM", entryBpmBtn), captureInfo)
@@ -2054,18 +3020,26 @@ final class App:
     videoWall.update(captureClipTime, c.controls.mirrored, clock.isDefined && !c.isFinishedAt(beat), bpm, c.binding.sourceBpm, capture.videoAudio)
     val count = c.countAt(beat)
     showCount(count.toString, count == 1 || count == 5)
-    val bar = CaptureSettings.barAt(activeBaseCapture, captureClipTime)
-    val takeLabel = if capture.take.isCaptureOnly then " · " + capture.take.label else ""
-    val text = s"${capture.model.label}${takeLabel} · ${captureStage.state} · bar ${bar} · count ${count}" +
+    val baseForBar = if youtubeClip.isDefined then c else activeBaseCapture
+    val bar = CaptureSettings.barAt(baseForBar, captureClipTime)
+    val takeLabel = youtubeClip.map(yt => " · " + yt.menuLabel).getOrElse(if capture.take.isCaptureOnly then " · " + capture.take.label else "")
+    val modelLabel =
+      if youtubeClip.isDefined then PromptHmrTrainingIndex.sourceLabel(capture.model, youtubeClip.get.id, trainingMocapIndex)
+      else capture.model.label
+    val text = s"${modelLabel}${takeLabel} · ${captureStage.state} · bar ${bar} · count ${count}" +
       (if c.isFinishedAt(beat) then " · end" else "")
     if captureInfo.textContent != text then captureInfo.textContent = text
-    (count, if capture.take.isCaptureOnly then capture.take.label else c.figure.name)
+    (count, youtubeClip.map(_.menuLabel).getOrElse(if capture.take.isCaptureOnly then capture.take.label else c.figure.name))
 
   /** Whether the shown capture is a capture-only take on an SMPL-X capture body (the captures with foot markers). */
-  private def crossbodyMarkersActive: Boolean =
-    capture.active && capture.model == BodyModel.FlowHmrClothedCapture
+  /** A capture shown on the clothed SMPL-X bodies: FlowHMR (Clothed, Capture) or PromptHMR (Clothed, Capture). */
+  private def captureOnClothedBodies: Boolean =
+    capture.model == BodyModel.FlowHmrClothedCapture || capture.model == BodyModel.PromptHmrClothedCapture
 
-  private def captureClothed: Boolean = capture.model == BodyModel.FlowHmrClothedCapture
+  private def crossbodyMarkersActive: Boolean =
+    CaptureStagePolicy.showsCaptureFootprints(capture.model, captured.isDefined)
+
+  private def captureClothed: Boolean = captureOnClothedBodies
 
   /** The sole marks of the four rendered feet at a count position, for the motion that drives the markers now:
     * the video-driven Basic Step on SMPL-X Neutral (DSL / Clothed), or the Crossbody Lead capture. None otherwise.
@@ -2143,12 +3117,16 @@ final class App:
 
   /** The figure shown now: the active capture-only take, or the figure the top bar shows (also a pending one while playing). */
   private def activeFigureName: String =
-    if capture.active && capture.take.isCaptureOnly then capture.take.label else figureSel.value
+    // a YouTube training clip is its own figure on the boards (never the previously selected Library of Dance / DSL figure)
+    YoutubeClipBoard.activeFigureName(Option(youtubeClip).flatten, capture.active, capture.take, figureSel.value)
 
   /** The Figure menu shows the active video-linked figure, or blank when a non-video DSL figure is active. */
   private def syncFigureMenu(): Unit =
     if dom.document.activeElement != figureMenu then
       val a = activeFigureName
+      if youtubeClip.isDefined then
+        if figureMenu.value != youtubeClip.get.id then figureMenu.value = youtubeClip.get.id
+      else
       if CaptureTake.parse(a).isDefined then
         if figureMenu.value != a then figureMenu.value = a
       else
@@ -2165,13 +3143,18 @@ final class App:
     * (Clothed); the figure is chosen like in the top bar (playing: at the next bar boundary).
     */
   private def pickFigure(name: String): Unit =
+    YoutubeTrainingClips.parse(name) match
+      case Some(c) => selectYoutubeClip(c)
+      case None    => clearYoutubeClip(); pickLibraryFigure(name)
+
+  private def pickLibraryFigure(name: String): Unit =
     CaptureTake.parse(name).filter(_.isCaptureOnly) match
       case Some(t) =>
         setCapture(capture.withTake(t).withFullClip)
         figureMenu.value = t.label
       case None if Figures.all.exists(_.name == name) =>
         if capture.active then setCapture(capture.withModel(BodyModel.SmplxClothed))
-        if staticPosition.isDefined || positionSel.value.nonEmpty then
+        if !studioBarOpeningVideo && (staticPosition.isDefined || positionSel.value.nonEmpty) then
           positionSel.value = ""
           positionSel.dispatchEvent(dom.Event("change"))
         figureSel.value = name
@@ -2297,11 +3280,19 @@ final class App:
     })
     dom.window.addEventListener("resize", (_: dom.Event) => { resize(); placeEditHint() })
     dom.window.addEventListener("beforeunload", (_: dom.Event) => save())
-    // the metronome clicks count the plain 8-count; with a capture model band and count voice follow its count clock
-    dom.window.setInterval(() => if captured.isEmpty then clock.foreach(audio.pump), 25)
+    // the metronome clicks: the plain 8-count for the procedural dancers; with a capture model or video clip the clicks
+    // follow the capture's count clock, like the band and the count voice
+    dom.window.setInterval(
+      () =>
+        captured match
+          case Some(c) => audio.pumpCapture(clock, c)
+          case None    => clock.foreach(audio.pump)
+      , 25)
     dom.window.setInterval(() => { band.pump(clock, captured); bandStrip.publish() }, 25) // silent while paused (clock None)
     dom.window.setInterval(() => tickBarSwitch(), 25)
     dom.window.setInterval(() => save(), 500)
+    refreshTrainingMocapIndex()
+    refreshPromptHmrTrainingIndex()
     renderer.setAnimationLoop { (_: Double) =>
       applyDancerAlignment()
       captureStage.show(captured)
@@ -2310,11 +3301,15 @@ final class App:
         leader.root.visible = false
         follower.root.visible = false
       videoWall.useTake(if capture.active then capture.take else CaptureTake.BasicStep)
-      videoWall.show(capture.showsVideoWall)
+      videoWall.show(capture.showsVideoWall || youtubeClip.isDefined)
+      videoWall.setOccluderOnly(youtubeClip.isDefined)
+      updateYoutubeBackdrop()
+      updateYoutubeBackground()
       syncFigureMenu()
+      syncStudioBarAuthor()
       val (leaderShown, followerShown) =
         (CameraPreset.showsMannequin(visibility, Dancer.Leader, topDown || videoView || boardView), CameraPreset.showsMannequin(visibility, Dancer.Follower, topDown || videoView || boardView))
-      smplxClothedStage.show(capture.model == BodyModel.SmplxClothed, leaderShown, followerShown)
+      smplxClothedStage.show(CaptureStagePolicy.showsSmplxDsl(capture.model, captured.isDefined), leaderShown, followerShown)
       val (count, shownFigure) = staticPosition match
         case _ if captured.isDefined => renderCapture(captured.get)
         case Some(p) =>
@@ -2362,8 +3357,11 @@ final class App:
           active = dancerAlignEditor.flatMap(_.active))
       else dancerAlignView.hide()
       if editMode then syncEditAlignUi()
+      armEditView.foreach(_.applyAndShow(armToggle.spheresActive(editMode) && !videoView && !boardView))
+      if editMode && armToggle.on then { syncEditArmsUi(); syncHoldUi() }
       if videoView || boardView then footprintView.hide() // the Video and Leaderboard views hide floor footprints
       renderer.render(scene, camera)
+      placeYoutubeOnWall()
       frames += 1
       dom.window.asInstanceOf[js.Dynamic].salsaStudio =
         js.Dynamic.literal(
@@ -2397,6 +3395,8 @@ final class App:
           smplxClothed = smplxClothedStage.status,
           activeFigure = activeFigureName,
           captureTake = capture.take.id,
+          youtube = youtubeBackground.status,
+          studioBar = studioBarStatus(),
           figureMenu = js.Dynamic.literal(value = figureMenu.value,
             options = js.Array(figureMenu.options.toSeq.map(_.asInstanceOf[html.Option].value)*),
             disabled = figureMenu.disabled))

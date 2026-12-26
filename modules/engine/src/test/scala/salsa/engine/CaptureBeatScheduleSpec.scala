@@ -101,3 +101,68 @@ class CaptureBeatScheduleSpec extends AnyFunSuite with Matchers:
     p.timeOfPosition(5.0) shouldBe 11.0
     p.countPositionAt(p.timeOfPosition(6.25)) shouldBe 6.25 +- 1e-9
   }
+
+  test("metronome clicks on a capture: one per count, on the counts only, at the same times as the spoken counts") {
+    val p      = CapturePlayback.start(captured, time = 0.0, bpm = Some(138.0))
+    val ticks  = CaptureBeatSchedule.ticksBetween(p, 0.0, 8.0)
+    val clicks = CaptureBeatSchedule.clicks(ticks)
+    val voice  = CaptureBeatSchedule.voice(ticks)
+    clicks.size shouldBe 8
+    clicks.map(_.count) shouldBe (1 to 8)
+    clicks.map(_.time) shouldBe voice.map(_.time)
+    clicks.map(_.beat) shouldBe voice.map(_.beat)
+    clicks.foreach(c => p.countAt(c.time + 1e-6) shouldBe c.count)
+    clicks.map(_.time).zipWithIndex.foreach((t, i) => t shouldBe i * 60.0 / 138.0 +- 1e-9)
+  }
+
+  test("capture clicks are accented on 1 and 5 and soft on 4 and 8, normal otherwise") {
+    val p      = CapturePlayback.start(captured, time = 0.0, bpm = Some(160.0))
+    val clicks = CaptureBeatSchedule.clicks(CaptureBeatSchedule.ticksBetween(p, 0.0, 16.0))
+    clicks.map(_.count) shouldBe (1 to 8) ++ (1 to 8)
+    clicks.map(_.level) shouldBe clicks.map(c => ClickLevel.ofCount(c.count))
+    clicks.filter(c => c.count == 1 || c.count == 5).map(_.level).distinct shouldBe Vector(ClickLevel.Accent)
+    clicks.filter(c => c.count == 4 || c.count == 8).map(_.level).distinct shouldBe Vector(ClickLevel.Soft)
+    clicks.filter(c => Set(2, 3, 6, 7).contains(c.count)).map(_.level).distinct shouldBe Vector(ClickLevel.Normal)
+    clicks.map(_.accent) shouldBe clicks.map(c => c.count == 1 || c.count == 5)
+    ClickLevel.AccentSound.peak should be > ClickLevel.NormalSound.peak
+    ClickLevel.NormalSound.peak should be > ClickLevel.SoftSound.peak
+  }
+
+  test("capture clicks follow the count range, once and the phase offset like the count voice") {
+    val r     = CapturePlayback.start(captured.onCounts(5, 8), time = 2.0, bpm = Some(160.0))
+    val rt    = CaptureBeatSchedule.ticksBetween(r, 0.0, 12.0)
+    val rc    = CaptureBeatSchedule.clicks(rt)
+    rc.map(_.count) shouldBe Vector(5, 6, 7, 8, 5, 6, 7, 8, 5, 6, 7, 8)
+    rc.map(_.time) shouldBe CaptureBeatSchedule.voice(rt).map(_.time)
+    rc.map(_.level) shouldBe Vector(ClickLevel.Accent, ClickLevel.Normal, ClickLevel.Normal, ClickLevel.Soft,
+      ClickLevel.Accent, ClickLevel.Normal, ClickLevel.Normal, ClickLevel.Soft,
+      ClickLevel.Accent, ClickLevel.Normal, ClickLevel.Normal, ClickLevel.Soft)
+
+    val once = CapturePlayback.start(captured.onCounts(1, 4).once, time = 0.0)
+    CaptureBeatSchedule.clicks(CaptureBeatSchedule.ticksBetween(once, 0.0, 20.0)).map(_.count) shouldBe Vector(1, 2, 3, 4)
+
+    val ph  = CapturePlayback.start(captured.phaseShifted(2.0), time = 0.0)
+    val pht = CaptureBeatSchedule.ticksBetween(ph, 0.0, 3.0)
+    CaptureBeatSchedule.clicks(pht).map(_.count) shouldBe Vector(3, 4, 5)
+    CaptureBeatSchedule.clicks(pht).map(_.time) shouldBe CaptureBeatSchedule.voice(pht).map(_.time)
+  }
+
+  test("the cursor schedules every capture click exactly once, locked to the animated count, across tempo changes") {
+    var p      = CapturePlayback.start(captured, time = 0.0, bpm = Some(138.0))
+    var cursor = CaptureAudioCursor()
+    val all    = Vector.newBuilder[(Click, Int)]
+    var now    = 0.0
+    while now < 12.0 do
+      if math.abs(now - 3.0) < 1e-9 then p = p.withBpm(180.0, now)
+      if math.abs(now - 6.0) < 1e-9 then p = p.withBpm(220.0, now)
+      val (next, ticks) = cursor.pump(Some(p), now)
+      cursor = next
+      CaptureBeatSchedule.clicks(ticks).foreach(c => all += c -> p.countAt(c.time + 1e-6))
+      now = BigDecimal(now + 0.025).setScale(3, BigDecimal.RoundingMode.HALF_UP).toDouble
+    val scheduled = all.result()
+    scheduled.map(_._1.beat) shouldBe scheduled.map(_._1.beat).distinct
+    scheduled.foreach((c, shown) => shown shouldBe c.count)
+    scheduled.map(_._1.count).take(16) shouldBe (1 to 8) ++ (1 to 8)
+    scheduled.map(_._1.time) shouldBe scheduled.map(_._1.time).sorted
+    CaptureBeatSchedule.clicks(CaptureAudioCursor(Some(3.0)).pump(None, 10.0)._2) shouldBe Vector.empty
+  }

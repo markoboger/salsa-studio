@@ -12,7 +12,9 @@ final case class StepPrediction(
     foot: Option[Foot],
     direction: Option[LeaderboardDirection],
     confidence: Double,
-    pivot: Option[Double] = None
+    pivot: Option[Double] = None,
+    handHold: Option[HandHold] = None,
+    handLevel: Option[HandPlane] = None
 )
 
 /** Summary video-level cross-validation metrics exported by tools/ml/train.py. */
@@ -77,7 +79,9 @@ object StepClassifierBundle:
               val dir  = LeaderboardDirection.parse(dirS)
               val conf = item.field("confidence").flatMap(_.num).getOrElse(0.0)
               val piv  = item.field("pivot").flatMap(_.num)
-              preds += (fig, role, bar, cnt) -> StepPrediction(fig, role, bar, cnt, cat, foot, dir, conf, piv)
+              val hh   = item.field("handHold").orElse(item.field("hand_hold")).flatMap(_.str).flatMap(HandHoldChoice.parse)
+              val hl   = item.field("handLevel").orElse(item.field("hand_level")).flatMap(_.str).flatMap(LeaderboardHandLevel.parse)
+              preds += (fig, role, bar, cnt) -> StepPrediction(fig, role, bar, cnt, cat, foot, dir, conf, piv, hh, hl)
 
           val metrics = for
             mObj   <- root.field("metrics")

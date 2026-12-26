@@ -10,7 +10,7 @@ object TravelChoice:
 
   /** The options in display order, with their labels. */
   val Options: Vector[(CoordinationTravel, String)] = Vector(
-    CoordinationTravel.InPlace  -> "\u2014 am Platz \u2014",
+    CoordinationTravel.InPlace  -> "\u2014 in place \u2014",
     CoordinationTravel.Forward  -> "Adelante",
     CoordinationTravel.Backward -> "Atr\u00e1s"
   )
@@ -26,6 +26,7 @@ object TravelChoice:
   /** Parses a stored value or a label; None for anything that is not one of the three options. */
   def parse(raw: String): Option[CoordinationTravel] =
     Options.collectFirst { case (o, l) if value(o) == raw || l == raw => o }
+      .orElse(Option.when(raw == "— am Platz —")(CoordinationTravel.InPlace)) // legacy German label
 
   /** The dropdown can be used only while the Step dropdown shows Koordination. */
   def isAvailable(figureName: String): Boolean = Koordination.isKoordination(figureName)

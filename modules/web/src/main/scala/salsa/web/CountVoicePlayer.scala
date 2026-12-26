@@ -19,8 +19,8 @@ trait VoiceSource:
   def speak(c: dom.AudioContext, output: dom.AudioNode, count: Int, language: CountLanguage, t: Double)
       : Option[(Double => Unit, Double, Double)]
 
-/** The count voice clips, one folder per CountLanguage (CC0 German recordings "eins" ... "acht" by Lingua Libre / Sebastian
-  * Wallroth; the Spanish clips are cut from "Numbers in Spanish" by sergeeo, Freesound, CC BY 3.0). Every language is preloaded on load, so switching
+/** The count voice clips, one folder per CountLanguage (German "eins" ... "acht" and Spanish "uno" ... "ocho", generated
+  * with the ElevenLabs voice "Lily", trimmed to start at once and kept under 0.45 s). Every language is preloaded on load, so switching
   * the language at runtime never stalls: a word is simply taken from the buffers of the language it was scheduled with.
   * See web/public/samples/count-*  and ASSETS-LICENSES.md.
   */

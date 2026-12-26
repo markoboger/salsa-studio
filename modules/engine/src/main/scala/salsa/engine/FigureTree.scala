@@ -43,11 +43,11 @@ final case class FigureTree(
   def resolve(hold: HandHold, v: FigureVariant): FigureVariant = if offers(hold, v) then v else FigureVariant.NoFigure
 
 object FigureTree:
-  val NoneNode: FigureNode     = FigureNode(FigureVariant.NoFigure, "\u2014 keine \u2014")
-  val LadyRightTurnNode: FigureNode = FigureNode(FigureVariant.LadyRightTurn, "Damenrechtsdrehung")
+  val NoneNode: FigureNode     = FigureNode(FigureVariant.NoFigure, "\u2014 none \u2014")
+  val LadyRightTurnNode: FigureNode = FigureNode(FigureVariant.LadyRightTurn, "Right Turn")
 
   /** Stored values of the earlier name (KS-69 first version): restored as the Damenrechtsdrehung. */
-  val LegacyValues: Map[String, FigureVariant] = Map("LadyTurn" -> FigureVariant.LadyRightTurn, "Damendrehung" -> FigureVariant.LadyRightTurn)
+  val LegacyValues: Map[String, FigureVariant] = Map("Damenrechtsdrehung" -> FigureVariant.LadyRightTurn, "\u2014 keine \u2014" -> FigureVariant.NoFigure, "LadyTurn" -> FigureVariant.LadyRightTurn, "Damendrehung" -> FigureVariant.LadyRightTurn)
 
   /** The tree as of KS-69: under every hand hold "— keine —" and "Damenrechtsdrehung". */
   val Default: FigureTree = FigureTree(HandHoldChoice.Options.map((h, _) => h -> Vector(NoneNode, LadyRightTurnNode)).toMap)

@@ -12,6 +12,8 @@ enum BodyModel(val id: String, val label: String, val source: Option[CaptureSour
   case SmplxClothed extends BodyModel("smplx-clothed", "SMPL-X Neutral (Clothed)", None)
   /** The FlowHMR reconstruction on the clothed SMPL-X Neutral bodies (with animated fingers, Foot Lock & dance heels). */
   case FlowHmrClothedCapture extends BodyModel("flowhmr-clothed", "FlowHMR (Clothed, Capture)", Some(CaptureSource.FlowHmrClothed))
+  /** The PromptHMR reconstruction on the clothed SMPL-X Neutral bodies (with dance heels), for the six Library of Dance takes. */
+  case PromptHmrClothedCapture extends BodyModel("prompthmr-clothed", "PromptHMR (Clothed, Capture)", Some(CaptureSource.PromptHmrClothed))
 
   /** A capture model (a GLB) rather than the mannequins. */
   def isCapture: Boolean = source.isDefined
@@ -29,24 +31,39 @@ enum BodyModel(val id: String, val label: String, val source: Option[CaptureSour
   def isSmplxDsl: Boolean = this == SmplxClothed
 
 /** The captured takes: the Basic Step (every capture model) and the capture-only figures (SMPL-X Neutral, plain and clothed). */
-enum CaptureTake(val id: String, val label: String):
-  case BasicStep extends CaptureTake("basic", "BasicStep")
-  case CrossbodyLead extends CaptureTake("crossbody-lead", "Crossbody Lead")
-  case SpotTurn extends CaptureTake("spot-turn", "Spot Turn")
-  case SheGoes extends CaptureTake("she-goes", "She Goes, He Goes, She Goes")
-  case BehindTheBackSpotTurn extends CaptureTake("behind-the-back-spot-turn", "Behind-the-Back Hand Change, Spot Turn")
-  case InsideTurn extends CaptureTake("inside-turn", "Inside Turn")
+enum CaptureTake(val id: String, val label: String, val author: String = "Library of Dance"):
+  case BasicStep extends CaptureTake("basic", "BasicStep", "Library of Dance")
+  case CrossbodyLead extends CaptureTake("crossbody-lead", "Crossbody Lead", "Library of Dance")
+  case SpotTurn extends CaptureTake("spot-turn", "Spot Turn", "Library of Dance")
+  case SheGoes extends CaptureTake("she-goes", "She Goes, He Goes, She Goes", "Library of Dance")
+  case BehindTheBackSpotTurn extends CaptureTake("behind-the-back-spot-turn", "Behind-the-Back Hand Change, Spot Turn", "Library of Dance")
+  case InsideTurn extends CaptureTake("inside-turn", "Inside Turn", "Library of Dance")
+
+  /** Author-prefixed label for the Video menu bar so figures can be categorized by dance couple / publisher. */
+  def displayLabel: String = s"$author \u2014 $label" 
 
   /** True for figures that exist only as captured SMPL-X takes (not as procedural DSL figures). */
   def isCaptureOnly: Boolean = this != BasicStep
 
   /** The take exists on this body model. */
   def availableOn(m: BodyModel): Boolean =
-    this == BasicStep || m == BodyModel.FlowHmrClothedCapture
+    this == BasicStep || m == BodyModel.FlowHmrClothedCapture || m == BodyModel.PromptHmrClothedCapture
 
 object CaptureTake:
   /** Video-linked figure names shown in the lower Figure dropdown (excludes non-video DSL figures). */
   val VideoFigureNames: Vector[String] = values.map(_.label).toVector
+  /** Distinct authors / publishers of the video-linked figures in display order. */
+  val Authors: Vector[String] = values.map(_.author).distinct.toVector
+  /** Known training-video authors/publishers (including newly cut training video channels). */
+  val TrainingAuthors: Vector[String] = (Authors ++ Vector("Yant y Polina (Poly Na)", "jose lunares 2")).distinct
+  /** Takes grouped by author / publisher in declaration order. */
+  def byAuthor: Vector[(String, Vector[CaptureTake])] =
+    Authors.map(a => a -> values.filter(_.author == a).toVector)
+  /** Takes matching an optional author filter (None or empty = all authors). */
+  def forAuthor(author: Option[String]): Vector[CaptureTake] =
+    author.map(_.trim).filter(_.nonEmpty) match
+      case None    => values.toVector
+      case Some(a) => values.filter(_.author.equalsIgnoreCase(a)).toVector
   def parse(s: String): Option[CaptureTake] = values.find(t => t.id.equalsIgnoreCase(s.trim) || t.label.equalsIgnoreCase(s.trim))
   /** The capture model a take is shown on, coming from model m: the plain SMPL-X capture stays, anything else goes to
     * the clothed SMPL-X capture.

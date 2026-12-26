@@ -6,8 +6,8 @@ import scala.scalajs.js
 import scala.scalajs.js.typedarray.Uint8Array
 
 /** The shipped sample files themselves (web/public/samples, read through Node's fs): every band sample's measured
-  * onset is placed on the click's, and every German count word has its vowel (beat point) well inside the file and
-  * within the voice's maximum advance. Cancelled when the files cannot be read (not run from the project root).
+  * onset is placed on the click's, and every German and Spanish count word starts without leading silence, has its
+  * vowel (beat point) inside the file and within the voice's maximum advance, and is short enough for fast salsa. Cancelled when the files cannot be read (not run from the project root).
   */
 class ShippedSamplesOnsetSpec extends AnyFunSuite with Matchers:
   private val root = "web/public/samples/"
@@ -52,14 +52,33 @@ class ShippedSamplesOnsetSpec extends AnyFunSuite with Matchers:
           Onset.placement(onset).audibleAt(3.0, onset) shouldBe (3.0 + Onset.ClickOnset) +- 1e-9
   }
 
-  test("every German count word: the vowel is inside the file and within the voice's maximum advance") {
-    for count <- 1 to 8 do
-      readWav(root + "count-de/count-" + count + ".wav") match
-        case None => cancel("count voice files not readable from this working directory")
-        case Some((x, sr)) =>
-          val bp = Onset.beatPoint(x, sr)
-          info(CountVoice.word(count) + ": first sound " + ms(Onset.audibleOnset(x, sr, 0.01)) + " ms, beat point " + ms(bp) + " ms")
-          bp should be > 0.01
-          bp should be <= Onset.MaxVoiceAdvance
-          bp should be < x.length / sr
+  /** Longest allowed count word: stays within one beat down to about 133 BPM and never piles up over the next word. */
+  val MaxCountSeconds: Double = 0.45
+
+  for language <- CountLanguage.values do
+    test(s"every ${language.toString} count word (${language.words.mkString(", ")}): starts at once, vowel within the voice's maximum advance, short enough for fast salsa") {
+      for count <- 1 to 8 do
+        val path = root + language.clipPath(count)
+        readWav(path) match
+          case None => cancel(s"count voice file $path not readable from this working directory")
+          case Some((x, sr)) =>
+            val onset    = Onset.audibleOnset(x, sr)
+            val bp       = Onset.beatPoint(x, sr)
+            val duration = x.length / sr
+            info(s"${language.word(count)}: leading silence ${ms(onset)} ms, beat point ${ms(bp)} ms, duration ${ms(duration)} ms")
+            x.length should be > 0
+            onset should be < 0.015
+            // a word that starts on its vowel (e.g. German "acht") has its beat point at 0
+            bp should be >= 0.0
+            bp should be <= Onset.MaxVoiceAdvance
+            bp should be < duration
+            duration should be <= MaxCountSeconds
+            // the word is started early by its beat point, never later than the beat
+            Onset.voiceStart(3.0, bp) should be <= 3.0 + Onset.ClickOnset + 1e-9
+    }
+
+  test("the shipped count voices are German and Spanish, eight clips each, named by CountLanguage") {
+    CountLanguage.values.map(_.folder).toSet shouldBe Set("count-de", "count-es")
+    for language <- CountLanguage.values do
+      CountLanguage.clipPaths(language) shouldBe (1 to 8).map(c => s"${language.folder}/count-$c.wav").toVector
   }
