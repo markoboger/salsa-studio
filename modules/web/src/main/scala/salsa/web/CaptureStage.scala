@@ -201,7 +201,7 @@ final class CaptureStage(scene: Scene):
   private def load(c: CapturedFigure): Unit =
     val asset = c.clip.asset
     loading += asset
-    GLTFLoader().loadAsync(asset).toFuture.map { gltf =>
+    GLTFLoader.withMeshopt().loadAsync(asset).toFuture.map { gltf =>
       val names = gltf.animations.toSeq.map(_.name)
       val mixers = Seq(Dancer.Leader, Dancer.Follower).flatMap { d =>
         val animation = c.clip.animationOf(d)

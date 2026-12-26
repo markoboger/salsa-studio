@@ -72,7 +72,7 @@ final class SmplxDslStage(scene: Scene, tint: Option[(Int, Int)],
 
   private def load(): Unit =
     state = "loading"
-    GLTFLoader().loadAsync(asset).toFuture.map { gltf =>
+    GLTFLoader.withMeshopt().loadAsync(asset).toFuture.map { gltf =>
       def dancer(name: String, skeleton: SmplxSkeleton, color: Option[Int]): Dancer =
         val node = gltf.scene.getObjectByName(name).getOrElse(throw IllegalStateException("no " + name + " in " + asset))
         val meshes = js.Array[js.Dynamic]()

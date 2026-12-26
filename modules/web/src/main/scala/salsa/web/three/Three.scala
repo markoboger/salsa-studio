@@ -185,9 +185,22 @@ trait Gltf extends js.Object:
   val animations: js.Array[AnimationClip] = js.native
 
 @js.native
+@JSImport("three/examples/jsm/libs/meshopt_decoder.module.js", "MeshoptDecoder")
+object MeshoptDecoder extends js.Object
+
+@js.native
 @JSImport("three/examples/jsm/loaders/GLTFLoader.js", "GLTFLoader")
 class GLTFLoader() extends js.Object:
+  def setMeshoptDecoder(decoder: js.Object): this.type = js.native
   def loadAsync(url: String): js.Promise[Gltf] = js.native
+
+object GLTFLoader:
+  /** Attaches a Meshopt decoder to a loader instance (factored for unit testing without DOM/Three). */
+  def attachMeshopt[L <: js.Object](loader: L, decoder: js.Object): L =
+    loader.asInstanceOf[js.Dynamic].setMeshoptDecoder(decoder).asInstanceOf[L]
+
+  /** Creates a GLTFLoader with MeshoptDecoder attached so EXT_meshopt_compression GLBs load seamlessly. */
+  def withMeshopt(): GLTFLoader = attachMeshopt(GLTFLoader(), MeshoptDecoder)
 
 /** Axis-aligned box (bounding boxes of skinned bodies in headless checks). */
 @js.native
