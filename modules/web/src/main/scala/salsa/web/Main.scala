@@ -303,6 +303,79 @@ final class App:
   private val editArmsStatus = el[html.Span]("span", "edit-align-label", "")
   private var armEditView: Option[ArmEditView] = None
 
+  /** Magnetic hold attractors: pull palms onto partner's shoulder, shoulder blade, or palms via 2-bone arm IK. */
+  private var magnetSettings: MagnetSettings =
+    try Option(dom.window.localStorage.getItem(MagnetSettingsCodec.StorageKey)).flatMap(t => MagnetSettingsCodec.decode(t).toOption).getOrElse(MagnetSettings.Default)
+    catch case _: Throwable => MagnetSettings.Default
+  private var magnetBlend: MagnetBlendState = MagnetBlendState.Empty
+  private var lastMagnetTickMs: Double = 0.0
+  private var magnetSnapNext: Boolean = true
+  private val magnetWrap       = el[html.Span]("span", "magnet-control-wrap")
+  private val magnetToggleBtn  = el[html.Button]("button", "edit-align-switch magnet-toggle-btn", "Magnets: Off")
+  private val magnetMenuBtn    = el[html.Button]("button", "edit-align-reset magnet-menu-btn", "▾")
+  private val magnetPopover    = el[html.Div]("div", "magnet-popover")
+  private var magnetPopoverOpen = false
+  private val magnetStatusLine = el[html.Div]("div", "magnet-status")
+  private val magnetAutoBox    = el[html.Input]("input", "magnet-auto")
+  private val magnetMarkersBox = el[html.Input]("input", "magnet-markers")
+  private val magnetSpacingBox = el[html.Input]("input", "magnet-spacing")
+  private val magnetStrengthIn = el[html.Input]("input", "magnet-strength")
+  private val magnetStrengthVal = el[html.Span]("span", "magnet-strength-val", "100%")
+  private val magnetResetBtn   = el[html.Button]("button", "edit-align-reset", "Reset")
+  private val magnetPairBtns   = scala.collection.mutable.Map.empty[MagnetPair, html.Button]
+
+  private def detectedHoldState(): (Option[Position], Option[HandHold]) =
+    staticPosition match
+      case Some(pos) =>
+        val hh = if pos == Position.Open then Some(handHold) else None
+        (Some(pos), hh)
+      case None =>
+        lastLeaderTable.map(HoldAttractors.detectHold).getOrElse((None, None))
+
+  private def persistMagnetSettings(next: MagnetSettings, snap: Boolean = true): Unit =
+    magnetSettings = next
+    if snap then magnetSnapNext = true
+    try dom.window.localStorage.setItem(MagnetSettingsCodec.StorageKey, MagnetSettingsCodec.encode(next))
+    catch case _: Throwable => ()
+    syncMagnetUi()
+
+  private def syncMagnetUi(): Unit =
+    val (pos, hh) = detectedHoldState()
+    val autoPairs = HoldAttractors.pairsFor(pos, hh)
+    val effective = magnetSettings.effectivePairs(pos, hh)
+    magnetToggleBtn.textContent = if magnetSettings.enabled then s"Magnets: On (${effective.size})" else "Magnets: Off"
+    magnetToggleBtn.className = if magnetSettings.enabled then "edit-align-switch magnet-toggle-btn active" else "edit-align-switch magnet-toggle-btn"
+    magnetToggleBtn.setAttribute("aria-pressed", magnetSettings.enabled.toString)
+    magnetAutoBox.checked = magnetSettings.autoFromHold
+    magnetMarkersBox.checked = magnetSettings.showMarkers
+    magnetSpacingBox.checked = magnetSettings.autoSpacing
+    val pct = math.rint(magnetSettings.clampedStrength * 100.0).toInt
+    magnetStrengthIn.value = pct.toString
+    magnetStrengthVal.textContent = s"$pct%"
+    magnetResetBtn.disabled = magnetSettings.pairOverrides.isEmpty
+    val holdLabel = Vector(pos.map(_.toString), hh.map(HandHoldChoice.label)).flatten.mkString(", ")
+    val detText = if holdLabel.isEmpty then "None" else holdLabel
+    val liveStats = armEditView.map(_.magnetStatus())
+    val activeSummary =
+      if !magnetSettings.enabled then s"Detected: $detText · Off"
+      else if effective.isEmpty then s"Detected: $detText · 0 active"
+      else s"Detected: $detText · ${effective.size} active"
+    magnetStatusLine.textContent = activeSummary
+    MagnetPair.All.foreach { pair =>
+      magnetPairBtns.get(pair).foreach { btn =>
+        val isOn = magnetSettings.pairOverrides.getOrElse(pair, magnetSettings.autoFromHold && autoPairs.contains(pair))
+        val isAuto = magnetSettings.autoFromHold && autoPairs.contains(pair)
+        val overridden = magnetSettings.pairOverrides.contains(pair)
+        btn.className =
+          "magnet-pair-pill" +
+            (if isOn then " active" else "") +
+            (if overridden then " overridden" else if isAuto then " auto" else "")
+        btn.setAttribute("aria-pressed", isOn.toString)
+      }
+    }
+    magnetPopover.style.display = if magnetPopoverOpen then "block" else "none"
+    val _ = liveStats
+
   /** Learned hold poses per (Position, Handhold), kept in localStorage. */
   private var learnedHolds: LearnedHoldLibrary =
     try Option(dom.window.localStorage.getItem(LearnedHoldCodec.StorageKey)).flatMap(t => LearnedHoldCodec.decode(t).toOption).getOrElse(LearnedHoldLibrary.Empty)
@@ -2890,10 +2963,121 @@ final class App:
     entryBpmBtn.onclick = _ => setBpm(CaptureSettings.EntryBpm)
     videoBpmBtn.onclick = _ => setBpm(captured.fold(gvhmrBinding.sourceBpm)(_.binding.sourceBpm))
     captureOnly ++= Seq(rangeSel, fromIn, toIn, onceBox, mirrorBox, phaseIn) // wall, audio and tempo buttons: every model
+    magnetToggleBtn.id = "magnet-toggle-btn"
+    magnetToggleBtn.setAttribute("type", "button")
+    magnetToggleBtn.title = "Toggle magnetic hold attractors (pulls hands onto partner's shoulder, shoulder blade, or palms via arm IK)"
+    magnetToggleBtn.onclick = _ => persistMagnetSettings(magnetSettings.toggled, snap = true)
+    magnetMenuBtn.id = "magnet-menu-btn"
+    magnetMenuBtn.setAttribute("type", "button")
+    magnetMenuBtn.title = "Configure magnetic hold attractors"
+    magnetMenuBtn.onclick = e =>
+      e.stopPropagation()
+      magnetPopoverOpen = !magnetPopoverOpen
+      if magnetPopoverOpen then
+        val r = magnetToggleBtn.getBoundingClientRect()
+        magnetPopover.style.left = s"${math.max(12.0, math.min(r.left, dom.window.innerWidth - 332.0))}px"
+        magnetPopover.style.bottom = s"${math.max(12.0, dom.window.innerHeight - r.top + 6.0)}px"
+      syncMagnetUi()
+    magnetWrap.append(magnetToggleBtn, magnetMenuBtn)
+
+    magnetPopover.id = "magnet-popover"
+    magnetPopover.style.display = "none"
+    magnetAutoBox.setAttribute("type", "checkbox")
+    magnetAutoBox.onchange = _ => persistMagnetSettings(magnetSettings.copy(autoFromHold = magnetAutoBox.checked), snap = true)
+    magnetMarkersBox.setAttribute("type", "checkbox")
+    magnetMarkersBox.onchange = _ => persistMagnetSettings(magnetSettings.copy(showMarkers = magnetMarkersBox.checked), snap = false)
+    magnetSpacingBox.setAttribute("type", "checkbox")
+    magnetSpacingBox.onchange = _ => persistMagnetSettings(magnetSettings.copy(autoSpacing = magnetSpacingBox.checked), snap = true)
+    magnetStrengthIn.setAttribute("type", "range")
+    magnetStrengthIn.min = "0"; magnetStrengthIn.max = "100"; magnetStrengthIn.step = "5"
+    magnetStrengthIn.oninput = _ =>
+      magnetStrengthIn.value.toDoubleOption.foreach(v => persistMagnetSettings(magnetSettings.withStrength(v / 100.0), snap = false))
+    magnetResetBtn.setAttribute("type", "button")
+    magnetResetBtn.onclick = _ => persistMagnetSettings(magnetSettings.clearOverrides, snap = true)
+
+    val magnetHeader = el[html.Div]("div", "magnet-popover-head")
+    val magnetTitle  = el[html.Span]("span", "magnet-popover-title", "Hold Magnets")
+    magnetHeader.append(magnetTitle, magnetResetBtn)
+
+    val magnetOpts = el[html.Div]("div", "magnet-popover-opts")
+    magnetOpts.append(labelled("Auto from hold", magnetAutoBox), labelled("Show markers", magnetMarkersBox), labelled("Auto spacing", magnetSpacingBox))
+
+    val magnetStrengthRow = el[html.Div]("div", "magnet-strength-row")
+    magnetStrengthRow.append(el[html.Span]("span", "magnet-strength-label", "Strength"), magnetStrengthIn, magnetStrengthVal)
+
+    val magnetPairsGrid = el[html.Div]("div", "magnet-pairs-grid")
+    MagnetPair.All.foreach { pair =>
+      val btn = el[html.Button]("button", "magnet-pair-pill", pair.label)
+      btn.setAttribute("type", "button")
+      btn.dataset("pairId") = pair.id
+      btn.onclick = _ =>
+        val (pos, hh) = detectedHoldState()
+        val autoPairs = HoldAttractors.pairsFor(pos, hh)
+        val next = magnetSettings.togglePair(pair, autoPairs)
+        val withOn = if !next.enabled then next.copy(enabled = true) else next
+        persistMagnetSettings(withOn, snap = true)
+      magnetPairBtns(pair) = btn
+      magnetPairsGrid.append(btn)
+    }
+
+    magnetPopover.append(magnetHeader, magnetStatusLine, magnetOpts, magnetStrengthRow, magnetPairsGrid)
+    dom.document.body.appendChild(magnetPopover)
+    dom.window.addEventListener("pointerdown", (e: dom.PointerEvent) =>
+      if magnetPopoverOpen then
+        val t = e.target.asInstanceOf[dom.Node]
+        if !magnetPopover.contains(t) && !magnetWrap.contains(t) then
+          magnetPopoverOpen = false
+          syncMagnetUi()
+    )
+    dom.window.addEventListener("keydown", (e: dom.KeyboardEvent) =>
+      if magnetPopoverOpen && e.key == "Escape" then
+        magnetPopoverOpen = false
+        syncMagnetUi()
+    )
+    syncMagnetUi()
+
+    dom.window.asInstanceOf[js.Dynamic].salsaMagnets = js.Dynamic.literal(
+      status = () => {
+        val (pos, hh) = detectedHoldState()
+        val autoPairs = HoldAttractors.pairsFor(pos, hh)
+        val effPairs  = magnetSettings.effectivePairs(pos, hh)
+        val viewStat  = armEditView.map(_.magnetStatus()).getOrElse(js.Dynamic.literal(sitesFound = 0, activePairs = js.Array()))
+        js.Dynamic.literal(
+          enabled = magnetSettings.enabled,
+          autoFromHold = magnetSettings.autoFromHold,
+          showMarkers = magnetSettings.showMarkers,
+          autoSpacing = magnetSettings.autoSpacing,
+          handDisplacementCm = viewStat.handDisplacementCm,
+          spacingDeltaCm = viewStat.spacingDeltaCm,
+          elbow = viewStat.elbow,
+          elbowSitesCm = viewStat.elbowSitesCm,
+          sites = viewStat.sites,
+          chains = viewStat.chains,
+          strength = magnetSettings.clampedStrength,
+          detectedPosition = pos.fold("")(_.toString),
+          detectedHandHold = hh.fold("")(_.toString),
+          autoPairs = js.Array(autoPairs.toVector.map(_.id).sorted*),
+          effectivePairs = js.Array(effPairs.toVector.map(_.id).sorted*),
+          sitesFound = viewStat.sitesFound,
+          pairs = viewStat.activePairs
+        )
+      },
+      setEnabled = (on: Boolean) => persistMagnetSettings(magnetSettings.copy(enabled = on), snap = true),
+      setStrength = (v: Double) => persistMagnetSettings(magnetSettings.withStrength(v), snap = false),
+      setShowMarkers = (on: Boolean) => persistMagnetSettings(magnetSettings.copy(showMarkers = on), snap = false),
+      setAutoSpacing = (on: Boolean) => persistMagnetSettings(magnetSettings.copy(autoSpacing = on), snap = true),
+      togglePair = (id: String) => MagnetPair.parse(id).foreach { pair =>
+        val (pos, hh) = detectedHoldState()
+        persistMagnetSettings(magnetSettings.togglePair(pair, HoldAttractors.pairsFor(pos, hh)), snap = true)
+      },
+      resetOverrides = () => persistMagnetSettings(magnetSettings.clearOverrides, snap = true)
+    )
+
     captureBar.append(
       labelled("Body", modelSel), labelled("Author", authorMenu), labelled("Figure", figureMenu), labelled("Counts", rangeSel), labelled("from", fromIn), labelled("to", toIn),
       labelled("once", onceBox), labelled("phase", phaseIn), labelled("mirrored", mirrorBox),
       labelled("Video wall", videoWallBox), labelled("Video audio", videoAudioBox),
+      magnetWrap,
       labelled("BPM", entryBpmBtn), captureInfo)
     syncCaptureBar()
     dom.window.asInstanceOf[js.Dynamic].salsaStudioCapture = js.Dynamic.literal(
@@ -3357,7 +3541,24 @@ final class App:
           active = dancerAlignEditor.flatMap(_.active))
       else dancerAlignView.hide()
       if editMode then syncEditAlignUi()
-      armEditView.foreach(_.applyAndShow(armToggle.spheresActive(editMode) && !videoView && !boardView))
+      val (detPos, detHold) = detectedHoldState()
+      val desiredMagnets = magnetSettings.effectivePairs(detPos, detHold)
+      val nowMs = dom.window.performance.now()
+      val dtSec = if lastMagnetTickMs > 0.0 then math.min(0.1, math.max(0.0, (nowMs - lastMagnetTickMs) / 1000.0)) else 0.0
+      lastMagnetTickMs = nowMs
+      magnetBlend =
+        if magnetSnapNext || clock.isEmpty then
+          magnetSnapNext = false
+          magnetBlend.snap(desiredMagnets)
+        else magnetBlend.step(desiredMagnets, dtSec)
+      armEditView.foreach(_.applyAndShow(
+        showSpheres = armToggle.spheresActive(editMode) && !videoView && !boardView,
+        magnetWeights = magnetBlend.effectiveWeights,
+        magnetStrength = magnetSettings.clampedStrength,
+        autoSpacing = magnetSettings.autoSpacing,
+        showMagnetMarkers = magnetSettings.showMarkers && !videoView && !boardView
+      ))
+      if magnetPopoverOpen || (frames % 15 == 0) then syncMagnetUi()
       if editMode && armToggle.on then { syncEditArmsUi(); syncHoldUi() }
       if videoView || boardView then footprintView.hide() // the Video and Leaderboard views hide floor footprints
       renderer.render(scene, camera)

@@ -478,3 +478,42 @@ button.edit-align-switch.active { background: #0f766e; color: #ffffff; border-co
 .tag-popover .tag-results { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; max-height: 30vh; overflow-y: auto; border-top: 1px solid #4a5370; padding-top: 6px; }
 .tag-popover button.tag-result { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 3px 6px; font-size: 12px; }
 .tag-popover .tag-result-tags { color: #9aa4c4; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%; }
+
+/* Hold Magnets toggle and popover */
+.magnet-control-wrap { display: inline-flex; align-items: center; gap: 3px; }
+button.magnet-toggle-btn { white-space: nowrap; }
+button.magnet-menu-btn { padding: 2px 6px; font-size: 11px; line-height: 1.2; }
+.magnet-popover {
+  position: fixed;
+  z-index: 45;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  background: rgba(20, 24, 36, 0.96);
+  color: #eef;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+.magnet-popover-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.magnet-popover-title { font-weight: 700; font-size: 12px; color: #f8fafc; }
+.magnet-status { color: #9aa4c4; font-size: 11px; margin-bottom: 8px; }
+.magnet-popover-opts { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.magnet-strength-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.magnet-strength-label { color: #cbd5e1; font-size: 11px; }
+.magnet-strength-row input[type="range"] { flex: 1; accent-color: #14b8a6; }
+.magnet-strength-val { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; font-size: 11px; color: #e2e8f0; }
+.magnet-pairs-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+button.magnet-pair-pill {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #cbd5e1;
+  border: 1px solid #475569;
+  cursor: pointer;
+}
+button.magnet-pair-pill.active { background: #0f766e; color: #ffffff; border-color: #5eead4; }
+button.magnet-pair-pill.overridden { border-color: #f5c542; }

@@ -30,6 +30,18 @@ private object ArmThree:
     val ray: Ray = js.native
     def setFromCamera(coords: Vector2, camera: PerspectiveCamera): Unit = js.native
 
+  @js.native
+  @JSImport("three", "LineBasicMaterial")
+  class LineBasicMaterial(params: js.Dynamic) extends js.Object
+
+  @js.native
+  @JSImport("three", "Line")
+  class Line(geometry: BufferGeometry, material: LineBasicMaterial) extends Object3D
+
+  @js.native
+  @JSImport("three", "Float32BufferAttribute")
+  class Float32BufferAttribute(array: js.Array[Double], itemSize: Int) extends js.Object
+
 /** The eight arm control spheres (Leader/Follower x Left/Right x Elbow/Hand) and their pointer handling.
   *
   * Every frame, after the animation / procedural pose updated the rigs, `applyAndShow` reads the animated arm chains of
@@ -131,6 +143,102 @@ final class ArmEditView(
     materials(h) = mat.asInstanceOf[js.Dynamic]
   }
 
+  private val magnetRoot = Group()
+  magnetRoot.name = "HoldMagnetMarkers"
+  scene.add(magnetRoot)
+
+  private val magnetMarkers = scala.collection.mutable.Map.empty[AttractorSite, Mesh]
+  private val magnetLines   = scala.collection.mutable.Map.empty[MagnetPair, (Object3D, BufferGeometry)]
+  private var lastMagnetResult: MagnetSolveResult = MagnetSolveResult.Empty
+  private var lastBaseSites: Map[AttractorSite, Vec3] = Map.empty
+  private var lastAfterSites: Map[AttractorSite, Vec3] = Map.empty
+  private var lastHandDisplacement: Double = 0.0
+  private var lastSpacingDelta: Double = 0.0
+  private var lastElbowSeat: Option[HoldAttractors.ElbowSeat] = None
+  private final case class SpacingMark(node: js.Dynamic, dx: Double, dz: Double, px: Double, py: Double, pz: Double)
+  private val spacingMarks = scala.collection.mutable.Map.empty[Dancer, SpacingMark]
+
+  private def magnetSettingsEnabled(weights: Map[MagnetPair, Double]): Boolean = weights.values.exists(_ > 1e-4)
+
+  private def undoSpacing(): Unit =
+    spacingMarks.foreach { (_, m) =>
+      val x = m.node.position.x.asInstanceOf[Double]
+      val y = m.node.position.y.asInstanceOf[Double]
+      val z = m.node.position.z.asInstanceOf[Double]
+      if math.abs(x - m.px) < 1e-6 && math.abs(y - m.py) < 1e-6 && math.abs(z - m.pz) < 1e-6 then
+        m.node.position.set(x - m.dx, y, z - m.dz)
+        m.node.updateMatrixWorld(true)
+    }
+    spacingMarks.clear()
+
+  private def shiftNode(d: Dancer, node: Object3D, worldDx: Double, worldDz: Double): Unit =
+    val n = dyn(node)
+    val parent = n.parent
+    val sx = if parent != null && !js.isUndefined(parent) then parent.scale.x.asInstanceOf[Double] else 1.0
+    val lx = if sx < 0 then -worldDx else worldDx
+    val x = n.position.x.asInstanceOf[Double]
+    val y = n.position.y.asInstanceOf[Double]
+    val z = n.position.z.asInstanceOf[Double]
+    n.position.set(x + lx, y, z + worldDz)
+    n.updateMatrixWorld(true)
+    spacingMarks(d) = SpacingMark(n, lx, worldDz, x + lx, y, z + worldDz)
+
+  private def hipsOf(r: Rig): Vec3 =
+    findBone(r.node, "Hips").orElse(findBone(r.node, "Pelvis")).map(world).getOrElse(world(dyn(r.node)))
+
+  AttractorSite.All.foreach { site =>
+    val (color, radius) = site match
+      case AttractorSite.LeaderRightShoulder | AttractorSite.FollowerLeftShoulderBlade => (0xfbbf24, 0.022)
+      case AttractorSite.LeaderLeftPalm | AttractorSite.LeaderRightPalm                => (0x38bdf8, 0.018)
+      case AttractorSite.FollowerLeftPalm | AttractorSite.FollowerRightPalm            => (0xfb7185, 0.018)
+      case AttractorSite.LeaderRightUpperArmOuter                                      => (0xc084fc, 0.02)
+      case AttractorSite.FollowerLeftUpperArmInner                                     => (0xfb923c, 0.02)
+    val mat = MeshBasicMaterial(js.Dynamic.literal(color = color, transparent = true, opacity = 0.9, depthTest = false))
+    val m   = Mesh(SphereGeometry(radius, 14, 10), mat)
+    m.asInstanceOf[js.Dynamic].renderOrder = 998
+    m.name = "magnet-site-" + site.id
+    m.visible = false
+    magnetRoot.add(m)
+    magnetMarkers(site) = m
+  }
+
+  MagnetPair.All.foreach { pair =>
+    val geom = BufferGeometry()
+    geom.asInstanceOf[js.Dynamic].setAttribute("position", Float32BufferAttribute(js.Array(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), 3))
+    val color = if pair.isBodyContact then 0xfbbf24 else 0x2dd4bf
+    val mat   = LineBasicMaterial(js.Dynamic.literal(color = color, transparent = true, opacity = 0.85, depthTest = false))
+    val line  = Line(geom, mat)
+    line.asInstanceOf[js.Dynamic].renderOrder = 997
+    line.name = "magnet-line-" + pair.id
+    line.visible = false
+    magnetRoot.add(line)
+    magnetLines(pair) = (line, geom)
+  }
+
+  private def upperArmSite(r: Rig, site: AttractorSite): Option[Vec3] =
+    val side = if site == AttractorSite.LeaderRightUpperArmOuter then Hand.Right else Hand.Left
+    bonesOf(r, side).map { b =>
+      val chain = chainOf(r, b)
+      if site == AttractorSite.LeaderRightUpperArmOuter then HoldAttractors.leaderElbowMagnet(chain)
+      else HoldAttractors.followerElbowMagnet(chain)
+    }
+
+  private def siteWorld(r: Rig, site: AttractorSite): Option[Vec3] =
+    if site.isUpperArm then upperArmSite(r, site)
+    else
+      val a = AttractorSite.anchorOf(site)
+      findBone(r.node, a.boneName)
+        .map(b => localToWorld(b, a.localOffset.x, a.localOffset.y, a.localOffset.z))
+        .orElse(
+          findBone(r.node, a.fallbackBoneName)
+            .map(b => localToWorld(b, a.fallbackOffset.x, a.fallbackOffset.y, a.fallbackOffset.z))
+        )
+
+  private def collectSites(visibleRigs: Map[Dancer, RigInfo]): Map[AttractorSite, Vec3] =
+    AttractorSite.All.flatMap { site =>
+      visibleRigs.get(site.dancer).flatMap(info => siteWorld(info.rig, site).map(p => site -> p))
+    }.toMap
+
   // ---- rig lookup -------------------------------------------------------------------------------------------
 
   private def dyn(o: Any): js.Dynamic = o.asInstanceOf[js.Dynamic]
@@ -212,41 +320,166 @@ final class ArmEditView(
       else q(b.quaternion).copy(nq)
       b.updateMatrixWorld(true)
 
-  private def applyArm(r: Rig, side: Hand, target: ArmTarget, frame: DancerFrame): Option[ShownArm] =
-    bonesOf(r, side).map { b =>
-      restoreBase(b.upper)
-      restoreBase(b.fore)
-      rememberBase(b.upper)
-      rememberBase(b.fore)
-      b.upper.updateMatrixWorld(true)
-      val source = chainOf(r, b)
-      val shown =
-        if target.isEmpty then ShownArm(source, b, source, frame)
-        else
-          // stored offsets are in the dancer's upper-body frame: turn them back into world directions
-          val worldTarget = ArmTarget(target.elbow.map(frame.dirToWorld), target.hand.map(frame.dirToWorld))
-          val sol = ArmIk.solve(source, worldTarget)
-          rotateBoneTowards(b.upper, source.elbow - source.shoulder, sol.elbow - source.shoulder)
-          val mid = chainOf(r, b)
-          rotateBoneTowards(b.fore, mid.hand - mid.elbow, sol.hand - mid.elbow)
-          ShownArm(chainOf(r, b), b, source, frame)
-      rememberApplied(b.upper)
-      rememberApplied(b.fore)
-      shown
-    }
+  private def applyArmSolved(
+      r: Rig,
+      b: ArmBones,
+      source: ArmChain,
+      frame: DancerFrame,
+      manualTarget: ArmTarget,
+      magnetWorldHandOffset: Option[Vec3],
+      magnetWorldElbowOffset: Option[Vec3] = None
+  ): ShownArm =
+    // stored manual offsets are in the dancer's upper-body frame: turn them back into world directions.
+    // Manual edits take precedence over magnetic pull on the same hand so user edits are never overwritten.
+    val manualWorldHand  = manualTarget.hand.map(frame.dirToWorld)
+    val manualWorldElbow = manualTarget.elbow.map(frame.dirToWorld)
+    val combinedTarget   = ArmTarget(manualWorldElbow.orElse(magnetWorldElbowOffset), manualWorldHand.orElse(magnetWorldHandOffset))
+    val result =
+      if combinedTarget.isEmpty then ShownArm(source, b, source, frame)
+      else
+        val sol = ArmIk.solve(source, combinedTarget)
+        rotateBoneTowards(b.upper, source.elbow - source.shoulder, sol.elbow - source.shoulder)
+        val mid = chainOf(r, b)
+        rotateBoneTowards(b.fore, mid.hand - mid.elbow, sol.hand - mid.elbow)
+        ShownArm(chainOf(r, b), b, source, frame)
+    rememberApplied(b.upper)
+    rememberApplied(b.fore)
+    result
 
-  /** Applies the stored corrections to the visible rigs and places the spheres. Call once per frame after posing. */
-  def applyAndShow(showSpheres: Boolean): Unit =
+  /** Applies magnetic hold attractors and stored manual arm corrections to the visible rigs, and places markers.
+    * Call once per frame after posing.
+    */
+  def applyAndShow(
+      showSpheres: Boolean,
+      magnetWeights: Map[MagnetPair, Double] = Map.empty,
+      magnetStrength: Double = 1.0,
+      showMagnetMarkers: Boolean = false,
+      autoSpacing: Boolean = true
+  ): Unit =
+    undoSpacing()
     shown.clear()
     rigs.clear()
     val fig = figure()
     val t   = beat()
     val e   = edits()
+
+    // Pass 1: find visible rigs, restore animated base arm rotations, and read base chains + surface sites.
+    val baseArms = scala.collection.mutable.Map.empty[(Dancer, Hand), (Rig, ArmBones, ArmChain, DancerFrame)]
     for d <- Seq(Dancer.Leader, Dancer.Follower); r <- rigOf(d) do
       val frame = frameOf(r)
       rigs(d) = RigInfo(r, frame)
-      for side <- Seq(Hand.Left, Hand.Right) do
-        applyArm(r, side, e.at(fig, d, side, t), frame).foreach(s => shown((d, side)) = s)
+      for side <- Seq(Hand.Left, Hand.Right); b <- bonesOf(r, side) do
+        restoreBase(b.upper)
+        restoreBase(b.fore)
+        rememberBase(b.upper)
+        rememberBase(b.fore)
+        b.upper.updateMatrixWorld(true)
+        baseArms((d, side)) = (r, b, chainOf(r, b), frame)
+
+    var visibleRigs = rigs.toMap
+    var baseSites   = collectSites(visibleRigs)
+    lastBaseSites   = baseSites
+
+    def solveNow(sites: Map[AttractorSite, Vec3], arms: Map[(Dancer, Hand), ArmChain]): MagnetSolveResult =
+      if magnetWeights.nonEmpty && magnetStrength > 1e-6 then
+        HoldAttractors.solve(sites, arms, magnetWeights, magnetStrength)
+      else MagnetSolveResult.Empty
+
+    var magnetRes = solveNow(baseSites, baseArms.view.mapValues(_._3).toMap)
+    val displacement = HoldAttractors.maxHandDisplacement(magnetRes)
+    val spacing = HoldAttractors.spacingDelta(displacement, autoSpacing && magnetSettingsEnabled(magnetWeights))
+    lastHandDisplacement = displacement
+    lastSpacingDelta = spacing
+    if spacing > 1e-5 then
+      for
+        lr <- visibleRigs.get(Dancer.Leader)
+        fr <- visibleRigs.get(Dancer.Follower)
+      do
+        val axis = HoldAttractors.separationAxis(hipsOf(lr.rig), hipsOf(fr.rig))
+        shiftNode(Dancer.Leader, lr.rig.node, -axis.x * spacing * 0.5, -axis.z * spacing * 0.5)
+        shiftNode(Dancer.Follower, fr.rig.node, axis.x * spacing * 0.5, axis.z * spacing * 0.5)
+      for ((d, side), (r, b, _, frame)) <- baseArms.toVector do
+        b.upper.updateMatrixWorld(true)
+        baseArms((d, side)) = (r, b, chainOf(r, b), frame)
+      visibleRigs = rigs.toMap
+      baseSites = collectSites(visibleRigs)
+      magnetRes = solveNow(baseSites, baseArms.view.mapValues(_._3).toMap)
+    lastMagnetResult = magnetRes
+
+    for ((d, side), (r, b, source, frame)) <- baseArms do
+      val solved = applyArmSolved(r, b, source, frame, e.at(fig, d, side, t), magnetRes.offsetFor(d, side))
+      shown((d, side)) = solved
+
+    lastElbowSeat = None
+    val elbowW = magnetWeights.getOrElse(MagnetPair.ElbowUpperArm, 0.0) * magnetStrength
+    if elbowW > 1e-4 then
+      for
+        l <- shown.get((Dancer.Leader, Hand.Right))
+        f <- shown.get((Dancer.Follower, Hand.Left))
+        fb <- baseArms.get((Dancer.Follower, Hand.Left))
+      do
+        val seat = HoldAttractors.seatFollowerElbow(l.chain, f.chain, elbowW)
+        lastElbowSeat = Some(seat)
+        val manual = e.at(fig, Dancer.Follower, Hand.Left, t)
+        if manual.elbow.isEmpty then
+          val (r, b, source, frame) = fb
+          val keptUpper = quatOf(b.upper)
+          val keptFore = quatOf(b.fore)
+          val beforeSites = collectSites(visibleRigs)
+          val beforeElbow = siteDistance(beforeSites, AttractorSite.LeaderRightUpperArmOuter, AttractorSite.FollowerLeftUpperArmInner)
+          val beforeShoulder = siteDistance(beforeSites, AttractorSite.FollowerLeftPalm, AttractorSite.LeaderRightShoulder)
+          // The first IK pass already turned these bones; restore the animated base so the second
+          // solve rotates from the source pose instead of compounding the first rotation.
+          restoreBase(b.upper)
+          restoreBase(b.fore)
+          b.upper.updateMatrixWorld(true)
+          val elbowOffset = seat.followerElbow - source.elbow
+          val again = applyArmSolved(r, b, source, frame, manual, magnetRes.offsetFor(Dancer.Follower, Hand.Left), Some(elbowOffset))
+          val seatedSites = collectSites(visibleRigs)
+          val seatedElbow = siteDistance(seatedSites, AttractorSite.LeaderRightUpperArmOuter, AttractorSite.FollowerLeftUpperArmInner)
+          val seatedShoulder = siteDistance(seatedSites, AttractorSite.FollowerLeftPalm, AttractorSite.LeaderRightShoulder)
+          val elbowWorse = beforeElbow >= 0 && seatedElbow > beforeElbow + 0.005
+          val shoulderWorse = beforeShoulder >= 0 && seatedShoulder > beforeShoulder + 0.02
+          if elbowWorse || shoulderWorse then
+            b.upper.quaternion.set(keptUpper._1, keptUpper._2, keptUpper._3, keptUpper._4)
+            b.fore.quaternion.set(keptFore._1, keptFore._2, keptFore._3, keptFore._4)
+            b.upper.updateMatrixWorld(true)
+            shown((Dancer.Follower, Hand.Left)) = f
+            lastElbowSeat = Some(seat.copy(followerElbow = f.chain.elbow, afterDistance = beforeElbow, elbowAbove = f.chain.elbow.y + 1e-6 >= seat.leaderSite.y))
+          else shown((Dancer.Follower, Hand.Left)) = again
+
+    // Pass 4: collect post-IK surface site positions and update visual markers.
+    val afterSites = collectSites(visibleRigs)
+    lastAfterSites = afterSites
+
+    val activePairs = magnetWeights.filter(_._2 > 1e-4).keySet
+    val drawMagnets = showMagnetMarkers && activePairs.nonEmpty
+    val activeSites = activePairs.flatMap(p => Seq(p.a, p.b))
+    AttractorSite.All.foreach { site =>
+      val m = magnetMarkers(site)
+      afterSites.get(site) match
+        case Some(p) if drawMagnets =>
+          m.position.set(p.x, p.y, p.z)
+          val engaged = activeSites.contains(site)
+          val sc      = if engaged then 1.2 else 0.75
+          m.scale.set(sc, sc, sc)
+          m.visible = true
+        case _ => m.visible = false
+    }
+    MagnetPair.All.foreach { pair =>
+      val (line, geom) = magnetLines(pair)
+      if drawMagnets && activePairs.contains(pair) then
+        (afterSites.get(pair.a), afterSites.get(pair.b)) match
+          case (Some(pa), Some(pb)) =>
+            val attr = geom.getAttribute("position").asInstanceOf[js.Dynamic]
+            attr.setXYZ(0, pa.x, pa.y, pa.z)
+            attr.setXYZ(1, pb.x, pb.y, pb.z)
+            attr.needsUpdate = true
+            line.visible = true
+          case _ => line.visible = false
+      else line.visible = false
+    }
+
     ArmHandle.All.foreach { h =>
       val m = spheres(h)
       shown.get((h.dancer, h.side)) match
@@ -261,7 +494,82 @@ final class ArmEditView(
         case _ => m.visible = false
     }
 
-  def hide(): Unit = spheres.values.foreach(_.visible = false)
+  def hide(): Unit =
+    spheres.values.foreach(_.visible = false)
+    magnetMarkers.values.foreach(_.visible = false)
+    magnetLines.values.foreach(_._1.visible = false)
+
+  /** Diagnostic snapshot of live before/after magnetic contact distances (in cm), for UI and browser verification. */
+
+  private def siteJson(sites: Map[AttractorSite, Vec3]): js.Dynamic =
+    val o = js.Dynamic.literal()
+    sites.foreach { (site, p) =>
+      o.updateDynamic(site.id)(js.Dynamic.literal(
+        x = math.rint(p.x * 1000.0) / 1000.0,
+        y = math.rint(p.y * 1000.0) / 1000.0,
+        z = math.rint(p.z * 1000.0) / 1000.0
+      ))
+    }
+    o
+
+  private def elbowSiteDistanceCm(): Double =
+    (lastAfterSites.get(AttractorSite.LeaderRightUpperArmOuter), lastAfterSites.get(AttractorSite.FollowerLeftUpperArmInner)) match
+      case (Some(a), Some(b)) => math.rint(a.distance(b) * 1000.0) / 10.0
+      case _                  => -1.0
+
+
+  private def vj(p: Vec3): js.Dynamic =
+    js.Dynamic.literal(x = math.rint(p.x * 1000.0) / 1000.0, y = math.rint(p.y * 1000.0) / 1000.0, z = math.rint(p.z * 1000.0) / 1000.0)
+
+  private def chainJson(): js.Dynamic =
+    val o = js.Dynamic.literal()
+    shown.foreach { case ((d, h), s) =>
+      o.updateDynamic(d.toString + "-" + h.toString)(js.Dynamic.literal(
+        shoulder = vj(s.chain.shoulder), elbow = vj(s.chain.elbow), hand = vj(s.chain.hand),
+        srcElbow = vj(s.source.elbow), srcHand = vj(s.source.hand)
+      ))
+    }
+    o
+
+
+  private def siteDistance(sites: Map[AttractorSite, Vec3], a: AttractorSite, b: AttractorSite): Double =
+    (sites.get(a), sites.get(b)) match
+      case (Some(pa), Some(pb)) => pa.distance(pb)
+      case _                    => -1.0
+
+  def magnetStatus(): js.Dynamic =
+    val pairsArr = js.Array(lastMagnetResult.pairStats.map { st =>
+      val liveAfter = (lastAfterSites.get(st.pair.a), lastAfterSites.get(st.pair.b)) match
+        case (Some(pa), Some(pb)) => pa.distance(pb)
+        case _                    => st.afterDistance
+      js.Dynamic.literal(
+        id = st.pair.id,
+        label = st.pair.label,
+        weight = math.rint(st.weight * 1000.0) / 1000.0,
+        beforeCm = math.rint(st.beforeDistance * 1000.0) / 10.0,
+        afterCm = math.rint(liveAfter * 1000.0) / 10.0,
+        clamped = st.clamped
+      )
+    }*)
+    val elbowJson = lastElbowSeat.map { seat =>
+      js.Dynamic.literal(
+        beforeCm = math.rint(seat.beforeDistance * 1000.0) / 10.0,
+        afterCm = math.rint(seat.afterDistance * 1000.0) / 10.0,
+        elbowAbove = seat.elbowAbove,
+        followerElbowY = seat.followerElbow.y,
+        leaderSiteY = seat.leaderSite.y
+      )
+    }.getOrElse(null)
+    js.Dynamic.literal(
+      sitesFound = lastBaseSites.size,
+      activePairs = pairsArr,
+      handDisplacementCm = math.rint(lastHandDisplacement * 1000.0) / 10.0,
+      spacingDeltaCm = math.rint(lastSpacingDelta * 1000.0) / 10.0,
+      elbow = elbowJson,
+      sites = siteJson(lastAfterSites),
+      elbowSitesCm = elbowSiteDistanceCm(),
+      chains = chainJson()
+    )
 
   // ---- pointer handling -------------------------------------------------------------------------------------
 
