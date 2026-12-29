@@ -3,9 +3,9 @@ package salsa.engine.music
 import salsa.engine.{BeatClock, ClickTrack}
 
 /** The count voice: which of the counts 1..8 are spoken, and whether the voice is on at all (master).
-  * Default: 4 and 8 off, the others on; master on. Any combination of the eight toggles works.
+  * Default: 4 and 8 off, the others on; master off. Any combination of the eight toggles works.
   */
-final case class CountVoice(enabled: Set[Int] = CountVoice.DefaultEnabled, masterOn: Boolean = true,
+final case class CountVoice(enabled: Set[Int] = CountVoice.DefaultEnabled, masterOn: Boolean = false,
     language: CountLanguage = CountLanguage.Default):
   require(enabled.forall(c => c >= 1 && c <= 8), s"counts must be 1..8, was $enabled")
 

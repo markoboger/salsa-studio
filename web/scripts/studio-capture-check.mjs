@@ -101,7 +101,7 @@ check(s.leaderShown && s.followerShown, "both mannequins shown");
 check(await ev("['capture-range','capture-from','capture-to','capture-once','capture-mirror','capture-phase'].every(id => document.getElementById(id).disabled)"),
   "capture-only controls disabled with the mannequins");
 check(await ev("['capture-bpm-entry','capture-bpm-video','capture-video-wall','capture-video-audio','capture-figure'].every(id => !document.getElementById(id).disabled)"),
-  "tempo buttons (138 BPM, Video 193), Video wall, Video audio and Figure enabled with every model");
+  "tempo buttons (140 BPM, Video 193), Video wall, Video audio and Figure enabled with every model");
 const procBpm = s.capture.bpm;
 check(errors.length === 0, "Mannequin mode: 0 console errors" + (errors.length ? " -> " + errors.slice(0, 3).join(" | ") : ""));
 await screenshot("studio-mannequin.png");
@@ -113,7 +113,7 @@ for (const m of present) {
   const c = await waitModel(m.id);
   const label = "model " + m.id;
   check(c.state === "ready" && c.visible && !c.error, label + ": GLB loaded and shown [" + c.asset + "]" + (c.error ? " (" + c.error + ")" : ""));
-  if (first) check(c.bpm === 138, "entering capture from the mannequins (" + procBpm + " bpm) starts at 138 bpm -> " + c.bpm);
+  if (first) check(c.bpm === 140, "entering capture from the mannequins (" + procBpm + " bpm) starts at 140 bpm -> " + c.bpm);
   first = false;
   const st = await studio();
   check(!st.leaderShown && !st.followerShown, label + ": mannequins hidden");
@@ -173,13 +173,13 @@ for (const m of present) {
   await setControl("capture-mirror", true);
   check((await cap()).mirrored === true, label + ": mirrored");
   await setControl("capture-mirror", false);
-  // tempo: Video button = the dancers' tempo; back to 138
+  // tempo: Video button = the dancers' tempo; back to 140
   await clickSel("#capture-bpm-video");
   const kv = await cap();
   check(Math.abs(kv.bpm - kv.sourceBpm) < 0.01 && (m.id === "standin" || Math.abs(kv.bpm - SOURCE_BPM) < 0.01),
     label + ": Video button -> " + kv.bpm.toFixed(2) + " bpm (the clip's measured tempo)");
   await clickSel("#capture-bpm-entry");
-  check((await cap()).bpm === 138, label + ": 138 button");
+  check((await cap()).bpm === 140, label + ": 140 button");
   await setControl("capture-once", false);
   await setControl("capture-phase", "0");
   await selectBar(1);
@@ -195,9 +195,11 @@ if (present.length) {
   await setControl("capture-from", "5");
   await setControl("capture-to", "8");
   const words0 = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).length;
+  check(await ev("window.salsaStudioVoice.masterOn === false"), "spoken counts are off by default");
+  await clickSel('button[data-voice="master"]'); // enable spoken counts for the voice scheduling checks
   await clickSel("button.count");
   await sleep(3000);
-  await clickTempo(140);                  // a tempo change while sound is scheduled
+  await clickTempo(180);                  // a tempo change while sound is scheduled
   await sleep(3000);
   let c = await cap();
   // a tempo change stops the words not yet started and schedules them again on the new clock: the later entry replaces
@@ -218,7 +220,7 @@ if (present.length) {
     "only count 8 (the rest) is skipped");
   // once: the range plays one time and then nothing sounds
   await setControl("capture-once", true);      // restarts the range at its first count
-  await sleep(4000);                           // 4 counts at 140 bpm = 1.7 s
+  await sleep(4000);                           // 4 counts at 180 bpm = 1.33 s
   c = await cap();
   const hitsDone = c.scheduledHits;
   const wordsDone = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).length;
@@ -239,7 +241,7 @@ if (present.length) {
   await setControl("capture-range", "1-8");
 }
 
-// 3b. SMPL-X Neutral (Capture): band and count voice locked at 138 bpm and at the video tempo (Video 193)
+// 3b. SMPL-X Neutral (Capture): band and count voice locked at 140 bpm and at the video tempo (Video 193)
 if (present.some((m) => m.id === "flowhmr-clothed")) {
   await setControl("capture-model", "flowhmr-clothed");
   let c = await waitModel("flowhmr-clothed");
@@ -248,17 +250,17 @@ if (present.some((m) => m.id === "flowhmr-clothed")) {
   const before = await cap();
   await clickSel("button.count");
   await sleep(2500);
-  const at138 = await cap();
+  const at140 = await cap();
   await clickSel("#capture-bpm-video");
   await sleep(2500);
   c = await cap();
   const logged = (await ev("JSON.stringify(window.salsaStudioCapture.words())").then(JSON.parse)).filter((w) => w.capture);
   const byBeat = new Map(); logged.forEach((w) => byBeat.set(w.beat, w));
   const words = [...byBeat.values()].sort((a, b) => a.beat - b.beat).filter((w) => w.time > 0);
-  check(at138.bpm === 138 && at138.scheduledHits > before.scheduledHits, "SMPL-X capture at 138 bpm: " + (at138.scheduledHits - before.scheduledHits) + " hits scheduled");
-  check(Math.abs(c.bpm - SOURCE_BPM) < 0.01 && c.scheduledHits > at138.scheduledHits, "SMPL-X capture at Video " + c.bpm.toFixed(1) + " bpm: " + (c.scheduledHits - at138.scheduledHits) + " more hits");
+  check(at140.bpm === 140 && at140.scheduledHits > before.scheduledHits, "SMPL-X capture at 140 bpm: " + (at140.scheduledHits - before.scheduledHits) + " hits scheduled");
+  check(Math.abs(c.bpm - SOURCE_BPM) < 0.01 && c.scheduledHits > at140.scheduledHits, "SMPL-X capture at Video " + c.bpm.toFixed(1) + " bpm: " + (c.scheduledHits - at140.scheduledHits) + " more hits");
   check(c.bandLockErrors === before.bandLockErrors && c.voiceLockErrors === before.voiceLockErrors,
-    "SMPL-X capture: 0 new lock errors across 138 -> Video 193 (band " + c.bandLockErrors + ", voice " + c.voiceLockErrors + ")");
+    "SMPL-X capture: 0 new lock errors across 140 -> Video 193 (band " + c.bandLockErrors + ", voice " + c.voiceLockErrors + ")");
   const recent = words.slice(-12);
   check(recent.every((w, i) => i === 0 || (w.beat - recent[i - 1].beat >= 1 && w.beat - recent[i - 1].beat <= 2)),
     "SMPL-X capture: no doubled or skipped count across the tempo change (beats " + recent.map((w) => w.beat).join(",") + ")");

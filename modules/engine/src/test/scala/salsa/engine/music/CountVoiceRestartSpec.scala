@@ -10,7 +10,7 @@ import salsa.engine.{BeatClock, ClickTrack}
   */
 class CountVoiceRestartSpec extends AnyFunSuite with Matchers:
   private val Step = 0.025
-  private val AllCounts = CountVoice(enabled = (1 to 8).toSet)
+  private val AllCounts = CountVoice(enabled = (1 to 8).toSet, masterOn = true)
 
   private def play(cur: VoiceCursor, clock: BeatClock, startPump: Int, pumps: Int, run: Long, voice: CountVoice)
       : (VoiceCursor, Vector[VoiceEvent]) =
@@ -59,9 +59,9 @@ class CountVoiceRestartSpec extends AnyFunSuite with Matchers:
 
   test("a Stop to the start (beat 0) and Play: the voice is at the music start, count 1 on its time") {
     val first = BeatClock.start(140, time = 1.0, beat = 0)
-    val (cur1, _) = play(VoiceCursor(), first, 0, 400, 0, CountVoice.Default)
+    val (cur1, _) = play(VoiceCursor(), first, 0, 400, 0, CountVoice.Default.copy(masterOn = true))
     val second = BeatClock.start(140, time = 10.2, beat = 0)
-    val (_, ev2) = play(cur1, second, 408, 100, 1, CountVoice.Default)
+    val (_, ev2) = play(cur1, second, 408, 100, 1, CountVoice.Default.copy(masterOn = true))
     ev2.head.count shouldBe 1
     ev2.head.beat shouldBe 0
     ev2.head.time shouldBe 10.2 +- 1e-12

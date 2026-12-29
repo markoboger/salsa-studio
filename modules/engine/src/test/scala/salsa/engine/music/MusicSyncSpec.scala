@@ -99,7 +99,7 @@ class MusicSyncSpec extends AnyFunSuite with Matchers:
     var cc    = ClickCursor()
     var vc    = VoiceCursor()
     var mc    = MusicCursor()
-    val all   = CountVoice(enabled = (1 to 8).toSet)
+    val all   = CountVoice(enabled = (1 to 8).toSet, masterOn = true)
     var clicks = Vector.empty[(Scheduled, Double)] // (beat + start, audible time)
     var voice  = Vector.empty[(Scheduled, Double)]
     var bell   = Vector.empty[(Scheduled, Double)]

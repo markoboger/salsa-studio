@@ -29,7 +29,7 @@ class GvhmrCaptureSpec extends AnyFunSuite with Matchers:
 
   test("the measured beat is not the stand-in's guess (138 bpm was about 1.4 times too slow)") {
     CapturedFigures.basicStepCapture.binding.sourceBpm / real.binding.sourceBpm shouldBe 0.717 +- 0.001
-    CapturedFigures.viewerDefaultBpm shouldBe 138.0
+    CapturedFigures.viewerDefaultBpm shouldBe 140.0
   }
 
   test("four full bars of the basic fit into the GVHMR clip") {

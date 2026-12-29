@@ -199,7 +199,7 @@ object CaptureSettings:
   def totalCounts(bars: Int): Int = math.max(1, bars) * Counts
 
   /** The tempo the studio switches to when a capture model is entered from the mannequins (practice baseline). */
-  val EntryBpm: Double = 138.0
+  val EntryBpm: Double = 140.0
 
   /** The tempo after a model change: entering capture from the mannequins starts at EntryBpm; switching between
     * capture models or back to the mannequins keeps the current tempo.

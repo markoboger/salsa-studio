@@ -9,7 +9,7 @@ class SoundStateSpec extends AnyFunSuite:
     mixer = Mixer().toggle(Instrument.Bass).toggle(Instrument.Piano).toggleSolo(Instrument.Conga).setVolume(Instrument.Clave, 30)
   )
 
-  test("defaults: music and metronome on, count voice master on with 4 and 8 off, all instruments on") {
+  test("defaults: music and metronome on, count voice master off with 4 and 8 off, all instruments on") {
     val d = SoundState.Default
     assert(!d.mutes.musicMuted && !d.mutes.metronomeMuted)
     assert(d.voice == CountVoice.Default)
@@ -40,7 +40,7 @@ class SoundStateSpec extends AnyFunSuite:
     val s = SoundState.restore(Some("v1;musicMuted=true;metronomeMuted=maybe;counts=2,99,x,4;off=Bass,Kazoo;solo=Nope;vol=Piano:500,Clave:abc"))
     assert(s.mutes == SoundMutes(musicMuted = true, metronomeMuted = false))
     assert(s.voice.enabled == Set(2, 4))
-    assert(s.voice.masterOn)
+    assert(!s.voice.masterOn)
     assert(!s.mixer.isOn(Instrument.Bass) && s.mixer.isOn(Instrument.Piano))
     assert(s.mixer.solo.isEmpty)
     assert(s.mixer.channel(Instrument.Piano).volume == Mixer.DefaultVolume)
@@ -55,6 +55,6 @@ class SoundStateSpec extends AnyFunSuite:
 
   test("only the sound switches change the sound state") {
     assert(SoundState.Default.after(SoundEvent.SetMutes(SoundMutes(musicMuted = true))).mutes.musicMuted)
-    assert(!SoundState.Default.after(SoundEvent.SetVoice(CountVoice.Default.toggleMaster)).voice.masterOn)
+    assert(SoundState.Default.after(SoundEvent.SetVoice(CountVoice.Default.toggleMaster)).voice.masterOn)
     assert(!SoundState.Default.after(SoundEvent.SetMixer(Mixer().toggle(Instrument.Guiro))).mixer.isOn(Instrument.Guiro))
   }

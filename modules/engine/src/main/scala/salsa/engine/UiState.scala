@@ -16,7 +16,7 @@ final case class UiState(
     heels: CoupleHeels = CoupleHeels.Flat,
     visibility: DancerVisibility = DancerVisibility.Default,
     timing: Timing = Timing.On1,
-    bpm: Double = 180.0,
+    bpm: Double = Tempo.Default,
     dancing: Boolean = false,
     origin: Option[Position] = None,
     playing: Boolean = false

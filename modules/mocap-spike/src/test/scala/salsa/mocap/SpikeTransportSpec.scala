@@ -9,8 +9,8 @@ class SpikeTransportSpec extends AnyFunSuite with Matchers:
   private val real = CapturedFigures.basicStepGvhmrCapture
   private def viewer(q: String) = SpikeSettings.fromQuery(q, CapturedFigures.viewerOrder, Some(CapturedFigures.viewerDefaultBpm))
 
-  test("the viewer starts at the 138 bpm baseline; bpm= still overrides it; the video tempo is the measured one") {
-    viewer("").bpm shouldBe 138.0
+  test("the viewer starts at the 140 bpm baseline; bpm= still overrides it; the video tempo is the measured one") {
+    viewer("").bpm shouldBe 140.0
     viewer("?bpm=160").bpm shouldBe 160.0
     viewer("").captured.binding.sourceBpm shouldBe 192.86 +- 0.01
     SpikeSettings.fromQuery("?clip=gvhmr").bpm shouldBe real.binding.sourceBpm

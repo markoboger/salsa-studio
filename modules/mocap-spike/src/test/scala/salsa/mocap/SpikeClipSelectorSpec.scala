@@ -9,14 +9,14 @@ import salsa.figures.CapturedFigures
 class SpikeClipSelectorSpec extends AnyFunSuite with Matchers:
   private def viewer(q: String) = SpikeSettings.fromQuery(q, CapturedFigures.viewerOrder, Some(CapturedFigures.viewerDefaultBpm))
 
-  test("every clip id selects its capture and keeps the controls and the 138 bpm start") {
+  test("every clip id selects its capture and keeps the controls and the 140 bpm start") {
     viewer("?clip=smplx").captured.clip shouldBe CapturedFigures.basicStepSmplxClip
     viewer("?clip=smplh").captured.clip shouldBe CapturedFigures.basicStepSmplhClip
     viewer("?clip=gvhmr").captured.clip shouldBe CapturedFigures.basicStepGvhmrClip
     viewer("?clip=standin").captured.clip shouldBe CapturedFigures.basicStepClip
     val s = viewer("?clip=smplh&from=5&to=8&bar=2&once=1")
     s.captured shouldBe CapturedFigures.basicStepSmplhCapture.onBar(2).onCounts(5, 8).once
-    s.bpm shouldBe 138.0
+    s.bpm shouldBe 140.0
   }
 
   test("SMPL-X and SMPL-H share the GVHMR beat, so the video tempo button gives 192.8 bpm") {

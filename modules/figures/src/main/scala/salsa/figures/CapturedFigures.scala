@@ -73,7 +73,7 @@ object CapturedFigures:
   val basicStepSmplhCapture: CapturedFigure = basicStepGvhmrCapture.withClip(basicStepSmplhClip)
 
   /** The tempo the spike viewer starts at (Marko's practice baseline); the video's own tempo is the binding's sourceBpm. */
-  val viewerDefaultBpm: Double = 138.0
+  val viewerDefaultBpm: Double = 140.0
 
   val all: List[CapturedFigure] = List(basicStepCapture, basicStepGvhmrCapture, basicStepSmplxCapture, basicStepSmplhCapture)
 

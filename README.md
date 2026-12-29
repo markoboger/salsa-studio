@@ -72,7 +72,7 @@ figure are restored from `sessionStorage`. Audio needs one click on **Play** aft
   feet follow the timeline with a small lift, pelvis follows the weight, analytic two-bone legs.
 * Floor grid with the slot line, OrbitControls camera, hemisphere + directional light.
 * Oscillator click track (Web Audio, accents on 1 and 5), the AudioContext clock is the master clock, count display.
-* Play/Pause, BPM slider 80–220 (default 180), presets "Practice 120" and "Salsa 180", On1/On2 and figure selection.
+* Play/Pause, BPM slider 80–220 (default 140), presets "Practice 120" and "Salsa 180", On1/On2 and figure selection.
 
 ## Roadmap
 

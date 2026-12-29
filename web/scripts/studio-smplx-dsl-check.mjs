@@ -285,11 +285,11 @@ if (clothedOnDisk) {
   await selectBar(1);
   await ev("window.salsaStudioCapture.seek(4.5)"); await sleep(500);
   await screenshot("studio-crossbody-lead.png");
-  // play at 138 and at the video tempo: wall in sync, music at bpm / 190.4
+  // play at 140 and at the video tempo: wall in sync, music at bpm / 190.4
   await ev("document.getElementById('capture-bpm-entry').click()"); await sleep(200);
   await ev("document.querySelector('button.count').click()"); await sleep(600);
-  for (const label of ["138", "Video 190"]) {
-    if (label !== "138") { await ev("document.getElementById('capture-bpm-video').click()"); await sleep(500); }
+  for (const label of ["140", "Video 190"]) {
+    if (label !== "140") { await ev("document.getElementById('capture-bpm-video').click()"); await sleep(500); }
     const errs = [], drift = []; let prevT = -1, wraps = 0;
     for (let i = 0; i < 14; i++) { await sleep(100); const x = (await studio()).capture.videoWall;
       if (x.targetFrame < prevT - 2) wraps++; else errs.push(Math.abs(x.shownFrame - x.targetFrame)); prevT = x.targetFrame; drift.push(x.audioDriftSeconds); }

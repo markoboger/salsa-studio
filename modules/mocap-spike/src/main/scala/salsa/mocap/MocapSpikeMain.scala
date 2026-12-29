@@ -11,7 +11,7 @@ import salsa.figures.CapturedFigures
 
 /** Spike viewer: loads the captured GLB into Three.js and drives both dancers' AnimationMixers, the count/bar display and
   * the rhythm/count voice from ONE CapturePlayback (SpikeTransport), so tempo, counts and the DSL controls (count range,
-  * bar, once/looped, phase, mirror) steer picture and sound together. It opens the real GVHMR capture at 138 bpm;
+  * bar, once/looped, phase, mirror) steer picture and sound together. It opens the real GVHMR capture at 140 bpm;
   * ?clip=standin switches to the stand-in dummies. All query parameters (clip, from, to, bar, once, mirror, phase, bpm,
   * count) still work and the HUD keeps them in the URL.
   */
@@ -21,7 +21,7 @@ object MocapSpikeMain:
       <button id="play" type="button">Play</button>
       <label>BPM <input id="bpm" type="range" min="80" max="220" step="1"></label>
       <input id="bpm-value" type="number" min="80" max="220" step="1">
-      <button id="bpm-default" type="button">138</button>
+      <button id="bpm-default" type="button">140</button>
       <button id="bpm-video" type="button">Video</button>
       <label>Clip <select id="clip"><option value="gvhmr">GVHMR 52-bone</option><option value="standin">Stand-in</option><option value="smplx">SMPL-X Neutral</option><option value="smplh">AMASS SMPL-H Neutral</option></select></label>
     </div>

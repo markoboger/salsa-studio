@@ -71,9 +71,9 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
     Transport(beat = -1.0, capture = CaptureSettings(BodyModel.Mannequin)).withCapture(CaptureSettings(m)).beat shouldBe -1.0
   }
 
-  test("entering a capture model from procedural models starts at 138 bpm; other switches keep the tempo") {
-    CaptureSettings.bpmAfterModelChange(180, BodyModel.Mannequin, BodyModel.FlowHmrClothedCapture) shouldBe 138.0
-    CaptureSettings.bpmAfterModelChange(180, BodyModel.SmplxClothed, BodyModel.FlowHmrClothedCapture) shouldBe 138.0
+  test("entering a capture model from procedural models starts at 140 bpm; other switches keep the tempo") {
+    CaptureSettings.bpmAfterModelChange(180, BodyModel.Mannequin, BodyModel.FlowHmrClothedCapture) shouldBe 140.0
+    CaptureSettings.bpmAfterModelChange(180, BodyModel.SmplxClothed, BodyModel.FlowHmrClothedCapture) shouldBe 140.0
     CaptureSettings.bpmAfterModelChange(180, BodyModel.Mannequin, BodyModel.SmplxClothed) shouldBe 180.0
     CaptureSettings.bpmAfterModelChange(160, BodyModel.FlowHmrClothedCapture, BodyModel.Mannequin) shouldBe 160.0
     CaptureSettings.bpmAfterModelChange(160, BodyModel.FlowHmrClothedCapture, BodyModel.SmplxClothed) shouldBe 160.0

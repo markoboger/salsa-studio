@@ -16,7 +16,7 @@ object BeatClock:
 object Tempo:
   val Min: Double      = 80
   val Max: Double      = 220
-  val Default: Double  = 180
+  val Default: Double  = 140
   val Practice: Double = 120
   def clamp(bpm: Double): Double = math.max(Min, math.min(Max, bpm))
 

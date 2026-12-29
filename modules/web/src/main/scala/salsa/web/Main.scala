@@ -3927,7 +3927,7 @@ final class App:
     captureBar.className = if capture.active then "capture-bar active" else "capture-bar"
     syncBarButton()
 
-  /** New capture settings. Entering a capture model from the mannequins starts at 138 bpm (CaptureSettings.EntryBpm)
+  /** New capture settings. Entering a capture model from the mannequins starts at 140 bpm (CaptureSettings.EntryBpm)
     * and at the range's first count; switching between the mannequins and a capture pauses. A new range, bar, once or
     * phase while playing starts the range over at its first count (on the same running tempo), mirrored just flips.
     */

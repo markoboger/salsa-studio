@@ -256,10 +256,10 @@ class TransportSpec extends AnyFunSuite with Matchers:
       t.advance(20.0).beat shouldBe (n - 1).toDouble
   }
 
-  test("the tempo presets are exactly 100, 140 and 180 BPM; the default tempo 180 is one of them") {
+  test("the tempo presets are exactly 100, 140 and 180 BPM; the default tempo 140 is one of them") {
     Transport.BpmPresets shouldBe Vector(100.0, 140.0, 180.0)
-    Tempo.Default shouldBe 180.0
-    Transport.presetFor(Tempo.Default) shouldBe 180.0
+    Tempo.Default shouldBe 140.0
+    Transport.presetFor(Tempo.Default) shouldBe 140.0
     Transport.presetFor(120.0) shouldBe 100.0
     Transport.presetFor(165.0) shouldBe 180.0
   }

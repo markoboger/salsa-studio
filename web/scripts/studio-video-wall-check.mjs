@@ -1,7 +1,7 @@
 // Headless check of the synchronized GVHMR video wall in the main Salsa Studio viewer (no dependencies; Node 22+).
 // Muted Chromium (?silent=1) opens the viewer, switches Body to a capture model and checks that the capture's source
 // video (web/public/mocap/salsa_basic_gvhmr_video.mp4) decodes on a wall behind the dancers and that its currentTime
-// follows the unified capture count clock frame by frame: paused seeks, play at 138 bpm and at the video tempo,
+// follows the unified capture count clock frame by frame: paused seeks, play at 140 bpm and at the video tempo,
 // range 5-8, bar 2, once, phase, mirrored, the Video wall toggle, other body models, and a clean console. The canvas is
 // sampled at points on the wall (with and without it) to prove real, non-black video pixels are rendered there; the
 // take's music (salsa_basic_gvhmr_audio.m4a) must play, pause, seek, change rate and mute with the clock and stay
@@ -192,13 +192,13 @@ w = await wall();
 check(!w.audioPlaying && w.audioDriftSeconds < 0.08, "paused: music paused at the clip time (drift " + (w.audioDriftSeconds * 1000).toFixed(0) + " ms)");
 await screenshot("studio-video-wall.png");
 
-// play at 138 bpm (entry tempo) and at the video tempo
+// play at 140 bpm (entry tempo) and at the video tempo
 await click("#capture-bpm-entry"); await sleep(200);
 await click("button.count"); await sleep(500);
-s = await studio(); check(s.playing && s.capture.bpm === 138, "playing at " + s.capture.bpm + " bpm");
-const p138 = await playing("138 bpm");
-await audioPlaying("138 bpm", 138);
-await wallPixels("Capture mode, playing at 138 bpm");
+s = await studio(); check(s.playing && s.capture.bpm === 140, "playing at " + s.capture.bpm + " bpm");
+const p140 = await playing("140 bpm");
+await audioPlaying("140 bpm", 140);
+await wallPixels("Capture mode, playing at 140 bpm");
 await setBox("#capture-video-audio", false);
 w = await wall();
 check(w.audioMuted && w.audioPlaying && !(await studio()).capture.videoAudioSetting, "Video audio off: music muted (keeps running in sync)");
@@ -305,9 +305,9 @@ for (const p of [2.5, 6.5]) { await ev("window.salsaStudioSmplx.seek(" + p + ")"
 await wallPixels("SMPL-X Neutral (Clothed), paused");
 await click("#capture-bpm-entry"); await sleep(200);
 await click("button.count"); await sleep(400);
-s = await studio(); check(s.playing && s.capture.bpm === 138, "Clothed: 138 BPM button + Play");
-await playing("Clothed, BasicStep at 138 bpm", 1500);
-await audioPlaying("Clothed at 138 bpm", 138, 1200);
+s = await studio(); check(s.playing && s.capture.bpm === 140, "Clothed: 140 BPM button + Play");
+await playing("Clothed, BasicStep at 140 bpm", 1500);
+await audioPlaying("Clothed at 140 bpm", 140, 1200);
 await click("#capture-bpm-video"); await sleep(400);
 await playing("Clothed at Video 193", 1500);
 await audioPlaying("Clothed at Video 193", (await studio()).capture.bpm, 1200);

@@ -30,14 +30,22 @@ try {
   const initSt = await json("window.salsaStudioCapture.status().music");
   check(initSt.songsLoaded === 6, "loaded 6 open salsa songs (got " + initSt.songsLoaded + ")");
   check(initSt.clipAudioLoaded === 289, "loaded 289 clip audio entries (got " + initSt.clipAudioLoaded + ")");
-  check(initSt.mode === "video", "default music mode is Original video audio (got " + initSt.mode + ")");
+  check(initSt.mode === "song:no-frills-cumbia", "default music mode is No Frills Cumbia (got " + initSt.mode + ")");
+  const initAll = await json("window.salsaStudioCapture.status()");
+  check(initAll.bpm === 140, "default tempo is 140 BPM (got " + initAll.bpm + ")");
+  const initSound = await json("({musicMuted: window.salsaStudioBand?.musicMuted, metronomeMuted: window.salsaStudioBand?.metronomeMuted, countOn: window.salsaStudioVoice?.masterOn})") || {};
+  check(initSound.musicMuted === false, "Music is on by default");
+  check(initSound.metronomeMuted === false, "Metronome is on by default");
+  check(initSound.countOn === false, "Spoken counts are off by default");
 
   const optCount = await ev("document.querySelectorAll('#sound-music-source button.music-source-item').length");
   check(optCount === 8, "Audio source list has 8 one-click buttons: video + rhythm + 6 songs (got " + optCount + ")");
   const selCount = await ev("document.querySelectorAll('select#sound-music-source, select.music-source-select').length");
   check(selCount === 0, "Audio sources are direct buttons, not a dropdown (selects found: " + selCount + ")");
   const onSrc = await ev("Array.from(document.querySelectorAll('#sound-music-source button.music-source-item.on')).map(b => b.getAttribute('data-music-source')).join(',')");
-  check(onSrc === "video", "Exactly the Original video audio button is highlighted by default (got '" + onSrc + "')");
+  check(onSrc === "song:no-frills-cumbia", "Exactly the No Frills Cumbia button is highlighted by default (got '" + onSrc + "')");
+  const defaultLabel = await ev("document.querySelector('#sound-music-source button.music-source-item.on')?.getAttribute('aria-checked') + ':' + document.querySelector('#sound-music-source button.music-source-item.on')?.textContent");
+  check(defaultLabel.startsWith("true:No Frills Cumbia"), "Default button is selected and labelled No Frills Cumbia (got '" + defaultLabel + "')");
 
   const selectClip = async (clipId) => {
     await ev("(() => { const s = document.getElementById('capture-figure'); s.value = " + JSON.stringify(clipId) + "; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
@@ -50,6 +58,16 @@ try {
   const playLabel = await ev("(() => { const b = document.querySelector('.transport button, #play, button[aria-label*=Play], button[title*=Play]'); if (!b) return 'NONE'; b.click(); return b.id + ':' + b.className + ':' + b.textContent; })()");
   console.log("info clicked play button:", playLabel);
   await sleep(2000);
+  const defaults = await json("window.salsaStudioCapture.status()");
+  check(defaults.music.effectiveMode === "song:no-frills-cumbia", "Default playback uses No Frills Cumbia (got " + defaults.music.effectiveMode + ")");
+  check(defaults.music.activeSrc === "music/no-frills-cumbia.m4a", "Default playback loads music/no-frills-cumbia.m4a (" + defaults.music.activeSrc + ")");
+  check(defaults.music.readyState >= 1 && defaults.music.error === "" && !defaults.music.paused, "Default song is playing cleanly");
+  const cumbiaRate = Math.max(0.5, Math.min(2.0, defaults.bpm / defaults.music.songBpm));
+  check(Math.abs(defaults.music.playbackRate - cumbiaRate) < 0.01, "Default song is tempo-matched to playback speed");
+
+  // The remaining clip checks explicitly select the original video audio.
+  await ev("Array.from(document.querySelectorAll('#sound-music-source button.music-source-item')).find(b => b.getAttribute('data-music-source') === 'video').click()");
+  await sleep(1500);
   const c1 = await json("window.salsaStudioCapture.status()");
   check(c1.music.effectiveMode === "video", "Clip 1 effectiveMode is video (got " + c1.music.effectiveMode + ")");
   check(c1.music.activeSrc.includes("mocap/video_audio/salsaventura/01_"), "Clip 1 plays its own audio (" + c1.music.activeSrc + ")");

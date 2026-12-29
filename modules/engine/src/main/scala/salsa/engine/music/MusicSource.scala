@@ -17,7 +17,7 @@ enum MusicMode:
     case Song(id)      => "song:" + id
 
 object MusicMode:
-  val Default: MusicMode = OriginalVideo
+  val Default: MusicMode = Song("no-frills-cumbia")
 
   def parse(raw: String): MusicMode =
     if raw == null then Default

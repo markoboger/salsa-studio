@@ -43,23 +43,25 @@ class CountLanguageSpec extends AnyFunSuite with Matchers:
     es.language shouldBe CountLanguage.Spanish
     es.enabled shouldBe CountVoice.Default.enabled
     es.masterOn shouldBe CountVoice.Default.masterOn
-    (1 to 8).filter(es.speaks) shouldBe Vector(1, 2, 3, 5, 6, 7)
+    (1 to 8).filter(es.speaks) shouldBe empty
+    (1 to 8).filter(es.toggleMaster.speaks) shouldBe Vector(1, 2, 3, 5, 6, 7)
     es.withLanguage(CountLanguage.German) shouldBe CountVoice.Default
     // toggles keep the language
     es.toggleCount(4).language shouldBe CountLanguage.Spanish
     es.toggleMaster.language shouldBe CountLanguage.Spanish
-    es.toggleMaster.masterGain shouldBe 0.0
+    es.toggleMaster.masterGain shouldBe 1.0
+    es.toggleMaster.toggleMaster.masterGain shouldBe 0.0
   }
 
   test("scheduled words carry the voice's language, with the same beats, counts and times in both languages") {
     val clock = BeatClock.start(140, time = 2.0, beat = 0)
-    val de = CountVoiceSchedule.eventsBetweenBeats(clock, 0, 16, CountVoice.Default)
-    val es = CountVoiceSchedule.eventsBetweenBeats(clock, 0, 16, CountVoice.Default.withLanguage(CountLanguage.Spanish))
+    val de = CountVoiceSchedule.eventsBetweenBeats(clock, 0, 16, CountVoice.Default.copy(masterOn = true))
+    val es = CountVoiceSchedule.eventsBetweenBeats(clock, 0, 16, CountVoice.Default.copy(masterOn = true).withLanguage(CountLanguage.Spanish))
     de.map(_.language).distinct shouldBe Vector(CountLanguage.German)
     es.map(_.language).distinct shouldBe Vector(CountLanguage.Spanish)
     es.map(e => (e.time, e.beat, e.count)) shouldBe de.map(e => (e.time, e.beat, e.count))
     de.map(_.count) shouldBe Vector(1, 2, 3, 5, 6, 7, 1, 2, 3, 5, 6, 7)
-    val inSeconds = CountVoiceSchedule.eventsBetween(clock, 2.0, 2.0 + 16 * 60 / 140.0, CountVoice.Default.withLanguage(CountLanguage.Spanish))
+    val inSeconds = CountVoiceSchedule.eventsBetween(clock, 2.0, 2.0 + 16 * 60 / 140.0, CountVoice.Default.copy(masterOn = true).withLanguage(CountLanguage.Spanish))
     inSeconds.map(_.language).distinct shouldBe Vector(CountLanguage.Spanish)
   }
 
@@ -72,7 +74,7 @@ class CountLanguageSpec extends AnyFunSuite with Matchers:
     }
 
   test("switching mid-playback: words scheduled later use the new language, the beat schedule is unchanged") {
-    val all     = CountVoice(enabled = (1 to 8).toSet)
+    val all     = CountVoice(enabled = (1 to 8).toSet, masterOn = true)
     val spanish = all.withLanguage(CountLanguage.Spanish)
     val SwitchAt = 400 // pump index (10 s at 140 BPM, a few bars in)
     val plain    = run(1000, 140, _ => all)
@@ -93,7 +95,7 @@ class CountLanguageSpec extends AnyFunSuite with Matchers:
   }
 
   test("switching back and forth keeps every beat exactly once, also across a tempo change") {
-    val all = CountVoice(enabled = (1 to 8).toSet)
+    val all = CountVoice(enabled = (1 to 8).toSet, masterOn = true)
     var clock = BeatClock.start(100, 0.0, beat = -1)
     var cur   = VoiceCursor()
     val got = (0 until 600).toVector.flatMap { i =>

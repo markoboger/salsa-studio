@@ -89,7 +89,7 @@ for (const c of cases) {
   check(s?.clip === c.clip && s?.controls === c.controls, label + ": clip " + s?.clip + ", controls '" + s?.controls + "'");
   check(s?.animations?.includes("LeaderCapture") && s.animations.includes("FollowerCapture"), label + ": both animations");
   if (c.clip === "gvhmr") check(s?.dancers?.join() === "Leader,Follower", label + ": both dancers in the scene");
-  if (c.query === "") check(s.bpm === 138 && Math.abs(s.sourceBpm - 60 / SPC) < 0.01 && s.playing, "default: plays at 138 bpm (video tempo " + s.sourceBpm.toFixed(1) + ")");
+  if (c.query === "") check(s.bpm === 140 && Math.abs(s.sourceBpm - 60 / SPC) < 0.01 && s.playing, "default: plays at 140 bpm (video tempo " + s.sourceBpm.toFixed(1) + ")");
   if (c.query.includes("bpm=160")) check(s.bpm === 160, label + ": bpm=160 from the URL");
   if (c.query === "?count=1") check(s.frame === Math.round(FIRST * VIDEO_FPS) && s.count === 1 && !s.playing, label + ": count 1 held at video frame " + s.frame + " (measured count 1 = " + FIRST + " s)");
   check(errors.length === 0, label + ": no console errors" + (errors.length ? " -> " + errors.slice(0, 3).join(" | ") : ""));
@@ -102,7 +102,7 @@ for (const clip of ["smplx", "smplh"]) {
   const label = "viewer ?clip=" + clip;
   check(s && s.loaded && !s.error && s.clip === clip, label + ": GLB loaded [" + s?.asset + "]" + (s?.error ? " (" + s.error + ")" : ""));
   check(s?.animations?.includes("LeaderCapture") && s.animations.includes("FollowerCapture"), label + ": both animations");
-  check(s?.bpm === 138 && Math.abs(s.sourceBpm - 60 / SPC) < 0.01, label + ": 138 bpm, video tempo " + s?.sourceBpm?.toFixed(1));
+  check(s?.bpm === 140 && Math.abs(s.sourceBpm - 60 / SPC) < 0.01, label + ": 140 bpm, video tempo " + s?.sourceBpm?.toFixed(1));
   const r = await ev("JSON.stringify(window.salsaMocapSpikeTest.rig())").then(JSON.parse);
   const dancers = Object.keys(r);
   check(dancers.length === 2 && dancers.every((d) => r[d].animatedBones >= 22), label + ": " + dancers.map((d) => d + " " + r[d].animatedBones + "/" + r[d].bones + " bones bound (" + r[d].tracks + " tracks)").join(", "));

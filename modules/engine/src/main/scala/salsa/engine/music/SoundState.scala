@@ -62,7 +62,7 @@ object SoundState:
           case None    => CountVoice.DefaultEnabled
           case Some(_) => names(kv, "counts").flatMap(n => Try(n.toInt).toOption).filter(c => c >= 1 && c <= 8).toSet
         val language = kv.get("lang").flatMap(CountLanguage.fromCode).getOrElse(CountLanguage.Default) // missing or unknown: German
-        val voice = CountVoice(counts, bool(kv, "voiceMaster", true), language)
+        val voice = CountVoice(counts, bool(kv, "voiceMaster", CountVoice.Default.masterOn), language)
         val off   = names(kv, "off").flatMap(instrument).toSet
         val vols  = names(kv, "vol").flatMap { p =>
           p.split(":", 2) match
