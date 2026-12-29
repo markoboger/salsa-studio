@@ -1,7 +1,7 @@
 package salsa.web
 
-import salsa.dsl.{CapturedFigure, Dancer, Foot, Vec2}
-import salsa.engine.{CaptureAlignment, CaptureStagePolicy, DancerAlignGizmo, MotionFootprints, SoleMark, Vec3}
+import salsa.dsl.{CapturedFigure, Dancer, Foot, Hand, Vec2}
+import salsa.engine.{ArmChain, AttractorSite, CaptureAlignment, CaptureStagePolicy, CoupleOffset, DancerAlignGizmo, HoldAttractors, MotionFootprints, SoleMark, Vec3}
 import salsa.web.three.*
 import scala.collection.mutable
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -26,12 +26,15 @@ final class CaptureStage(scene: Scene):
   private val loading = mutable.Set.empty[String]
   private var lruOrder: Vector[String] = Vector.empty
   private var shown: Option[CapturedFigure] = None
+  private var lastAlignedAsset: Option[String] = None
+  private var lastAlignedMirrored: Boolean = false
   private var clipTime = 0.0
 
   private var topHidden = false
   private var leaderShown = true
   private var followerShown = true
   private var alignment: CaptureAlignment = CaptureAlignment.Zero
+  private var painOffset: CoupleOffset = CoupleOffset.Zero
 
   /** Sets per-dancer world-floor alignment offsets (dx, dz) applied uniformly to each dancer's 3D rig and soles. */
   def setAlignment(a: CaptureAlignment): Unit =
@@ -39,12 +42,23 @@ final class CaptureStage(scene: Scene):
       alignment = a
       applyAlignment()
 
+  /** Sets the static clip-wide pain-optimized couple offset (applied beneath manual alignment shifts). */
+  def setPainOffset(o: CoupleOffset): Unit =
+    if o != painOffset then
+      painOffset = o
+      applyAlignment()
+
+  private def applyFullSole(d: Dancer, raw: SoleMark): SoleMark =
+    alignment.of(d).applyTo(painOffset.applyToSole(d, raw))
+
   private def applyAlignment(): Unit =
     val mirrored = root.scale.x < 0
     loaded.values.foreach { l =>
       l.wrappers.foreach { (d, w) =>
-        val loc = alignment.of(d).localOffsetForStage(mirrored)
-        w.position.set(loc.x, 0.0, loc.z)
+        val (ptx, ptz, pyaw) = painOffset.localTransformForStage(d, mirrored)
+        val manual = alignment.of(d).localOffsetForStage(mirrored)
+        w.rotation.y = pyaw
+        w.position.set(ptx + manual.x, 0.0, ptz + manual.z)
       }
     }
     root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
@@ -104,6 +118,10 @@ final class CaptureStage(scene: Scene):
       }
       soleMeshCache.remove(a)
       soleSamples.keys.filter(_._1 == a).toVector.foreach(soleSamples.remove)
+      painFrameCache.keys.filter(_._1 == a).toVector.foreach(painFrameCache.remove)
+      soleTrajectories.keys.filter(_._1 == a).toVector.foreach(soleTrajectories.remove)
+      stanceCache.keys.filter(_._1 == a).toVector.foreach(stanceCache.remove)
+      steppingStanceCache.keys.filter(_._1 == a).toVector.foreach(steppingStanceCache.remove)
       startPoses.keys.filter(_._1 == a).toVector.foreach(startPoses.remove)
     }
 
@@ -120,8 +138,12 @@ final class CaptureStage(scene: Scene):
         if !loaded.contains(asset) && !failed.contains(asset) && !loading.contains(asset) then load(c)
         if loaded.contains(asset) then lruOrder = CaptureStagePolicy.touchLru(lruOrder, asset)
         syncVisibleScene(Some(asset))
-        root.scale.set(if c.controls.mirrored then -1 else 1, 1, 1)
-        applyAlignment()
+        val mir = c.controls.mirrored
+        root.scale.set(if mir then -1 else 1, 1, 1)
+        if !lastAlignedAsset.contains(asset) || lastAlignedMirrored != mir then
+          lastAlignedAsset = Some(asset)
+          lastAlignedMirrored = mir
+          applyAlignment()
 
   /** Poses the shown GLB at a clip time (seconds into the captured video). */
   def update(time: Double): Unit =
@@ -274,6 +296,8 @@ final class CaptureStage(scene: Scene):
     */
   def dancerPlacements: Option[(salsa.dsl.Placement, salsa.dsl.Placement)] =
     current.flatMap { l =>
+      root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+      val mirrorSign = if root.scale.x < 0 then -1.0 else 1.0
       def placement(name: String): Option[salsa.dsl.Placement] =
         l.mixers.find(_._1 == name).flatMap { (_, armature, _, _) =>
           val bones = bonesOf(armature)
@@ -284,9 +308,10 @@ final class CaptureStage(scene: Scene):
             val yaw = (bone("LeftUpLeg", "LeftHip"), bone("RightUpLeg", "RightHip")) match
               case (Some(lb), Some(rb)) =>
                 val a = worldPos(lb); val b = worldPos(rb)
-                // the dancer's left points to its left: facing = left rotated by -90 degrees
-                val lx = a.x - b.x; val lz = a.z - b.z
-                math.atan2(lz, -lx)
+                // the dancer's left points to its left: facing = left rotated by -90 degrees = (-lz, lx),
+                // so yaw = atan2(-lz, lx) (same as dancerGizmoPoses); mirrored stages flip the left vector.
+                val lx = (a.x - b.x) * mirrorSign; val lz = (a.z - b.z) * mirrorSign
+                math.atan2(-lz, lx)
               case _ => 0.0
             salsa.dsl.Placement(Vec2(hp.x, hp.z), yaw)
           }
@@ -375,6 +400,10 @@ final class CaptureStage(scene: Scene):
   /** Per dancer and foot: the centre of the rendered sole and the foot direction, for one frame. */
   private final case class FootSample(sole: Vec3, yaw: Double)
   private val soleSamples = mutable.Map.empty[(String, Boolean), (Vector[Map[(String, String), FootSample]], Double)]
+  private val painFrameCache = mutable.Map.empty[(String, Boolean), Vector[(Double, Map[AttractorSite, Vec3], Vec3, Vec3)]]
+  private val soleTrajectories = mutable.Map.empty[(String, Boolean), (Map[(Dancer, Foot), Vector[SoleMark]], Double)]
+  private val stanceCache = mutable.Map.empty[(String, Boolean, Long, Long), Map[(Dancer, Foot), SoleMark]]
+  private val steppingStanceCache = mutable.Map.empty[(String, Boolean, Dancer, Foot, Long, Long, Long), SoleMark]
 
   private final class SoleMesh(val mesh: js.Dynamic, val feet: Map[String, js.Array[Int]])
   private val soleMeshCache = mutable.Map.empty[String, Map[String, SoleMesh]]
@@ -450,7 +479,7 @@ final class CaptureStage(scene: Scene):
       val meshes = soleMeshes(asset, l)
       val wasVisible = l.scene.visible
       l.scene.visible = true
-      l.wrappers.values.foreach(_.position.set(0.0, 0.0, 0.0))
+      l.wrappers.values.foreach { w => w.position.set(0.0, 0.0, 0.0); w.rotation.y = 0.0 }
       val out = Vector.tabulate(frames) { f =>
         l.mixers.foreach(_._4.setTime(f / fps))
         root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
@@ -487,19 +516,19 @@ final class CaptureStage(scene: Scene):
           case (Some(sa), Some(sb)) =>
             val s   = sa.sole.lerp(sb.sole, t)
             val dy  = math.atan2(math.sin(sb.yaw - sa.yaw), math.cos(sb.yaw - sa.yaw))
-            (d, f) -> alignment.of(d).applyTo(SoleMark(Vec2(s.x, s.z), sa.yaw + dy * t, s.y))
-          case _ => (d, f) -> alignment.of(d).applyTo(SoleMark(Vec2(0, 0), 0))
+            (d, f) -> applyFullSole(d, SoleMark(Vec2(s.x, s.z), sa.yaw + dy * t, s.y))
+          case _ => (d, f) -> applyFullSole(d, SoleMark(Vec2(0, 0), 0))
       ).toMap
     }
 
   /** Ground-contact stance sole marks of the four feet for a beat at beatTime (seconds into the clip).
     * Anchors each foot to its actual stationary floor contact around the beat rather than sampling mid-swing.
     */
-  def stanceSoleMarks(beatTime: Double, secondsPerCount: Double): Option[Map[(Dancer, Foot), SoleMark]] =
-    current.map { l =>
-      val asset = shown.get.clip.asset
+  private def trajectoriesOf(asset: String, l: Loaded): (Map[(Dancer, Foot), Vector[SoleMark]], Double) =
+    val mirrored = root.scale.x < 0
+    soleTrajectories.getOrElseUpdate((asset, mirrored), {
       val (samples, fps) = samplesOf(asset, l)
-      (for d <- Seq(Dancer.Leader, Dancer.Follower); f <- Seq(Foot.Left, Foot.Right) yield
+      val map = (for d <- Seq(Dancer.Leader, Dancer.Follower); f <- Seq(Foot.Left, Foot.Right) yield
         val side = if f == Foot.Left then "Left" else "Right"
         val key  = (d.toString, side)
         val traj = samples.map(frame =>
@@ -507,7 +536,122 @@ final class CaptureStage(scene: Scene):
             case Some(s) => SoleMark(Vec2(s.sole.x, s.sole.z), s.yaw, s.sole.y)
             case None    => SoleMark(Vec2(0.0, 0.0), 0.0, 0.0)
         )
-        val stance = MotionFootprints.stanceSoleAtBeat(traj, fps, beatTime, secondsPerCount)
-        (d, f) -> alignment.of(d).applyTo(stance)
+        (d, f) -> traj
       ).toMap
+      (map, fps)
+    })
+
+  private def rawStanceSoleMarks(asset: String, l: Loaded, beatTime: Double, secondsPerCount: Double): Map[(Dancer, Foot), SoleMark] =
+    val mirrored = root.scale.x < 0
+    val cacheKey = (asset, mirrored, math.round(beatTime * 1000.0), math.round(secondsPerCount * 1000.0))
+    stanceCache.getOrElseUpdate(cacheKey, {
+      val (trajs, fps) = trajectoriesOf(asset, l)
+      trajs.map { case ((d, f), traj) =>
+        (d, f) -> MotionFootprints.stanceSoleAtBeat(traj, fps, beatTime, secondsPerCount)
+      }
+    })
+
+  def stanceSoleMarks(beatTime: Double, secondsPerCount: Double): Option[Map[(Dancer, Foot), SoleMark]] =
+    current.map { l =>
+      val raw = rawStanceSoleMarks(shown.get.clip.asset, l, beatTime, secondsPerCount)
+      raw.map { case ((d, f), stance) => (d, f) -> applyFullSole(d, stance) }
+    }
+
+  /** Stepping-foot-aware landed stance sole mark for a known stepping foot on beatTime (using prevBeatTime to detect
+    * late departures that lifted off just after beatTime and landed at a new spot).
+    */
+  def steppingStanceSoleMark(
+      dancer: Dancer,
+      foot: Foot,
+      beatTime: Double,
+      secondsPerCount: Double,
+      prevBeatTime: Double
+  ): Option[SoleMark] =
+    current.map { l =>
+      val asset    = shown.get.clip.asset
+      val mirrored = root.scale.x < 0
+      val key = (
+        asset, mirrored, dancer, foot,
+        math.round(beatTime * 1000.0), math.round(secondsPerCount * 1000.0), math.round(prevBeatTime * 1000.0)
+      )
+      val raw = steppingStanceCache.getOrElseUpdate(key, {
+        val (trajs, fps) = trajectoriesOf(asset, l)
+        val prevRaw = rawStanceSoleMarks(asset, l, prevBeatTime, secondsPerCount).get((dancer, foot))
+        trajs.get((dancer, foot)) match
+          case Some(traj) => MotionFootprints.steppingStanceSoleAtBeat(traj, fps, beatTime, secondsPerCount, prevRaw)
+          case None       => SoleMark(Vec2(0.0, 0.0), 0.0, 0.0)
+      })
+      applyFullSole(dancer, raw)
+    }
+
+  private def localToWorldPos(b: js.Dynamic, x: Double, y: Double, z: Double): Vec3 =
+    val p = js.Dynamic.newInstance(js.constructorOf[Vector3])(x, y, z)
+    b.localToWorld(p)
+    Vec3(p.x.asInstanceOf[Double], p.y.asInstanceOf[Double], p.z.asInstanceOf[Double])
+
+  private def boneMapOfArmature(armature: Object3D): Map[String, js.Dynamic] =
+    val m = mutable.Map.empty[String, js.Dynamic]
+    bonesOf(armature).foreach { b =>
+      val raw  = b.name.asInstanceOf[String]
+      val base = raw.replaceAll("_\\d+$", "")
+      if !m.contains(base) then m(base) = b
+    }
+    m.toMap
+
+  /** Samples uncorrected world-space [[AttractorSite]] positions and Leader/Follower torso centers across the given
+    * clip timestamps (seconds). Temporarily zeroes wrapper transforms and restores the current clipTime afterwards.
+    * Results are cached per (asset, mirrored).
+    */
+  def samplePainPoseFrames(sampleTimes: Vector[Double]): Option[Vector[(Double, Map[AttractorSite, Vec3], Vec3, Vec3)]] =
+    current.map { l =>
+      val asset    = shown.get.clip.asset
+      val mirrored = root.scale.x < 0
+      painFrameCache.getOrElseUpdate((asset, mirrored), {
+        val boneMaps: Map[Dancer, Map[String, js.Dynamic]] =
+          l.mixers.flatMap { (name, armature, _, _) =>
+            val dOpt = if name == "Leader" then Some(Dancer.Leader) else if name == "Follower" then Some(Dancer.Follower) else None
+            dOpt.map(d => d -> boneMapOfArmature(armature))
+          }.toMap
+        def armChainOf(bm: Map[String, js.Dynamic], side: Hand): Option[ArmChain] =
+          val p = if side == Hand.Left then "Left" else "Right"
+          for
+            u <- bm.get(p + "Arm")
+            f <- bm.get(p + "ForeArm")
+            h <- bm.get(p + "Hand")
+          yield ArmChain(worldPos(u), worldPos(f), worldPos(h))
+        def sitePosOf(d: Dancer, site: AttractorSite): Option[Vec3] =
+          boneMaps.get(d).flatMap { bm =>
+            if site.isUpperArm then
+              val side = if site == AttractorSite.LeaderRightUpperArmOuter then Hand.Right else Hand.Left
+              armChainOf(bm, side).map { ch =>
+                if site == AttractorSite.LeaderRightUpperArmOuter then HoldAttractors.leaderElbowMagnet(ch)
+                else HoldAttractors.followerElbowMagnet(ch)
+              }
+            else
+              val a = AttractorSite.anchorOf(site)
+              bm.get(a.boneName)
+                .map(b => localToWorldPos(b, a.localOffset.x, a.localOffset.y, a.localOffset.z))
+                .orElse(bm.get(a.fallbackBoneName).map(b => localToWorldPos(b, a.fallbackOffset.x, a.fallbackOffset.y, a.fallbackOffset.z)))
+          }
+        def torsoOf(d: Dancer): Vec3 =
+          boneMaps.get(d).flatMap { bm =>
+            bm.get("Hips").orElse(bm.get("Pelvis")).map(worldPos).orElse {
+              for la <- bm.get("LeftArm"); ra <- bm.get("RightArm") yield worldPos(la).lerp(worldPos(ra), 0.5)
+            }
+          }.getOrElse(Vec3(Double.NaN, Double.NaN, Double.NaN))
+
+        val wasVisible = l.scene.visible
+        l.scene.visible = true
+        l.wrappers.values.foreach { w => w.position.set(0.0, 0.0, 0.0); w.rotation.y = 0.0 }
+        val out = sampleTimes.map { t =>
+          l.mixers.foreach(_._4.setTime(t))
+          root.asInstanceOf[js.Dynamic].updateMatrixWorld(true)
+          val sites = AttractorSite.All.flatMap(site => sitePosOf(site.dancer, site).map(p => site -> p)).toMap
+          (t, sites, torsoOf(Dancer.Leader), torsoOf(Dancer.Follower))
+        }
+        l.mixers.foreach(_._4.setTime(clipTime))
+        l.scene.visible = wasVisible
+        applyAlignment()
+        out
+      })
     }

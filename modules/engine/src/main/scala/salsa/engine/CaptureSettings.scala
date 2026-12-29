@@ -2,7 +2,7 @@ package salsa.engine
 
 import salsa.dsl.{CaptureSource, CapturedFigure}
 
-/** The bodies the studio shows: Mannequin, SMPL-X Neutral (Clothed), or FlowHMR (Clothed, Capture) (the default). */
+/** The bodies the studio shows: Mannequin, SMPL-X Neutral (Clothed), FlowHMR (Clothed, Capture), or PromptHMR (Clothed, Capture) (the default). */
 enum BodyModel(val id: String, val label: String, val source: Option[CaptureSource]):
   /** The procedural mannequins driven by the DSL timeline (TimelinePlayer). */
   case Mannequin extends BodyModel("mannequin", "Mannequin", None)
@@ -69,10 +69,10 @@ object CaptureTake:
     * the clothed SMPL-X capture.
     */
   def modelFor(t: CaptureTake, m: BodyModel): BodyModel =
-    if t.availableOn(m) && m.isCapture then m else BodyModel.FlowHmrClothedCapture
+    if t.availableOn(m) && m.isCapture then m else BodyModel.PromptHmrClothedCapture
 
 object BodyModel:
-  val Default: BodyModel = FlowHmrClothedCapture
+  val Default: BodyModel = PromptHmrClothedCapture
   def parse(id: String): Option[BodyModel] = values.find(_.id.equalsIgnoreCase(id.trim))
   def ofSource(source: CaptureSource): BodyModel = values.find(_.source.contains(source)).getOrElse(Default)
 

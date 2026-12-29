@@ -2,7 +2,7 @@
   "version": 1,
   "source": "prompthmr",
   "hands": "mean",
-  "updatedAt": "2026-12-26T15:17:47+01:00",
+  "updatedAt": "2026-12-27T20:07:42+01:00",
   "clips": {
     "yt:dance_dojo_on1:01": {
       "asset": "mocap/training_prompthmr/dance_dojo_on1/01_FjuphdzCM48_Basic_Salsa_Steps_for_Beginners_On1_Side_prompthmr_smplx_clothed.glb",
@@ -2136,6 +2136,420 @@
       "source": "prompthmr",
       "startSec": 0.0,
       "endSec": 25.48
+    },
+    "yt:salsaventura:01": {
+      "asset": "mocap/training_prompthmr/salsaventura/01_wV8cDpJa2f4_Salsa_Beginners_1_Salsa_Basic_Step_for_the_Absol_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 187.0,
+      "endSec": 232.0
+    },
+    "yt:salsaventura:02": {
+      "asset": "mocap/training_prompthmr/salsaventura/02_p7Ns9DY7U70_Salsa_Beginners_1_Single_Right_Turn_for_the_Abso_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 258.0,
+      "endSec": 303.0
+    },
+    "yt:salsaventura:03": {
+      "asset": "mocap/training_prompthmr/salsaventura/03_hl-S_ovXl0c_Salsa_Beginners_1_Cross_Body_Lead_for_the_Absolu_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 14.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 46.0,
+      "endSec": 61.0
+    },
+    "yt:salsaventura:04": {
+      "asset": "mocap/training_prompthmr/salsaventura/04_ZwlVUOLXzZo_Salsa_Beginners_1_Cross_Body_Lead_with_a_Single_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 15.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 31.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:05": {
+      "asset": "mocap/training_prompthmr/salsaventura/05_BuixLDzJ2qE_Salsa_Beginners_1_Single_Right_Turn_Single_Left_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 8.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 21.0,
+      "endSec": 30.0
+    },
+    "yt:salsaventura:06": {
+      "asset": "mocap/training_prompthmr/salsaventura/06_PjlBNkSPGY4_Salsa_Beginners_2_Cross_Body_Turn_Inside_Detaile_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 21.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 24.0
+    },
+    "yt:salsaventura:07": {
+      "asset": "mocap/training_prompthmr/salsaventura/07_BI57h1R_0LY_Salsa_Beginners_2_Salsa_Shouldercheck_Detailed_e_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:08": {
+      "asset": "mocap/training_prompthmr/salsaventura/08_Cb_dRVfA4VU_Salsa_Beginners_2_The_Butterfly_Move_How_to_Make_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:09": {
+      "asset": "mocap/training_prompthmr/salsaventura/09_8YPeJonETeY_Salsa_Beginners_2_Salsa_Policeman_Detailed_infor_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 39.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.0,
+      "endSec": 50.0
+    },
+    "yt:salsaventura:10": {
+      "asset": "mocap/training_prompthmr/salsaventura/10_RNytufhXbvc_Salsa_Beginners_2_Pull_Across_1_The_Move_that_ad_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:11": {
+      "asset": "mocap/training_prompthmr/salsaventura/11_amXRctJw8S8_Salsa_Beginners_3_The_Reversed_Cross_Body_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 29.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 32.0
+    },
+    "yt:salsaventura:12": {
+      "asset": "mocap/training_prompthmr/salsaventura/12_OP3UmX71n88_Salsa_Beginners_3_Sombrero_with_a_Cross_Body_Tur_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 40.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 43.0
+    },
+    "yt:salsaventura:13": {
+      "asset": "mocap/training_prompthmr/salsaventura/13_ifr671vcim4_Salsa_Beginners_3_The_Enchufa_Enchufle_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 37.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 40.0
+    },
+    "yt:salsaventura:14": {
+      "asset": "mocap/training_prompthmr/salsaventura/14_ZOP9yjVvOEw_Salsa_Beginners_3_Box_1_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 37.0
+    },
+    "yt:salsaventura:15": {
+      "asset": "mocap/training_prompthmr/salsaventura/15_fZ7IaidNaME_Salsa_Beginners_3_Box_3_A_Simple_and_Surprising_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 37.0
+    },
+    "yt:salsaventura:16": {
+      "asset": "mocap/training_prompthmr/salsaventura/16_S96OjCxB0DE_Salsa_Intermediate_1_Salsa_Class_Online_Short_De_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 33.9673,
+      "fps": 29.97002997002997,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 36.0006
+    },
+    "yt:salsaventura:17": {
+      "asset": "mocap/training_prompthmr/salsaventura/17_ojSdNmx_0ZU_Salsa_Intermediate_1_The_Walk_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 47.02
+    },
+    "yt:salsaventura:18": {
+      "asset": "mocap/training_prompthmr/salsaventura/18_zUppGRMtf2Q_Salsa_Intermediate_1_Butterfly_Hammerlock_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 47.02
+    },
+    "yt:salsaventura:19": {
+      "asset": "mocap/training_prompthmr/salsaventura/19_OxR3QHEkYjM_Salsa_Intermediate_1_Salsa_Hammerlock_Cross_Body_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 37.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 40.0
+    },
+    "yt:salsaventura:20": {
+      "asset": "mocap/training_prompthmr/salsaventura/20_lXS0v8Zj4AI_Salsa_Intermediate_1_Drop_Catch_2_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 47.02
+    },
+    "yt:salsaventura:21": {
+      "asset": "mocap/training_prompthmr/salsaventura/21_NckDoCBlXRk_Salsa_Intermediate_2_Cross_Body_Lead_Plus_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 24.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 35.02
+    },
+    "yt:salsaventura:22": {
+      "asset": "mocap/training_prompthmr/salsaventura/22_Zw9Q9eTbTFw_Salsa_Intermediate_2_Double_Right_Turn_The_Fake_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 47.02
+    },
+    "yt:salsaventura:23": {
+      "asset": "mocap/training_prompthmr/salsaventura/23_k6Tjiy1fvDo_Salsa_Intermediate_2_Copa_Detailed_explanation_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 27.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 38.02
+    },
+    "yt:salsaventura:24": {
+      "asset": "mocap/training_prompthmr/salsaventura/24_rruiNGjTH7Y_Salsa_Intermediate_2_Embraced_Paperclip_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 24.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 219.0,
+      "endSec": 244.0
+    },
+    "yt:salsaventura:25": {
+      "asset": "mocap/training_prompthmr/salsaventura/25_SlStW1k05R8_Salsa_Intermediate_2_Take_her_for_a_Walk_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 28.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 39.02
+    },
+    "yt:salsaventura:26": {
+      "asset": "mocap/training_prompthmr/salsaventura/26_6Zr4i-h3RWg_Salsa_Intermediate_3_Spiral_Turn_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 47.02
+    },
+    "yt:salsaventura:27": {
+      "asset": "mocap/training_prompthmr/salsaventura/27_zErkajwd1RA_Salsa_Intermediate_3_Ladies_How_to_prepair_for_a_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 46.02
+    },
+    "yt:salsaventura:28": {
+      "asset": "mocap/training_prompthmr/salsaventura/28_qeB52pvtsgE_Salsa_Intermediate_3_Enchufa_Hook_Turn_FOUTE_OMS_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 36.48,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 47.02
+    },
+    "yt:salsaventura:29": {
+      "asset": "mocap/training_prompthmr/salsaventura/29_PM_7RMu1PGg_Salsa_Intermediate_3_Embraced_Paperclip_2_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 24.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 219.0,
+      "endSec": 244.0
+    },
+    "yt:salsaventura:30": {
+      "asset": "mocap/training_prompthmr/salsaventura/30_abSZVUMau78_Salsa_Intermediate_3_Reversed_Copa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.44,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 10.5,
+      "endSec": 44.98
+    },
+    "yt:salsaventura:31": {
+      "asset": "mocap/training_prompthmr/salsaventura/31_bZ4Zr7nq2TY_Salsa_Advanced_1_Hammerlock_Copa_Wrap_including_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:32": {
+      "asset": "mocap/training_prompthmr/salsaventura/32_eMsN0gc-NcY_Salsa_Advanced_1_Enchufa_Hand_Slide_including_La_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 40.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 43.0
+    },
+    "yt:salsaventura:33": {
+      "asset": "mocap/training_prompthmr/salsaventura/33_rl4kEV-c6aY_Salsa_Advanced_1_Lead_Her_Around_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 40.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 43.0
+    },
+    "yt:salsaventura:34": {
+      "asset": "mocap/training_prompthmr/salsaventura/34_tKWqtvDJLL8_Salsa_Advanced_1_Copa_Around_the_World_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 37.0
+    },
+    "yt:salsaventura:35": {
+      "asset": "mocap/training_prompthmr/salsaventura/35_mLnXPlcu_V0_Salsa_Advanced_1_Salsa_Sensual_Move_For_On_The_D_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 34.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 37.0
+    },
+    "yt:salsaventura:36": {
+      "asset": "mocap/training_prompthmr/salsaventura/36_L5NiN2XHcs0_Salsa_Advanced_2_Cuban_Hook_From_our_Salsa_Advan_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:37": {
+      "asset": "mocap/training_prompthmr/salsaventura/37_zzzE6kMsgF4_Salsa_Advanced_2_Back_to_Back_Enchufa_From_our_S_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 43.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 46.0
+    },
+    "yt:salsaventura:38": {
+      "asset": "mocap/training_prompthmr/salsaventura/38_FZ5wRvTnBKM_Salsa_Advanced_2_Surprised_Walk_In_Out_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 40.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 43.0
+    },
+    "yt:salsaventura:39": {
+      "asset": "mocap/training_prompthmr/salsaventura/39_RHHedLkxe6Q_Salsa_Advanced_2_Bring_Her_Back_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:40": {
+      "asset": "mocap/training_prompthmr/salsaventura/40_Bwj5Iv3f4o0_Salsa_Advanced_2_Flick_Hammerlock_Thunderstorm_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:41": {
+      "asset": "mocap/training_prompthmr/salsaventura/41_LGj3XPGWzb4_Salsa_Advanced_3_Go_With_the_Flow_From_our_Salsa_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:42": {
+      "asset": "mocap/training_prompthmr/salsaventura/42_E3rhxH_rlsE_Salsa_Advanced_3_Paperclip_Enchufa_From_our_Sals_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:43": {
+      "asset": "mocap/training_prompthmr/salsaventura/43_Z7VWeHME4lw_Salsa_Advanced_3_Fake_Copa_Keep_Turning_From_our_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 35.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 38.0
+    },
+    "yt:salsaventura:44": {
+      "asset": "mocap/training_prompthmr/salsaventura/44_mvhL-zhcYOg_Salsa_Advanced_3_Show_the_World_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:45": {
+      "asset": "mocap/training_prompthmr/salsaventura/45_q8Gt-QlmSS8_Salsa_Advanced_3_Arm_Wrap_Cross_on_6_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 44.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 2.0,
+      "endSec": 47.0
+    },
+    "yt:salsaventura:46": {
+      "asset": "mocap/training_prompthmr/salsaventura/46_vt-n8B5nEAU_Salsa_Advanced_3_Embrace_Enchufa_with_Cross_on_3_prompthmr_smplx_clothed.glb",
+      "durationSeconds": 7.96,
+      "fps": 25.0,
+      "batch": "salsaventura",
+      "source": "prompthmr",
+      "startSec": 69.0,
+      "endSec": 77.0
     }
   }
 }

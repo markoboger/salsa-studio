@@ -70,7 +70,7 @@ final class YoutubeBackgroundStage(container: dom.HTMLElement):
           lastTarget = c.startSec
           lastTime = Double.NaN
           layer.style.display = "block"
-          badge.style.display = "flex"
+          badge.style.display = "none" // metadata moved to the second header row (VideoInfoRow)
           container.classList.add("youtube-active")
           caption.textContent = s"${c.author} \u00b7 ${c.onScreenLabel} (${fmt(c.startSec)}\u2013${fmt(c.endSec)} s)"
           link.href = c.youtubeUrl

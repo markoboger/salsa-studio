@@ -277,7 +277,9 @@ final case class LeaderboardTable(
     /** Handhold in effect at the start (count 1) of each bar: the bar's first row handhold, else the last known one before it. */
     barStartHandHolds: Map[Int, Option[HandHold]] = Map.empty,
     /** Position (from the Positions list) at the start (count 1) of each bar. */
-    barStartPositions: Map[Int, Option[Position]] = Map.empty
+    barStartPositions: Map[Int, Option[Position]] = Map.empty,
+    /** Motion-detected turns starting in each Phrase (Leader and Follower). */
+    barTurns: Map[Int, Vector[PhraseTurn]] = Map.empty
 ):
   def barStartPosition(bar: Int): Option[Position] = barStartPositions.get(bar).flatten
   def barStartPositionLabel(bar: Int): String = barStartPosition(bar).fold("")(_.toString)
@@ -286,11 +288,11 @@ final case class LeaderboardTable(
     Vector(barStartPositionLabel(bar), barStartHandHoldLabel(bar)).filter(_.nonEmpty).mkString(", ")
   def barStartHandHold(bar: Int): Option[HandHold] = barStartHandHolds.get(bar).flatten
   def barStartHandHoldLabel(bar: Int): String = barStartHandHold(bar).fold("")(HandHoldChoice.label)
-  /** Bar header text: the bar's Move name plus Position and Handhold at the start of this bar
-    * (e.g. "Crossbody Lead · Open, beide Hände"). */
+  def barTurnsOf(bar: Int): Vector[PhraseTurn] = barTurns.getOrElse(bar, Vector.empty)
+  def barTurnsLabel(bar: Int): String = barTurnsOf(bar).map(_.label).mkString(", ")
+  /** Bar header text: the bar's Move name plus Position, Handhold, and detected Turns of this bar. */
   def barHeaderLabel(bar: Int): String =
-    val st = barStartStateLabel(bar)
-    if st.isEmpty then moveOf(bar) else moveOf(bar) + " · " + st
+    Vector(moveOf(bar), barStartStateLabel(bar), barTurnsLabel(bar)).filter(_.nonEmpty).mkString(" · ")
   def moveOf(bar: Int): String =
     // YouTube clip boards: the internal "yt:..." key is never a label; each bar shows the step recognized in that bar
     // (Step Pattern Library), unless the bar's Move was renamed by hand.
@@ -798,8 +800,8 @@ final case class LeaderboardViewportWindow(
     thumbHeight: Double
 ):
   def label: String =
-    if startBar == endBar then s"Bar $startBar / $totalBars"
-    else s"Bars $startBar\u2013$endBar / $totalBars"
+    if startBar == endBar then s"Phrase $startBar / $totalBars"
+    else s"Phrases $startBar\u2013$endBar / $totalBars"
 
 object LeaderboardViewport:
   /** Number of 8-count bars shown at once on the 3D whiteboard (2 bars = 16 rows). */

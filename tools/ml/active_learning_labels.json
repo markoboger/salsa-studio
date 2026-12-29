@@ -1,0 +1,232 @@
+{
+  "version": 2,
+  "updatedAt": "2026-12-25T12:07:21.234271+00:00",
+  "count": 14,
+  "corrections": [
+    {
+      "figure": "BasicStep",
+      "role": "Leader",
+      "bar": 1,
+      "count": 7,
+      "source": "footprint",
+      "direction": "Forward",
+      "turn": 14.2,
+      "footprintEdit": {
+        "dx": 0.01,
+        "dz": 0.1775,
+        "yawDeg": 14.2
+      },
+      "updatedAt": "2026-12-21T23:16:06.945252+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 1,
+      "source": "board",
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Forward",
+      "turn": 0,
+      "pivot": 0,
+      "exception": false,
+      "note": "",
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 3,
+      "source": "unified",
+      "direction": "Backward",
+      "turn": -34.8,
+      "footprintEdit": {
+        "dx": -0.2682,
+        "dz": 0.0077,
+        "yawDeg": -34.8
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00",
+      "category": "Step",
+      "foot": "Left",
+      "pivot": 0,
+      "exception": false,
+      "note": ""
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 5,
+      "source": "board",
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "turn": 0,
+      "pivot": 0,
+      "exception": false,
+      "note": "",
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 6,
+      "source": "footprint",
+      "turn": 1.1,
+      "footprintEdit": {
+        "dx": 0,
+        "dz": 0,
+        "yawDeg": 1.1
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 1,
+      "count": 7,
+      "source": "unified",
+      "direction": "Forward",
+      "turn": 15.9,
+      "footprintEdit": {
+        "dx": 0.261,
+        "dz": 0.0035,
+        "yawDeg": 15.9
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00",
+      "category": "Step",
+      "foot": "Right",
+      "pivot": 0,
+      "exception": false,
+      "note": ""
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 3,
+      "source": "footprint",
+      "turn": -47.6,
+      "footprintEdit": {
+        "dx": -0.015,
+        "dz": -0.0164,
+        "yawDeg": -47.6
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 5,
+      "source": "unified",
+      "direction": "Forward",
+      "footprintEdit": {
+        "dx": 0.0054,
+        "dz": -0.0977,
+        "yawDeg": 0
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00",
+      "category": "Step",
+      "foot": "Right",
+      "turn": -90,
+      "pivot": -90,
+      "exception": false,
+      "note": ""
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 6,
+      "source": "footprint",
+      "turn": -44,
+      "footprintEdit": {
+        "dx": -0.0149,
+        "dz": 0.0213,
+        "yawDeg": -44
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 2,
+      "count": 7,
+      "source": "footprint",
+      "turn": 15.3,
+      "footprintEdit": {
+        "dx": -0.0551,
+        "dz": 0.0098,
+        "yawDeg": 15.3
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 3,
+      "source": "unified",
+      "turn": 0,
+      "footprintEdit": {
+        "dx": -0.0163,
+        "dz": -0.0257,
+        "yawDeg": -15.8
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00",
+      "category": "Step",
+      "foot": "Left",
+      "direction": "Backward",
+      "pivot": 0,
+      "exception": false,
+      "note": ""
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 5,
+      "source": "board",
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Backward",
+      "turn": 0,
+      "pivot": 0,
+      "exception": false,
+      "note": "",
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 3,
+      "count": 7,
+      "source": "board",
+      "category": "Step",
+      "foot": "Right",
+      "direction": "Forward",
+      "turn": 0,
+      "pivot": 0,
+      "exception": false,
+      "note": "",
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    },
+    {
+      "figure": "Inside Turn",
+      "role": "Leader",
+      "bar": 4,
+      "count": 3,
+      "source": "footprint",
+      "turn": -14.3,
+      "footprintEdit": {
+        "dx": -0.0078,
+        "dz": -0.0076,
+        "yawDeg": -14.3
+      },
+      "updatedAt": "2026-12-25T12:07:21.234271+00:00"
+    }
+  ]
+}

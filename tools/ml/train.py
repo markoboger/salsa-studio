@@ -29,6 +29,7 @@ from .augment import (
     BarSample,
     augment_training_samples,
 )
+from .hand_analysis import analyze_clip_hands
 from .features import BarWindow, NUM_FEATURES, extract_clip_windows, load_manifest
 from .model import BarSequenceClassifier, IsolatedCountMLP
 from .splits import verify_no_video_leakage, video_level_kfold
@@ -254,8 +255,11 @@ def run_pipeline(
         raise RuntimeError(f"Expected at least 2 clips in {manifest_path}, found {len(clips)}")
 
     windows: List[BarWindow] = []
+    hand_lookup = {}
     for clip in clips:
         windows.extend(extract_clip_windows(clip))
+        for (role, bar, cnt), ha in analyze_clip_hands(clip).items():
+            hand_lookup[(clip.figure_name, role, bar, cnt)] = ha
 
     corrections = load_active_learning_labels(labels_path)
     cv_metrics = evaluate_video_level_cv(windows, corrections, seed=seed, epochs=epochs)
@@ -295,6 +299,15 @@ def run_pipeline(
                     "direction": DIRECTIONS[int(dir_pred[i, c])],
                     "pivot": float(PIVOT_ID_TO_DEG[int(pivot_pred[i, c])]),
                     "confidence": round(float(cat_conf[i, c]), 4),
+                    "handHold": (hand_lookup[(s.figure_name, s.role, s.bar, c + 1)].hand_hold or "None")
+                    if (s.figure_name, s.role, s.bar, c + 1) in hand_lookup
+                    else "None",
+                    "handLevel": (hand_lookup[(s.figure_name, s.role, s.bar, c + 1)].hand_level or "None")
+                    if (s.figure_name, s.role, s.bar, c + 1) in hand_lookup
+                    else "None",
+                    "handHoldChanged": bool(hand_lookup[(s.figure_name, s.role, s.bar, c + 1)].hand_hold_changed)
+                    if (s.figure_name, s.role, s.bar, c + 1) in hand_lookup
+                    else False,
                 }
             )
 

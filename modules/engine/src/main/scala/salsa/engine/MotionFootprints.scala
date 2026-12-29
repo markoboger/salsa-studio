@@ -225,10 +225,15 @@ object MotionFootprints:
       beat: Double,
       soleAt: (Dancer, Foot, Int) => SoleMark,
       timing: Timing = Timing.On1,
-      countStep: (Dancer, Int) => CapturedCountStep = defaultCountStep
+      countStep: (Dancer, Int) => CapturedCountStep = defaultCountStep,
+      steppingSoleAt: Option[(Dancer, Foot, Int, SoleMark) => SoleMark] = None
   ): Vector[Footprint] =
+    def resolvedSole(dancer: Dancer, foot: Foot, k: Int): SoleMark =
+      steppingSoleAt match
+        case Some(fn) if k > 0 => fn(dancer, foot, k, soleAt(dancer, foot, k - 1))
+        case _                 => soleAt(dancer, foot, k)
     def mark(k: Int, dancer: Dancer, foot: Foot, status: FootprintStatus): Footprint =
-      val s = soleAt(dancer, foot, k)
+      val s = resolvedSole(dancer, foot, k)
       Footprint(dancer, foot, Vector(countOf(k)), Vector(k), s.center, s.yaw, FootContact.Whole, status,
         Vector(FootprintKey(figure, timing, dancer, k)))
     val landed = Footprints.landedBeat(beat)
@@ -240,7 +245,11 @@ object MotionFootprints:
         else (soleAt(dancer, foot, k).center - soleAt(dancer, foot, k - 1).center).length
       def expectedOrLeft(k: Int): Foot =
         FootstepRule.numberOfCount(countOf(k)).map(n => FootstepRule.expectedFoot(dancer, n)).getOrElse(Foot.Left)
+      // sequence decoding over all step counts up to the end of the bar on screen (rule prior + alternation)
+      lazy val decoded: Map[Int, Foot] = FootStepDecoder.decode(dancer, bar.last, (f, k) => soleAt(dancer, f, k))
       def autoSteppingFoot(k: Int): Option[Foot] =
+        decoded.get(k).orElse(legacyAutoSteppingFoot(k))
+      def legacyAutoSteppingFoot(k: Int): Option[Foot] =
         val dL = movedDistance(k, Foot.Left)
         val dR = movedDistance(k, Foot.Right)
         val best = math.max(dL, dR)
@@ -281,9 +290,9 @@ object MotionFootprints:
         val lowerSoleY = soleAt(dancer, lower, landed).soleY
         val s          = mark(landed, dancer, lower, FootprintStatus.Completed)
         val activeIdx  = if isPause then -1 else withNext.indexWhere(_.beats.contains(landed))
-        if activeIdx >= 0 && soleAt(dancer, withNext(activeIdx).foot, landed).soleY <= lowerSoleY + GroundedStanceTolerance then
+        if activeIdx >= 0 && resolvedSole(dancer, withNext(activeIdx).foot, landed).soleY <= lowerSoleY + GroundedStanceTolerance then
           val o  = withNext(activeIdx)
-          val os = soleAt(dancer, o.foot, landed)
+          val os = resolvedSole(dancer, o.foot, landed)
           withNext.updated(activeIdx, o.copy(beats = landed +: o.beats.filterNot(_ == landed), stance = true,
             status = FootprintStatus.Completed, strength = Footprints.StanceStrength, center = os.center, yaw = os.yaw))
         else
@@ -306,7 +315,7 @@ object MotionFootprints:
             case _ =>
               if activeIdx >= 0 then
                 val o  = withNext(activeIdx)
-                val os = soleAt(dancer, o.foot, landed)
+                val os = resolvedSole(dancer, o.foot, landed)
                 withNext.updated(activeIdx, o.copy(beats = landed +: o.beats.filterNot(_ == landed), stance = true,
                   status = FootprintStatus.Completed, strength = Footprints.StanceStrength, center = os.center, yaw = os.yaw))
               else
@@ -508,3 +517,100 @@ object MotionFootprints:
 
     if count == 0 then samples(bestF)
     else SoleMark(Vec2(sumX / count, sumZ / count), math.atan2(sumSin, sumCos), sumY / count)
+
+  /** Minimum peak horizontal speed (m/s) for a late-departing stepping foot to count as an actual step rather than jitter. */
+  val LateStepPeakSpeed: Double = 0.25
+
+  /** Minimum landing displacement (m) from the previous count's sole for a late-departing step to replace the pre-step stance. */
+  val LateStepMinDisplacement: Double = 0.08
+
+  /** Stepping-foot-aware landed stance pose at beatTime.
+    *
+    * When a foot is known to step on this count (e.g. from FootStepDecoder), its nominal beat tick may still catch the
+    * foot resting on the previous count's spot just before lift-off. If stanceSoleAtBeat lands within StepDistance of
+    * prevMark while the foot actually accelerates (>= LateStepPeakSpeed) and settles at a new grounded spot
+    * (>= LateStepMinDisplacement away) within [beatTime, beatTime + 0.85 * spc], returns the post-step landed plateau
+    * instead of the stale pre-step spot.
+    */
+  def steppingStanceSoleAtBeat(
+      samples: IndexedSeq[SoleMark],
+      fps: Double,
+      beatTime: Double,
+      secondsPerCount: Double,
+      prevMark: Option[SoleMark]
+  ): SoleMark =
+    val cur = stanceSoleAtBeat(samples, fps, beatTime, secondsPerCount)
+    val n   = samples.size
+    if prevMark.isEmpty || n < 2 || fps <= 0.0 then cur
+    else
+      val prev = prevMark.get
+      if (cur.center - prev.center).length >= StepDistance then cur
+      else
+        val spc = if secondsPerCount > 0.0 then secondsPerCount else 0.31
+        def speedAt(idx: Int): Double =
+          if idx <= 0 then (samples(1).center - samples(0).center).length * fps
+          else if idx >= n - 1 then (samples(n - 1).center - samples(n - 2).center).length * fps
+          else (samples(idx + 1).center - samples(idx - 1).center).length * (fps * 0.5)
+
+        val fBeat = math.max(0, math.min(n - 1, math.round(beatTime * fps).toInt))
+        val fEnd  = math.min(n - 1, math.round((beatTime + 0.85 * spc) * fps).toInt)
+        if fEnd <= fBeat then cur
+        else
+          var peakF = fBeat
+          var peakV = 0.0
+          var f     = fBeat
+          while f <= fEnd do
+            val v = speedAt(f)
+            if v > peakV then
+              peakV = v
+              peakF = f
+            f += 1
+          if peakV < LateStepPeakSpeed then cur
+          else
+            var floorRef = Double.PositiveInfinity
+            f = peakF
+            while f <= fEnd do
+              val y = samples(f).soleY
+              if y < floorRef then floorRef = y
+              f += 1
+
+            var bestF     = -1
+            var bestScore = Double.PositiveInfinity
+            f = peakF
+            while f <= fEnd do
+              if (samples(f).center - prev.center).length >= LateStepMinDisplacement then
+                val score = (samples(f).soleY - floorRef) + StanceSpeedWeight * speedAt(f)
+                if score < bestScore then
+                  bestScore = score
+                  bestF = f
+              f += 1
+
+            if bestF < 0 || speedAt(bestF) > math.max(LateStepPeakSpeed, peakV * 0.7) then cur
+            else
+              val vBest = speedAt(bestF)
+              val yBest = samples(bestF).soleY
+              val vLim  = math.max(0.08, vBest * 1.5)
+              val yLim  = yBest + 0.008
+              val p0    = math.max(peakF, bestF - 2)
+              val p1    = math.min(fEnd, bestF + 2)
+              var sumX   = 0.0
+              var sumZ   = 0.0
+              var sumSin = 0.0
+              var sumCos = 0.0
+              var sumY   = 0.0
+              var count  = 0
+              f = p0
+              while f <= p1 do
+                if (samples(f).center - prev.center).length >= LateStepMinDisplacement &&
+                  speedAt(f) <= vLim && samples(f).soleY <= yLim
+                then
+                  val s = samples(f)
+                  sumX += s.center.x
+                  sumZ += s.center.z
+                  sumSin += math.sin(s.yaw)
+                  sumCos += math.cos(s.yaw)
+                  sumY += s.soleY
+                  count += 1
+                f += 1
+              if count == 0 then samples(bestF)
+              else SoleMark(Vec2(sumX / count, sumZ / count), math.atan2(sumSin, sumCos), sumY / count)

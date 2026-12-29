@@ -61,26 +61,35 @@ class CameraPresetSpec extends AnyFunSuite with Matchers:
     n.length shouldBe 1.0 +- 1e-9
   }
 
-  test("over the Leader's shoulder: behind him, looking at the follower; over the Follower's: behind her, at the leader") {
-    val (_, u, _) = CameraPreset.frame(L, F)
-    val bl = pose(CameraPreset.BehindLeader)
-    near(flat(bl.target), F.anchor)
-    val rl = flat(bl.position) - L.anchor
-    (rl.x * u.x + rl.z * u.z) shouldBe -CameraPreset.ShoulderBack +- 1e-9 // behind the leader, away from the follower
-    bl.position.y should be > 1.5
-    val bf = pose(CameraPreset.BehindFollower)
-    near(flat(bf.target), L.anchor)
-    val rf = flat(bf.position) - F.anchor
-    (rf.x * u.x + rf.z * u.z) shouldBe CameraPreset.ShoulderBack +- 1e-9
-    // the camera is closer to its own dancer than to the partner
-    (flat(bl.position) - L.anchor).length should be < (flat(bl.position) - F.anchor).length
-    (flat(bf.position) - F.anchor).length should be < (flat(bf.position) - L.anchor).length
+  test("Leader and Follower: behind the dancer, same distance and height, rotated further behind, looking at the couple") {
+    val radius = math.hypot(CameraPreset.RearCameraX, CameraPreset.RearCameraZ)
+    radius shouldBe math.hypot(0.30, 3.90) +- 0.01
+    for aspect <- Seq(16.0 / 9.0, 1440.0 / 900.0, 4.0 / 3.0) do
+      for (preset, leaderSide) <- Seq((CameraPreset.BehindLeader, true), (CameraPreset.BehindFollower, false)) do
+        val p   = CameraPreset.pose(preset, L, F, aspect).get
+        val cam = flat(p.position)
+        cam.x shouldBe (if leaderSide then CameraPreset.RearCameraX else -CameraPreset.RearCameraX) +- 1e-9
+        cam.z shouldBe CameraPreset.RearCameraZ +- 1e-9
+        p.position.y shouldBe CameraPreset.RearCameraHeight
+        CameraPreset.RearCameraHeight should (be >= 1.1 and be <= 1.2)
+        // rotated further behind than the previous position (Leader x = -0.30, Follower x = +0.30)
+        if leaderSide then cam.x should be < -0.30 else cam.x should be > 0.30
+        // looks at the couple
+        p.target shouldBe Vec3(0, CameraPreset.RearLookHeight, 0)
+        // independent of where the couple stands
+        CameraPreset.pose(preset, L.copy(anchor = L.anchor + Vec2(1, 1)), F, aspect).get shouldBe p
+      // mirror symmetry
+      val pl = CameraPreset.pose(CameraPreset.BehindLeader, L, F, aspect).get
+      val pf = CameraPreset.pose(CameraPreset.BehindFollower, L, F, aspect).get
+      pl.position.x shouldBe -pf.position.x +- 1e-9
+      pl.position.z shouldBe pf.position.z +- 1e-9
   }
 
   test("the presets frame the couple wherever it is: a moved couple moves every preset by the same offset") {
     val d  = Vec2(1.2, -0.7)
     val L2 = L.copy(anchor = L.anchor + d); val F2 = F.copy(anchor = F.anchor + d)
-    for p <- CameraPreset.Choices.filterNot(p => p == CameraPreset.Free || p == CameraPreset.Video || p == CameraPreset.Leaderboard || p == CameraPreset.Followerboard) do
+    for p <- CameraPreset.Choices.filterNot(p => p == CameraPreset.Free || p == CameraPreset.Video || p == CameraPreset.Leaderboard || p == CameraPreset.Followerboard ||
+        p == CameraPreset.BehindLeader || p == CameraPreset.BehindFollower) do
       val a = CameraPreset.pose(p, L, F).get; val b = CameraPreset.pose(p, L2, F2).get
       near(flat(b.position) - flat(a.position), d)
       near(flat(b.target) - flat(a.target), d)

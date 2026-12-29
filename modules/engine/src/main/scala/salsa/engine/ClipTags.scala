@@ -254,6 +254,53 @@ object ClipTags:
   def positionCount(entries: Vector[CatalogEntry], position: String): Int =
     entries.count(_.primaryPosition.contains(position))
 
+  /** Position dropdown counts: every entry danced in that position, also when it is a further position of the clip
+    * (e.g. Sweetheart after an Open start). An entry can count for several positions.
+    */
+  def positionAnyCount(entries: Vector[CatalogEntry], position: String): Int =
+    entries.count(_.positions.contains(position))
+
+  // ----------------------------------------------------------------------------------------------------------------
+  // main menu facet dropdowns (Style, Level, Figure, Element, Position)
+
+  /** The facets offered as dropdowns in the main menu, in display order. */
+  val MenuFacets: Vector[TagFacet] = Vector(TagFacet.Style, TagFacet.Level, TagFacet.Figure, TagFacet.Element, TagFacet.Position)
+
+  /** "All ..." label of a facet dropdown. */
+  def facetAllLabel(f: TagFacet): String = f match
+    case TagFacet.Style    => "All Styles"
+    case TagFacet.Level    => "All levels"
+    case TagFacet.Figure   => "All figures"
+    case TagFacet.Element  => "All elements"
+    case TagFacet.Position => "All positions"
+
+  /** The tags of a facet selected in the filter. */
+  def selectedInFacet(f: TagFilter, tags: ClipTagCatalog, facet: TagFacet): Vector[String] =
+    tags.tagsOf(facet).map(_.id).filter(f.selected.contains)
+
+  /** Chooses one tag of a facet in the main menu dropdown (None = "All"): replaces the facet's previous selection and
+    * keeps the selections of the other facets.
+    */
+  def withFacetChoice(f: TagFilter, tags: ClipTagCatalog, facet: TagFacet, tagId: Option[String]): TagFilter =
+    val facetIds = tags.tagsOf(facet).map(_.id).toSet
+    val kept = f.selected -- facetIds
+    f.copy(selected = tagId.filter(facetIds.contains).fold(kept)(kept + _))
+
+  /** Entries passing the filter except the selection inside the given facet (the pool a facet dropdown counts over). */
+  def withoutFacet(f: TagFilter, tags: ClipTagCatalog, facet: TagFacet): TagFilter =
+    f.copy(selected = f.selected -- tags.tagsOf(facet).map(_.id).toSet)
+
+  /** Options of a facet dropdown: (tag id, label with count), counts over the entries left by the other facets and the
+    * search, so choosing a tag never shows a count the result list does not have.
+    */
+  def facetOptions(entries: Vector[CatalogEntry], f: TagFilter, tags: ClipTagCatalog, facet: TagFacet): Vector[(String, String)] =
+    val base = withoutFacet(f, tags, facet)
+    tags.tagsOf(facet).map(t => t.id -> withCount(t.label, tagCount(entries, base, tags, t.id)))
+
+  /** Count behind the "All ..." option of a facet dropdown. */
+  def facetAllCount(entries: Vector[CatalogEntry], f: TagFilter, tags: ClipTagCatalog, facet: TagFacet): Int =
+    filter(entries, withoutFacet(f, tags, facet), tags).size
+
   /** Handholds counts: every entry once, by its primary hand hold. */
   def handholdCount(entries: Vector[CatalogEntry], handhold: String): Int =
     entries.count(_.primaryHandhold.contains(handhold))

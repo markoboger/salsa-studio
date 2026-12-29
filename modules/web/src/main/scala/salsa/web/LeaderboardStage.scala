@@ -118,13 +118,13 @@ final class LeaderboardStage(
   private val barNav = dom.document.createElement("div").asInstanceOf[html.Div]
   barNav.className = "lb-bar-nav"
   barNav.setAttribute("role", "group")
-  barNav.setAttribute("aria-label", "Bar navigation")
+  barNav.setAttribute("aria-label", "Phrase navigation")
   private val prevBarBtn = dom.document.createElement("button").asInstanceOf[html.Button]
   prevBarBtn.setAttribute("type", "button")
   prevBarBtn.className = "lb-prev-bar"
-  prevBarBtn.textContent = "‹ Bar"
-  prevBarBtn.title = "Previous bar"
-  prevBarBtn.setAttribute("aria-label", "Previous bar")
+  prevBarBtn.textContent = "‹ Phrase"
+  prevBarBtn.title = "Previous phrase"
+  prevBarBtn.setAttribute("aria-label", "Previous phrase")
   prevBarBtn.onclick = _ => onBarStep(-1)
   private val barLabelEl = dom.document.createElement("span").asInstanceOf[html.Span]
   barLabelEl.className = "lb-bar-label"
@@ -132,9 +132,9 @@ final class LeaderboardStage(
   private val nextBarBtn = dom.document.createElement("button").asInstanceOf[html.Button]
   nextBarBtn.setAttribute("type", "button")
   nextBarBtn.className = "lb-next-bar"
-  nextBarBtn.textContent = "Bar ›"
-  nextBarBtn.title = "Next bar"
-  nextBarBtn.setAttribute("aria-label", "Next bar")
+  nextBarBtn.textContent = "Phrase ›"
+  nextBarBtn.title = "Next phrase"
+  nextBarBtn.setAttribute("aria-label", "Next phrase")
   nextBarBtn.onclick = _ => onBarStep(+1)
   barNav.append(prevBarBtn, barLabelEl, nextBarBtn)
   private val trainMlBtn = dom.document.createElement("button").asInstanceOf[html.Button]
@@ -159,7 +159,7 @@ final class LeaderboardStage(
   private val tableEl = dom.document.createElement("table").asInstanceOf[html.Table]
   tableEl.className = "lb-table"
   private val thead = dom.document.createElement("thead")
-  thead.innerHTML = "<tr><th>Bar</th><th>Count</th><th>Category</th><th title=\"Foot (color shows rule status: green = OK, amber = Exception, red = Flagged)\">Foot</th><th>Direction</th><th title=\"Foot turn in degrees (Step: in the air, Turn: pivot on the floor)\">Turn</th><th title=\"Pivot of the weighted supporting foot on the floor in degrees (+ CCW, - CW)\">Pivot</th><th>Exc</th><th title=\"Handhold (shown only when it changes)\">Handhold</th><th title=\"Hand height plane (Hip to Top Shelf), shown only when it changes\">Level</th><th>Note</th></tr>"
+  thead.innerHTML = "<tr><th>Phrase</th><th>Count</th><th>Category</th><th title=\"Foot (color shows rule status: green = OK, amber = Exception, red = Flagged)\">Foot</th><th>Direction</th><th title=\"Foot turn in degrees (Step: in the air, Turn: pivot on the floor)\">Turn</th><th title=\"Pivot of the weighted supporting foot on the floor in degrees (+ CCW, - CW)\">Pivot</th><th>Exc</th><th title=\"Handhold (shown only when it changes)\">Handhold</th><th title=\"Hand height plane (Hip to Top Shelf), shown only when it changes\">Level</th><th>Note</th></tr>"
   private val tbody = dom.document.createElement("tbody")
   tableEl.append(thead, tbody)
   tableWrap.append(tableEl)
@@ -284,7 +284,7 @@ final class LeaderboardStage(
 
   private def renderKeyOf(t: LeaderboardTable): String =
     val sb = new StringBuilder()
-    sb.append(t.figureName).append('|').append(t.activeBar).append(':').append(t.activeCount).append('@').append(viewportTopBar).append('|').append(t.barMoves.toVector.sortBy(_._1).mkString(",")).append('|').append(t.barStartHandHolds.toVector.sortBy(_._1).mkString(",")).append('|').append(t.barStartPositions.toVector.sortBy(_._1).mkString(",")).append('|')
+    sb.append(t.figureName).append('|').append(t.activeBar).append(':').append(t.activeCount).append('@').append(viewportTopBar).append('|').append(t.barMoves.toVector.sortBy(_._1).mkString(",")).append('|').append(t.barStartHandHolds.toVector.sortBy(_._1).mkString(",")).append('|').append(t.barStartPositions.toVector.sortBy(_._1).mkString(",")).append('|').append(t.barTurns.toVector.sortBy(_._1).mkString(",")).append('|')
     t.rows.foreach { r =>
       sb.append(r.bar).append(',').append(r.count).append(',').append(r.category).append(',')
         .append(r.footLabel).append(',').append(r.directionShortLabel).append(',').append(r.exception).append(',').append(r.ruleStatus.ordinal)
@@ -355,7 +355,7 @@ final class LeaderboardStage(
         td.setAttribute("colspan", "11")
         val lbl = dom.document.createElement("span").asInstanceOf[html.Span]
         lbl.className = "lb-bar-divider-label"
-        lbl.textContent = "Bar " + row.bar
+        lbl.textContent = "Phrase " + row.bar
         val mv = dom.document.createElement("input").asInstanceOf[html.Input]
         mv.setAttribute("type", "text")
         mv.setAttribute("list", movesListId)
@@ -366,13 +366,18 @@ final class LeaderboardStage(
         val sh = dom.document.createElement("span").asInstanceOf[html.Span]
         sh.className = "lb-bar-start-handhold"
         sh.textContent = if table.barStartStateLabel(row.bar).nonEmpty then "\u00b7 " + table.barStartStateLabel(row.bar) else ""
-        sh.title = "Position and handhold at the start of bar " + row.bar
-        mv.setAttribute("aria-label", "Move for bar " + row.bar)
+        sh.title = "Position and handhold at the start of phrase " + row.bar
+        val tn = dom.document.createElement("span").asInstanceOf[html.Span]
+        tn.className = "lb-bar-turns"
+        val turnsTxt = table.barTurnsLabel(row.bar)
+        tn.textContent = if turnsTxt.nonEmpty then "\u00b7 " + turnsTxt else ""
+        tn.title = "Detected turns in phrase " + row.bar
+        mv.setAttribute("aria-label", "Move for phrase " + row.bar)
         val bar = row.bar
         val commitMove = () => onMoveEdit(currentTable.figureName, bar, Some(mv.value))
         mv.oninput = _ => commitMove()
         mv.onchange = _ => commitMove()
-        td.append(lbl, mv, sh)
+        td.append(lbl, mv, sh, tn)
         dtr.appendChild(td)
         tbody.appendChild(dtr)
         moves += (row.bar -> mv)
@@ -391,7 +396,7 @@ final class LeaderboardStage(
       countBtn.setAttribute("type", "button")
       countBtn.className = if row.count == 1 || row.count == 5 then "lb-count-btn accent" else "lb-count-btn"
       countBtn.textContent = row.count.toString
-      countBtn.title = s"Jump to Bar ${row.bar}, Count ${row.count}"
+      countBtn.title = s"Jump to Phrase ${row.bar}, Count ${row.count}"
       countBtn.onclick = _ => { onSeekBeat(row.beat); countBtn.blur() }
       tdCount.appendChild(countBtn)
 
@@ -403,7 +408,7 @@ final class LeaderboardStage(
       catInput.className = "lb-category"
       catInput.value = row.category
       catInput.placeholder = "Category…"
-      catInput.setAttribute("aria-label", s"Category for bar ${row.bar} count ${row.count}")
+      catInput.setAttribute("aria-label", s"Category for phrase ${row.bar} count ${row.count}")
       catInput.title = "Step: foot turns in the air · Turn: foot turns on the floor (pivot) · type any new category"
       val commitCat = () =>
         emitRowEdit(row.key, cur => cur.copy(category = Some(catInput.value)))
@@ -414,7 +419,7 @@ final class LeaderboardStage(
       val tdFoot = dom.document.createElement("td").asInstanceOf[html.TableCell]
       val footSel = dom.document.createElement("select").asInstanceOf[html.Select]
       footSel.className = "lb-foot"
-      footSel.setAttribute("aria-label", s"Foot for bar ${row.bar} count ${row.count}")
+      footSel.setAttribute("aria-label", s"Foot for phrase ${row.bar} count ${row.count}")
       for (v, lbl) <- Seq("" -> "\u2014", "L" -> "L", "R" -> "R") do
         val o = dom.document.createElement("option").asInstanceOf[html.Option]
         o.value = v; o.textContent = lbl
@@ -434,7 +439,7 @@ final class LeaderboardStage(
       val tdDir = dom.document.createElement("td").asInstanceOf[html.TableCell]
       val dirSel = dom.document.createElement("select").asInstanceOf[html.Select]
       dirSel.className = "lb-direction"
-      dirSel.setAttribute("aria-label", s"Direction for bar ${row.bar} count ${row.count}")
+      dirSel.setAttribute("aria-label", s"Direction for phrase ${row.bar} count ${row.count}")
       val emptyDirOpt = dom.document.createElement("option").asInstanceOf[html.Option]
       emptyDirOpt.value = ""; emptyDirOpt.textContent = "\u2014"
       dirSel.appendChild(emptyDirOpt)
@@ -458,7 +463,7 @@ final class LeaderboardStage(
       turnInput.placeholder = "0°"
       turnInput.value = LeaderboardTurn.text(row.turn)
       turnInput.title = "Foot turn in degrees, e.g. 90, -90, 180 (Step: turns in the air, Turn: pivots on the floor)"
-      turnInput.setAttribute("aria-label", s"Turn for bar ${row.bar} count ${row.count}")
+      turnInput.setAttribute("aria-label", s"Turn for phrase ${row.bar} count ${row.count}")
       val commitTurn = () =>
         LeaderboardTurn.parse(turnInput.value) match
           case Some(t) =>
@@ -478,7 +483,7 @@ final class LeaderboardStage(
       pivotInput.placeholder = "0°"
       pivotInput.value = LeaderboardTurn.text(row.pivot)
       pivotInput.title = "Supporting-foot floor pivot in degrees (+ CCW, - CW)"
-      pivotInput.setAttribute("aria-label", s"Pivot for bar ${row.bar} count ${row.count}")
+      pivotInput.setAttribute("aria-label", s"Pivot for phrase ${row.bar} count ${row.count}")
       val commitPivot = () =>
         LeaderboardTurn.parse(pivotInput.value) match
           case Some(p) =>
@@ -496,7 +501,7 @@ final class LeaderboardStage(
       excInput.className = "lb-exception"
       excInput.checked = row.exception
       excInput.title = "Mark as explicit FootstepRule exception"
-      excInput.setAttribute("aria-label", s"Exception for bar ${row.bar} count ${row.count}")
+      excInput.setAttribute("aria-label", s"Exception for phrase ${row.bar} count ${row.count}")
       excInput.onchange = _ =>
         emitRowEdit(row.key, cur => cur.copy(exception = Some(excInput.checked)))
       tdExc.appendChild(excInput)
@@ -504,7 +509,7 @@ final class LeaderboardStage(
       val tdHandHold = dom.document.createElement("td").asInstanceOf[html.TableCell]
       val hhSel = dom.document.createElement("select").asInstanceOf[html.Select]
       hhSel.className = "lb-handhold"
-      hhSel.setAttribute("aria-label", s"Handhold for bar ${row.bar} count ${row.count}")
+      hhSel.setAttribute("aria-label", s"Handhold for phrase ${row.bar} count ${row.count}")
       val emptyHhOpt = dom.document.createElement("option").asInstanceOf[html.Option]
       emptyHhOpt.value = ""; emptyHhOpt.textContent = ""
       hhSel.appendChild(emptyHhOpt)
@@ -524,7 +529,7 @@ final class LeaderboardStage(
       val tdLevel = dom.document.createElement("td").asInstanceOf[html.TableCell]
       val lvlSel = dom.document.createElement("select").asInstanceOf[html.Select]
       lvlSel.className = "lb-level"
-      lvlSel.setAttribute("aria-label", s"Hand level for bar ${row.bar} count ${row.count}")
+      lvlSel.setAttribute("aria-label", s"Hand level for phrase ${row.bar} count ${row.count}")
       val emptyLvlOpt = dom.document.createElement("option").asInstanceOf[html.Option]
       emptyLvlOpt.value = ""; emptyLvlOpt.textContent = "\u2014"
       lvlSel.appendChild(emptyLvlOpt)
@@ -547,7 +552,7 @@ final class LeaderboardStage(
       noteInput.className = "lb-note"
       noteInput.value = row.note
       noteInput.placeholder = "Note…"
-      noteInput.setAttribute("aria-label", s"Note for bar ${row.bar} count ${row.count}")
+      noteInput.setAttribute("aria-label", s"Note for phrase ${row.bar} count ${row.count}")
       val commitNote = () =>
         emitRowEdit(row.key, cur => cur.copy(note = Some(noteInput.value)))
       noteInput.oninput = _ => commitNote()
@@ -683,7 +688,7 @@ final class LeaderboardStage(
 
     // Exact order: Bar, Count, Category, Foot (status-colored), Direction, Turn, Pivot, Handhold (on change), Level, Note
     val cols = Array(
-      (34, "BAR"),
+      (34, "PHRASE"),
       (96, "CNT"),
       (164, "CATEGORY"),
       (352, "FOOT"),
@@ -721,17 +726,24 @@ final class LeaderboardStage(
           g.textAlign = "left"
           g.fillStyle = "#ffffff"
           g.font = "800 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-          g.fillText("BAR " + row.bar, 44, dy + divH / 2)
+          g.fillText("PHRASE " + row.bar, 44, dy + divH / 2)
           g.fillStyle = accentHex
           g.font = "700 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
           val moveTxt = truncate(table.moveOf(row.bar), 40)
           g.fillText(moveTxt, 192, dy + divH / 2)
           val startHold = table.barStartStateLabel(row.bar)
+          var nextX = 192.0 + g.measureText(moveTxt).width + 18.0
           if startHold.nonEmpty then
-            val mw = g.measureText(moveTxt).width
             g.fillStyle = "#e9d5ff"
             g.font = "600 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-            g.fillText("\u00b7 " + startHold, 192 + mw + 18, dy + divH / 2)
+            val shTxt = "\u00b7 " + startHold
+            g.fillText(shTxt, nextX, dy + divH / 2)
+            nextX += g.measureText(shTxt).width + 16.0
+          val turnsLbl = table.barTurnsLabel(row.bar)
+          if turnsLbl.nonEmpty then
+            g.fillStyle = "#7dd3fc"
+            g.font = "600 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+            g.fillText(truncate("\u00b7 " + turnsLbl, 54), nextX, dy + divH / 2)
         val active = table.isActive(row)
         val bg =
           if active then "#fef3c7"
@@ -862,6 +874,7 @@ final class LeaderboardStage(
       barCount = currentTable.barCount,
       barMoves = js.Dictionary(currentTable.bars.map(b => b.toString -> currentTable.moveOf(b))*),
       barStartHandHolds = js.Dictionary(currentTable.bars.map(b => b.toString -> currentTable.barStartHandHoldLabel(b))*),
+      barTurns = js.Dictionary(currentTable.bars.map(b => b.toString -> currentTable.barTurnsLabel(b))*),
       barHeaders = js.Dictionary(currentTable.bars.map(b => b.toString -> currentTable.barHeaderLabel(b))*),
       layout = literal(
         center = js.Array(currentLayout.center.x, currentLayout.center.y, currentLayout.center.z),

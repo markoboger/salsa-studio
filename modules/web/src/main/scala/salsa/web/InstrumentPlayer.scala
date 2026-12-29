@@ -20,6 +20,7 @@ final class InstrumentPlayer(audio: ClickPlayer, sampleBase: String = "samples/"
   /** The count voice, pumped together with the band on the same clock. */
   val countVoice = CountVoicePlayer(audio)
   private var mutes: SoundMutes   = restored.mutes
+  private var externalMusicActive: Boolean = false
   private val muteListeners = mutable.ArrayBuffer.empty[SoundMutes => Unit]
   private var cursor: MusicCursor = MusicCursor()
   /** Capture mode (a capture model in the main viewer): the band follows the captured figure's count clock instead. */
@@ -49,10 +50,19 @@ final class InstrumentPlayer(audio: ClickPlayer, sampleBase: String = "samples/"
 
   def onMutesChange(f: SoundMutes => Unit): Unit = muteListeners += f
 
+  private def effectiveMusicGain: Double =
+    if externalMusicActive then 0.0 else mutes.musicMasterGain
+
+  /** True while original video audio or an open salsa song replaces the built-in rhythm section. */
+  def setExternalMusicActive(active: Boolean): Unit =
+    if active != externalMusicActive then
+      externalMusicActive = active
+      graph.foreach(g => softRamp(g.master.gain, audio.now, effectiveMusicGain))
+
   /** New mute state: the music master gain ramps softly; the metronome gain follows through MetronomeBus. */
   def setMutes(m: SoundMutes): Unit =
     mutes = m
-    graph.foreach(g => softRamp(g.master.gain, audio.now, m.musicMasterGain))
+    graph.foreach(g => softRamp(g.master.gain, audio.now, effectiveMusicGain))
     MetronomeBus.setGain(m.metronomeGain)
     persist()
     muteListeners.foreach(_(m))
@@ -157,7 +167,7 @@ final class InstrumentPlayer(audio: ClickPlayer, sampleBase: String = "samples/"
     val master = c.createGain()
     transport.connect(master)
     master.connect(SilentOutput.destination(c)) // silent test mode: a gain fixed at 0 before the output
-    master.gain.value = mutes.musicMasterGain
+    master.gain.value = effectiveMusicGain
     val channels = Instrument.values.map { i =>
       val g = c.createGain()
       g.gain.value = mixerState.targetGain(i)

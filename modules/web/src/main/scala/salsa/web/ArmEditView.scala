@@ -73,7 +73,8 @@ final class ArmEditView(
   scene.add(root)
 
   private final case class Rig(dancer: Dancer, node: Object3D, mannequin: Boolean)
-  private final case class ArmBones(upper: js.Dynamic, fore: js.Dynamic, hand: js.Dynamic)
+  /** `wrist` is the wrist joint bone (LeftHand / RightHand) whose rotation orients the palm; None on the mannequin. */
+  private final case class ArmBones(upper: js.Dynamic, fore: js.Dynamic, hand: js.Dynamic, clavicle: Option[js.Dynamic] = None, wrist: Option[js.Dynamic] = None)
   private final case class ShownArm(chain: ArmChain, bones: ArmBones, source: ArmChain, frame: DancerFrame)
   private final case class RigInfo(rig: Rig, frame: DancerFrame)
 
@@ -152,6 +153,9 @@ final class ArmEditView(
   private var lastMagnetResult: MagnetSolveResult = MagnetSolveResult.Empty
   private var lastBaseSites: Map[AttractorSite, Vec3] = Map.empty
   private var lastAfterSites: Map[AttractorSite, Vec3] = Map.empty
+  private var lastVisibleRigs: Map[Dancer, RigInfo] = Map.empty
+  private val boneCache: js.Dynamic = js.Dynamic.newInstance(js.Dynamic.global.WeakMap)()
+  private val lastRig = scala.collection.mutable.Map.empty[Dancer, Rig]
   private var lastHandDisplacement: Double = 0.0
   private var lastSpacingDelta: Double = 0.0
   private var lastElbowSeat: Option[HoldAttractors.ElbowSeat] = None
@@ -253,22 +257,44 @@ final class ArmEditView(
 
   private def baseName(n: String): String = n.replaceAll("_\\d+$", "")
 
+  private def boneMapOf(node: Object3D): js.Dictionary[js.Dynamic] =
+    val cached = boneCache.get(node)
+    if !js.isUndefined(cached) && cached != null then cached.asInstanceOf[js.Dictionary[js.Dynamic]]
+    else
+      val map = js.Dictionary.empty[js.Dynamic]
+      dyn(node).traverse((o: js.Dynamic) => {
+        val bn = baseName(o.name.asInstanceOf[String])
+        if !map.contains(bn) then map(bn) = o
+      })
+      boneCache.set(node, map)
+      map
+
   private def findBone(node: Object3D, name: String): Option[js.Dynamic] =
-    var found: Option[js.Dynamic] = None
-    dyn(node).traverse((o: js.Dynamic) =>
-      if found.isEmpty && baseName(o.name.asInstanceOf[String]) == name then found = Some(o))
-    found
+    boneMapOf(node).get(name)
+
+  private def attachedToScene(o: js.Dynamic): Boolean =
+    var cur = o
+    while cur != null && !js.isUndefined(cur) do
+      if cur eq dyn(scene) then return true
+      cur = cur.parent
+    false
 
   private def rigOf(d: Dancer): Option[Rig] =
     val man = if d == Dancer.Leader then leaderMannequin else followerMannequin
-    if chainVisible(dyn(man)) then Some(Rig(d, man, mannequin = true))
+    if chainVisible(dyn(man)) then
+      val r = Rig(d, man, mannequin = true)
+      lastRig(d) = r
+      Some(r)
     else
-      var found: Option[Rig] = None
-      dyn(scene).traverse((o: js.Dynamic) =>
-        if found.isEmpty && o.name.asInstanceOf[String] == d.toString && chainVisible(o) then
-          val node = o.asInstanceOf[Object3D]
-          if findBone(node, "LeftForeArm").isDefined then found = Some(Rig(d, node, mannequin = false)))
-      found
+      lastRig.get(d).filter(r => !r.mannequin && chainVisible(dyn(r.node)) && attachedToScene(dyn(r.node))).orElse {
+        var found: Option[Rig] = None
+        dyn(scene).traverse((o: js.Dynamic) =>
+          if found.isEmpty && o.name.asInstanceOf[String] == d.toString && chainVisible(o) then
+            val node = o.asInstanceOf[Object3D]
+            if findBone(node, "LeftForeArm").isDefined then found = Some(Rig(d, node, mannequin = false)))
+        found.foreach(r => lastRig(d) = r)
+        found
+      }
 
   private def world(b: js.Dynamic): Vec3 =
     val v = Vector3()
@@ -287,7 +313,19 @@ final class ArmEditView(
       f <- findBone(r.node, s + "ForeArm")
       // the mannequin has no Hand joint (its hand is a mesh on the forearm); the hand point is computed from the forearm
       h <- if r.mannequin then Some(f) else findBone(r.node, s + "Hand")
-    yield ArmBones(u, f, h)
+    yield
+      // SMPL-X / FlowHMR / PromptHMR: LeftShoulder / RightShoulder is the clavicle parenting LeftArm / RightArm.
+      // The mannequin (and any rig without a separate clavicle) has none: the follow-through is a no-op there.
+      val clav =
+        if r.mannequin then None
+        else
+          findBone(r.node, s + "Shoulder").filter { c =>
+            val par = u.parent
+            par != null && !js.isUndefined(par) && (par eq c)
+          }
+      // The wrist bone is the Hand joint; the mannequin has none (its hand is a mesh on the forearm): no-op there.
+      val wrist = if r.mannequin then None else findBone(r.node, s + "Hand")
+      ArmBones(u, f, h, clav, wrist)
 
   private def chainOf(r: Rig, b: ArmBones): ArmChain =
     val handPoint =
@@ -346,6 +384,99 @@ final class ArmEditView(
     rememberApplied(b.fore)
     result
 
+  /** Palm site and its magnetic target for one arm, from the active (non-elbow) magnet pairs. */
+  private def palmTargetOf(
+      d: Dancer,
+      side: Hand,
+      sites: Map[AttractorSite, Vec3],
+      weights: Map[MagnetPair, Double]
+  ): Option[(AttractorSite, Vec3, Double)] =
+    val palmSite = AttractorSite.palmOf(d, side)
+    val cands = MagnetPair.All.flatMap { pair =>
+      val w = weights.getOrElse(pair, 0.0)
+      if w <= 1e-4 || pair.isElbowPair then None
+      else if pair.a == palmSite then sites.get(pair.b).map(t => (palmSite, t, w))
+      else if pair.b == palmSite then sites.get(pair.a).map(t => (palmSite, t, w))
+      else None
+    }
+    cands.maxByOption(_._3)
+
+  /** Wrist / palm follow-through for one arm: gently rotate the wrist bone so the palm site swings toward its target.
+    * Returns true if the wrist was rotated. No-op without a wrist bone (mannequin) or without a target.
+    */
+  private def applyWristFollow(
+      d: Dancer,
+      side: Hand,
+      b: ArmBones,
+      sites: Map[AttractorSite, Vec3],
+      weights: Map[MagnetPair, Double],
+      strength: Double,
+      manualHand: Boolean
+  ): Boolean =
+    var moved = false
+    b.wrist.foreach { h =>
+      if !manualHand && strength > 1e-6 then
+        for
+          (palmSite, target, w) <- palmTargetOf(d, side, sites, weights)
+          palm                  <- sites.get(palmSite)
+        do
+          val wrist  = world(h)
+          val follow = HoldAttractors.wristPalmFollow(wrist, palm, target, math.min(1.0, w * strength), strength)
+          if !follow.isZero then
+            val from = palm - wrist
+            val to   = HoldAttractors.rotateVector(from, follow.axis, follow.angleRad)
+            rotateBoneTowards(h, from, to)
+            moved = true
+      rememberApplied(h)
+    }
+    moved
+
+  /** Palm-position compensation: wrist position that puts this arm's palm site on its magnetic target, keeping the
+    * current (post-swivel / post-follow) palm offset. None if the arm has no wrist bone or no palm target.
+    */
+  private def compensatedPalmWrist(
+      r: Rig,
+      d: Dancer,
+      side: Hand,
+      b: ArmBones,
+      sites: Map[AttractorSite, Vec3],
+      weights: Map[MagnetPair, Double]
+  ): Option[Vec3] =
+    if b.wrist.isEmpty then None
+    else
+      for
+        (palmSite, target, _) <- palmTargetOf(d, side, sites, weights)
+        palm                  <- sites.get(palmSite)
+      yield HoldAttractors.compensatedWristTarget(chainOf(r, b).hand, palm, target)
+
+  /** Reads uncorrected source-pose world positions of all surface attractors on the visible rigs.
+    * Undoes any previous frame's spacing and restores animated base rotations so live hold detection never latches
+    * onto post-magnet IK poses. Safe to call right before applyAndShow on the same frame.
+    */
+  def sampleSourceSites(): Map[AttractorSite, Vec3] =
+    undoSpacing()
+    val sampledRigs = scala.collection.mutable.Map.empty[Dancer, RigInfo]
+    for d <- Seq(Dancer.Leader, Dancer.Follower); r <- rigOf(d) do
+      val frame = frameOf(r)
+      sampledRigs(d) = RigInfo(r, frame)
+      for side <- Seq(Hand.Left, Hand.Right); b <- bonesOf(r, side) do
+        restoreBase(b.upper)
+        restoreBase(b.fore)
+        rememberBase(b.upper)
+        rememberBase(b.fore)
+        b.clavicle.foreach { c =>
+          restoreBase(c)
+          rememberBase(c)
+          c.updateMatrixWorld(true)
+        }
+        b.wrist.foreach { h =>
+          restoreBase(h)
+          rememberBase(h)
+          h.updateMatrixWorld(true)
+        }
+        b.upper.updateMatrixWorld(true)
+    collectSites(sampledRigs.toMap)
+
   /** Applies magnetic hold attractors and stored manual arm corrections to the visible rigs, and places markers.
     * Call once per frame after posing.
     */
@@ -357,6 +488,7 @@ final class ArmEditView(
       autoSpacing: Boolean = true
   ): Unit =
     undoSpacing()
+    val cleanWeights = HoldAttractors.exclusiveHandWeights(magnetWeights)
     shown.clear()
     rigs.clear()
     val fig = figure()
@@ -373,6 +505,18 @@ final class ArmEditView(
         restoreBase(b.fore)
         rememberBase(b.upper)
         rememberBase(b.fore)
+        // clavicle (shoulder girdle): restore the animated base too, so the follow-through never accumulates
+        b.clavicle.foreach { c =>
+          restoreBase(c)
+          rememberBase(c)
+          c.updateMatrixWorld(true)
+        }
+        // wrist (hand bone): restore the animated base too, so the palm follow-through never accumulates
+        b.wrist.foreach { h =>
+          restoreBase(h)
+          rememberBase(h)
+          h.updateMatrixWorld(true)
+        }
         b.upper.updateMatrixWorld(true)
         baseArms((d, side)) = (r, b, chainOf(r, b), frame)
 
@@ -381,16 +525,21 @@ final class ArmEditView(
     lastBaseSites   = baseSites
 
     def solveNow(sites: Map[AttractorSite, Vec3], arms: Map[(Dancer, Hand), ArmChain]): MagnetSolveResult =
-      if magnetWeights.nonEmpty && magnetStrength > 1e-6 then
-        HoldAttractors.solve(sites, arms, magnetWeights, magnetStrength)
+      if cleanWeights.nonEmpty && magnetStrength > 1e-6 then
+        HoldAttractors.solve(sites, arms, cleanWeights, magnetStrength)
       else MagnetSolveResult.Empty
 
     var magnetRes = solveNow(baseSites, baseArms.view.mapValues(_._3).toMap)
     val displacement = HoldAttractors.maxHandDisplacement(magnetRes)
-    val spacing = HoldAttractors.spacingDelta(displacement, autoSpacing && magnetSettingsEnabled(magnetWeights))
+    // Reach-driven spacing: the handhold and arm comfort define the couple distance (no arbitrary cap, no pushing
+    // apart when the arms can already reach comfortably). Independent of magnet strength.
+    val spacing =
+      if magnetSettingsEnabled(cleanWeights) && magnetStrength > 1e-6 then
+        HoldAttractors.reachSpacing(baseSites, baseArms.view.mapValues(_._3).toMap, cleanWeights, autoSpacing)
+      else 0.0
     lastHandDisplacement = displacement
     lastSpacingDelta = spacing
-    if spacing > 1e-5 then
+    if math.abs(spacing) > 1e-5 then
       for
         lr <- visibleRigs.get(Dancer.Leader)
         fr <- visibleRigs.get(Dancer.Follower)
@@ -406,54 +555,217 @@ final class ArmEditView(
       magnetRes = solveNow(baseSites, baseArms.view.mapValues(_._3).toMap)
     lastMagnetResult = magnetRes
 
+    // Clavicle / shoulder-girdle follow-through: gently swing the clavicle so the shoulder joint moves toward the
+    // magnetic wrist target, then rebuild the arm chain from the shifted shoulder.
+    var clavicleMoved = false
+    for ((d, side), (r, b, source, frame)) <- baseArms.toVector do
+      b.clavicle match
+        case Some(c) =>
+          val manual = e.at(fig, d, side, t)
+          val off = magnetRes.offsetFor(d, side)
+          val follow =
+            if manual.hand.isDefined || off.isEmpty then HoldAttractors.ClavicleFollow.None
+            else
+              val pull = magnetRes.pairStats.filter(st => st.pair.usesArm(d, side)).map(_.weight).maxOption.getOrElse(0.0)
+              HoldAttractors.clavicleFollow(world(c), source, source.hand + off.get, pull, magnetStrength)
+          if !follow.isZero then
+            val from = source.shoulder - world(c)
+            val to   = HoldAttractors.rotateVector(from, follow.axis, follow.angleRad)
+            rotateBoneTowards(c, from, to)
+            clavicleMoved = true
+          rememberApplied(c)
+        case None => ()
+    if clavicleMoved then
+      for ((d, side), (r, b, _, frame)) <- baseArms.toVector do
+        b.upper.updateMatrixWorld(true)
+        baseArms((d, side)) = (r, b, chainOf(r, b), frame)
+      baseSites = collectSites(visibleRigs)
+      magnetRes = solveNow(baseSites, baseArms.view.mapValues(_._3).toMap)
+      lastMagnetResult = magnetRes
+
     for ((d, side), (r, b, source, frame)) <- baseArms do
       val solved = applyArmSolved(r, b, source, frame, e.at(fig, d, side, t), magnetRes.offsetFor(d, side))
       shown((d, side)) = solved
 
+    // Wrist / palm follow-through: turn each wrist so its palm site swings toward its magnetic target and rests flush.
+    if cleanWeights.nonEmpty && magnetStrength > 1e-6 then
+      val ikSites = collectSites(visibleRigs)
+      for ((d, side), (r, b, source, frame)) <- baseArms do
+        applyWristFollow(d, side, b, ikSites, cleanWeights, magnetStrength, e.at(fig, d, side, t).hand.isDefined)
+
     lastElbowSeat = None
-    val elbowW = magnetWeights.getOrElse(MagnetPair.ElbowUpperArm, 0.0) * magnetStrength
+    val elbowW = cleanWeights.getOrElse(MagnetPair.ElbowUpperArm, 0.0) * magnetStrength
     if elbowW > 1e-4 then
       for
         l <- shown.get((Dancer.Leader, Hand.Right))
         f <- shown.get((Dancer.Follower, Hand.Left))
         fb <- baseArms.get((Dancer.Follower, Hand.Left))
+        lb <- baseArms.get((Dancer.Leader, Hand.Right))
       do
-        val seat = HoldAttractors.seatFollowerElbow(l.chain, f.chain, elbowW)
-        lastElbowSeat = Some(seat)
-        val manual = e.at(fig, Dancer.Follower, Hand.Left, t)
-        if manual.elbow.isEmpty then
-          val (r, b, source, frame) = fb
-          val keptUpper = quatOf(b.upper)
-          val keptFore = quatOf(b.fore)
-          val beforeSites = collectSites(visibleRigs)
-          val beforeElbow = siteDistance(beforeSites, AttractorSite.LeaderRightUpperArmOuter, AttractorSite.FollowerLeftUpperArmInner)
-          val beforeShoulder = siteDistance(beforeSites, AttractorSite.FollowerLeftPalm, AttractorSite.LeaderRightShoulder)
-          // The first IK pass already turned these bones; restore the animated base so the second
-          // solve rotates from the source pose instead of compounding the first rotation.
-          restoreBase(b.upper)
-          restoreBase(b.fore)
-          b.upper.updateMatrixWorld(true)
-          val elbowOffset = seat.followerElbow - source.elbow
-          val again = applyArmSolved(r, b, source, frame, manual, magnetRes.offsetFor(Dancer.Follower, Hand.Left), Some(elbowOffset))
-          val seatedSites = collectSites(visibleRigs)
-          val seatedElbow = siteDistance(seatedSites, AttractorSite.LeaderRightUpperArmOuter, AttractorSite.FollowerLeftUpperArmInner)
-          val seatedShoulder = siteDistance(seatedSites, AttractorSite.FollowerLeftPalm, AttractorSite.LeaderRightShoulder)
-          val elbowWorse = beforeElbow >= 0 && seatedElbow > beforeElbow + 0.005
-          val shoulderWorse = beforeShoulder >= 0 && seatedShoulder > beforeShoulder + 0.02
-          if elbowWorse || shoulderWorse then
-            b.upper.quaternion.set(keptUpper._1, keptUpper._2, keptUpper._3, keptUpper._4)
-            b.fore.quaternion.set(keptFore._1, keptFore._2, keptFore._3, keptFore._4)
+        val mutual = HoldAttractors.seatMutualElbows(l.chain, f.chain, elbowW)
+        val followerOnly = HoldAttractors.seatFollowerElbow(l.chain, f.chain, elbowW)
+        val manualF = e.at(fig, Dancer.Follower, Hand.Left, t)
+        val manualL = e.at(fig, Dancer.Leader, Hand.Right, t)
+        val beforeSites = collectSites(visibleRigs)
+        val beforeElbow = siteDistance(beforeSites, AttractorSite.LeaderRightUpperArmOuter, AttractorSite.FollowerLeftUpperArmInner)
+        val beforeShoulder = siteDistance(beforeSites, AttractorSite.FollowerLeftPalm, AttractorSite.LeaderRightShoulder)
+        val beforeScapula = siteDistance(beforeSites, AttractorSite.LeaderRightPalm, AttractorSite.FollowerLeftShoulderBlade)
+
+        final case class Kept(
+            b: ArmBones,
+            upper: (Double, Double, Double, Double),
+            fore: (Double, Double, Double, Double),
+            wrist: Option[(Double, Double, Double, Double)]
+        )
+        def kept(b: ArmBones): Kept = Kept(b, quatOf(b.upper), quatOf(b.fore), b.wrist.map(quatOf))
+        def revert(k: Kept): Unit =
+          k.b.upper.quaternion.set(k.upper._1, k.upper._2, k.upper._3, k.upper._4)
+          k.b.fore.quaternion.set(k.fore._1, k.fore._2, k.fore._3, k.fore._4)
+          for h <- k.b.wrist; wq <- k.wrist do h.quaternion.set(wq._1, wq._2, wq._3, wq._4)
+          k.b.upper.updateMatrixWorld(true)
+          // keep the remembered "applied" rotations in sync, otherwise next frame's restoreBase would not
+          // recognise the reverted pose as ours and the correction would stick (e.g. when returning to 0 %)
+          rememberApplied(k.b.upper)
+          rememberApplied(k.b.fore)
+          k.b.wrist.foreach(rememberApplied)
+
+        def palmGap(sites: Map[AttractorSite, Vec3], a: AttractorSite, b: AttractorSite): Double = siteDistance(sites, a, b)
+
+        /** Re-solves the given arms from their (clavicle-adjusted) base chains with the seated elbow targets, then runs
+          * the wrist / palm follow-through and, if a palm was dragged off its contact by the swivel, re-anchors the palm
+          * by compensating the wrist IK target with the updated palm offset (palm - wrist).
+          */
+        def trySeat(seat: HoldAttractors.ElbowSeat, moveLeader: Boolean, moveFollower: Boolean): Option[(Map[AttractorSite, Vec3], ShownArm, ShownArm)] =
+          val keptL = kept(lb._2)
+          val keptF = kept(fb._2)
+          var newL = l
+          var newF = f
+          def solveLeader(handWorld: Option[Vec3]): Unit =
+            val (r, b, source, frame) = lb
+            restoreBase(b.upper)
+            restoreBase(b.fore)
+            b.wrist.foreach(restoreBase)
             b.upper.updateMatrixWorld(true)
-            shown((Dancer.Follower, Hand.Left)) = f
-            lastElbowSeat = Some(seat.copy(followerElbow = f.chain.elbow, afterDistance = beforeElbow, elbowAbove = f.chain.elbow.y + 1e-6 >= seat.leaderSite.y))
-          else shown((Dancer.Follower, Hand.Left)) = again
+            val handOff = handWorld.map(_ - source.hand).orElse(magnetRes.offsetFor(Dancer.Leader, Hand.Right))
+            newL = applyArmSolved(r, b, source, frame, manualL, handOff, Some(seat.leaderElbow - source.elbow))
+          def solveFollower(handWorld: Option[Vec3]): Unit =
+            val (r, b, source, frame) = fb
+            restoreBase(b.upper)
+            restoreBase(b.fore)
+            b.wrist.foreach(restoreBase)
+            b.upper.updateMatrixWorld(true)
+            val handOff = handWorld.map(_ - source.hand).orElse(magnetRes.offsetFor(Dancer.Follower, Hand.Left))
+            newF = applyArmSolved(r, b, source, frame, manualF, handOff, Some(seat.followerElbow - source.elbow))
+          def followWrists(): Unit =
+            val st = collectSites(visibleRigs)
+            if moveLeader then
+              applyWristFollow(Dancer.Leader, Hand.Right, lb._2, st, cleanWeights, magnetStrength, manualL.hand.isDefined)
+            if moveFollower then
+              applyWristFollow(Dancer.Follower, Hand.Left, fb._2, st, cleanWeights, magnetStrength, manualF.hand.isDefined)
+          if moveLeader then solveLeader(None)
+          if moveFollower then solveFollower(None)
+          followWrists()
+          var seatedSites = collectSites(visibleRigs)
+          val shoulderGap = palmGap(seatedSites, AttractorSite.FollowerLeftPalm, AttractorSite.LeaderRightShoulder)
+          val scapulaGap  = palmGap(seatedSites, AttractorSite.LeaderRightPalm, AttractorSite.FollowerLeftShoulderBlade)
+          val shoulderOff = beforeShoulder >= 0 && shoulderGap > beforeShoulder + 0.003
+          val scapulaOff  = beforeScapula >= 0 && scapulaGap > beforeScapula + 0.003
+          // Keep the uncompensated seating as a candidate: compensation re-solves the arm IK and can move the elbow.
+          final case class Cand(sites: Map[AttractorSite, Vec3], l: ShownArm, f: ShownArm, elbow: Double, ok: Boolean)
+          def candidate(sites: Map[AttractorSite, Vec3]): Cand =
+            val el = siteDistance(sites, AttractorSite.LeaderRightUpperArmOuter, AttractorSite.FollowerLeftUpperArmInner)
+            val sh = siteDistance(sites, AttractorSite.FollowerLeftPalm, AttractorSite.LeaderRightShoulder)
+            val sc = siteDistance(sites, AttractorSite.LeaderRightPalm, AttractorSite.FollowerLeftShoulderBlade)
+            val elbowBetter = beforeElbow >= 0 && el >= 0 && el < beforeElbow - 0.001
+            // Palm contacts must not get worse through elbow seating (tight tolerance keeps strength monotonic).
+            val shoulderWorse = beforeShoulder >= 0 && sh > beforeShoulder + 0.003
+            val scapulaWorse  = beforeScapula >= 0 && sc > beforeScapula + 0.003
+            Cand(sites, newL, newF, el, elbowBetter && !shoulderWorse && !scapulaWorse)
+          val plain = candidate(seatedSites)
+          var best: Option[Cand] = if plain.ok then Some(plain) else None
+          var plainKept: Option[(Kept, Kept)] = None
+          if shoulderOff || scapulaOff then
+            // Palm-position compensation: refine the wrist target by the updated palm offset so the palm stays anchored.
+            val compL =
+              if moveLeader && scapulaOff && manualL.hand.isEmpty then
+                compensatedPalmWrist(lb._1, Dancer.Leader, Hand.Right, lb._2, seatedSites, cleanWeights)
+              else None
+            val compF =
+              if moveFollower && shoulderOff && manualF.hand.isEmpty then
+                compensatedPalmWrist(fb._1, Dancer.Follower, Hand.Left, fb._2, seatedSites, cleanWeights)
+              else None
+            if compL.isDefined || compF.isDefined then
+              plainKept = Some((kept(lb._2), kept(fb._2)))
+              if compL.isDefined then solveLeader(compL)
+              if compF.isDefined then solveFollower(compF)
+              followWrists()
+              seatedSites = collectSites(visibleRigs)
+              val comp = candidate(seatedSites)
+              if comp.ok && best.forall(b => comp.elbow < b.elbow - 1e-6) then best = Some(comp)
+              else if best.isDefined then
+                // the uncompensated seating is the better valid candidate: restore it
+                plainKept.foreach { (kl, kf) => revert(kl); revert(kf) }
+                newL = plain.l
+                newF = plain.f
+          best match
+            case Some(c) => Some((c.sites, c.l, c.f))
+            case None =>
+              revert(keptL)
+              revert(keptF)
+              None
 
-    // Pass 4: collect post-IK surface site positions and update visual markers.
-    val afterSites = collectSites(visibleRigs)
-    lastAfterSites = afterSites
+        val canMoveF = manualF.elbow.isEmpty
+        val canMoveL = manualL.elbow.isEmpty
+        // A large elbow swivel can twist the forearm / hand and drag a palm off its contact. Try the full mutual
+        // seat first, then progressively smaller fractions of it, then follower-only seating (full and partial).
+        def partial(seat: HoldAttractors.ElbowSeat, t: Double): HoldAttractors.ElbowSeat =
+          if t >= 1.0 then seat
+          else
+            seat.copy(
+              followerElbow = f.chain.elbow.lerp(seat.followerElbow, t),
+              leaderElbow = l.chain.elbow.lerp(seat.leaderElbow, t)
+            )
+        val fractions = Seq(1.0, 0.8, 0.6, 0.45, 0.3, 0.2)
+        val keptL0 = kept(lb._2)
+        val keptF0 = kept(fb._2)
+        // Evaluate every candidate seating and keep the valid one with the smallest elbow gap (ties: the larger
+        // fraction, i.e. the first found), so a partial seat never wins over a tighter full seat.
+        final case class Attempt(seat: HoldAttractors.ElbowSeat, sites: Map[AttractorSite, Vec3], l: ShownArm, f: ShownArm, elbow: Double, keptL: Kept, keptF: Kept)
+        def attempts(seat: HoldAttractors.ElbowSeat, moveLeader: Boolean, moveFollower: Boolean): Option[Attempt] =
+          var best: Option[Attempt] = None
+          for t <- fractions do
+            val ps = partial(seat, t)
+            trySeat(ps, moveLeader, moveFollower).foreach { (sites, nl, nf) =>
+              val el = siteDistance(sites, AttractorSite.LeaderRightUpperArmOuter, AttractorSite.FollowerLeftUpperArmInner)
+              if best.forall(b => el < b.elbow - 1e-6) then best = Some(Attempt(ps, sites, nl, nf, el, kept(lb._2), kept(fb._2)))
+            }
+            revert(keptL0)
+            revert(keptF0)
+          best.foreach { b =>
+            revert(b.keptL)
+            revert(b.keptF)
+          }
+          best
+        val attempt =
+          attempts(mutual, moveLeader = canMoveL, moveFollower = canMoveF)
+            .orElse(if canMoveF then attempts(followerOnly, moveLeader = false, moveFollower = true) else None)
+        attempt match
+          case Some(Attempt(seat, sites, newL, newF, _, _, _)) =>
+            shown((Dancer.Leader, Hand.Right)) = newL
+            shown((Dancer.Follower, Hand.Left)) = newF
+            val d = siteDistance(sites, AttractorSite.LeaderRightUpperArmOuter, AttractorSite.FollowerLeftUpperArmInner)
+            lastElbowSeat = Some(seat.copy(followerElbow = newF.chain.elbow, leaderElbow = newL.chain.elbow, afterDistance = d,
+              elbowAbove = newF.chain.elbow.y + 1e-6 >= HoldAttractors.leaderElbowMagnet(newL.chain).y))
+          case None =>
+            lastElbowSeat = Some(mutual.copy(followerElbow = f.chain.elbow, leaderElbow = l.chain.elbow, afterDistance = beforeElbow,
+              elbowAbove = f.chain.elbow.y + 1e-6 >= HoldAttractors.leaderElbowMagnet(l.chain).y))
 
-    val activePairs = magnetWeights.filter(_._2 > 1e-4).keySet
+    // Pass 4: collect post-IK surface site positions only when markers are visible (computed lazily for magnetStatus).
+    val activePairs = cleanWeights.filter(_._2 > 1e-4).keySet
     val drawMagnets = showMagnetMarkers && activePairs.nonEmpty
+    lastVisibleRigs = visibleRigs
+    val afterSites = if drawMagnets then collectSites(visibleRigs) else Map.empty[AttractorSite, Vec3]
+    lastAfterSites = afterSites
     val activeSites = activePairs.flatMap(p => Seq(p.a, p.b))
     AttractorSite.All.foreach { site =>
       val m = magnetMarkers(site)
@@ -538,6 +850,7 @@ final class ArmEditView(
       case _                    => -1.0
 
   def magnetStatus(): js.Dynamic =
+    if lastAfterSites.isEmpty && lastVisibleRigs.nonEmpty then lastAfterSites = collectSites(lastVisibleRigs)
     val pairsArr = js.Array(lastMagnetResult.pairStats.map { st =>
       val liveAfter = (lastAfterSites.get(st.pair.a), lastAfterSites.get(st.pair.b)) match
         case (Some(pa), Some(pb)) => pa.distance(pb)

@@ -10,9 +10,9 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
     durationSeconds = 339 / (30000.0 / 1001), fps = 30000.0 / 1001, source = CaptureSource.FlowHmrClothed)
   private val base = BasicStep.figure(Position.Closed).capturedFrom(clip, firstCountAt = 1.161, secondsPerCount = 0.3111)
 
-  test("the default settings are FlowHMR (Clothed, Capture) with full clip looped") {
+  test("the default settings are PromptHMR (Clothed, Capture) with full clip looped") {
     val d = CaptureSettings.Default
-    d.model shouldBe BodyModel.FlowHmrClothedCapture
+    d.model shouldBe BodyModel.PromptHmrClothedCapture
     d.active shouldBe true
     d.isFullClip(4) shouldBe true
     (d.once, d.mirrored, d.phase, d.fromChoice, d.toChoice) shouldBe ((false, false, 0.0, None, None))
@@ -29,7 +29,7 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
       "FlowHMR (Clothed, Capture)",
       "PromptHMR (Clothed, Capture)"
     )
-    BodyModel.Default shouldBe BodyModel.FlowHmrClothedCapture
+    BodyModel.Default shouldBe BodyModel.PromptHmrClothedCapture
     BodyModel.values.foreach(m => BodyModel.parse(m.id.toUpperCase) shouldBe Some(m))
     // removed/unknown models do not parse and fall back to Default
     for removed <- List("smplx-dsl", "gvhmr", "standin", "smplx", "smplx-clothed-capture", "smplh", "flowhmr-smplh", "mhr") do
@@ -47,8 +47,8 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
     CaptureSettings.withQueryOverride(start, "?cm=mannequin").model shouldBe BodyModel.Mannequin
     CaptureSettings.withQueryOverride(start, "?silent=1&body=smplx-clothed").model shouldBe BodyModel.SmplxClothed
     CaptureSettings.withQueryOverride(CaptureSettings(BodyModel.Mannequin), "?cm=flowhmr-clothed").model shouldBe BodyModel.FlowHmrClothedCapture
-    CaptureSettings.withQueryOverride(CaptureSettings(BodyModel.Mannequin), "?cm=gvhmr").model shouldBe BodyModel.FlowHmrClothedCapture
-    CaptureSettings.withQueryOverride(CaptureSettings(BodyModel.SmplxClothed), "?body=smplx-dsl").model shouldBe BodyModel.FlowHmrClothedCapture
+    CaptureSettings.withQueryOverride(CaptureSettings(BodyModel.Mannequin), "?cm=gvhmr").model shouldBe BodyModel.PromptHmrClothedCapture
+    CaptureSettings.withQueryOverride(CaptureSettings(BodyModel.SmplxClothed), "?body=smplx-dsl").model shouldBe BodyModel.PromptHmrClothedCapture
   }
 
   test("SMPL-X Neutral (Clothed) is a procedural body: DSL transport, no capture, no mannequins") {
@@ -196,13 +196,14 @@ class CaptureSettingsSpec extends AnyFunSuite with Matchers:
     CaptureSettings.decodeParts(kv) shouldBe s
     val s2 = CaptureSettings(BodyModel.FlowHmrClothedCapture).withEightCountRange(2)
     val kv2 = CaptureSettings.encodeParts(s2).map { p => val a = p.split("=", 2); a(0) -> a(1) }.toMap
-    kv2 shouldBe Map("cf" -> "9", "ct" -> "16")
+    // FlowHMR is no longer the default, so it is written explicitly and survives a reload
+    kv2 shouldBe Map("cm" -> "flowhmr-clothed", "cf" -> "9", "ct" -> "16")
     CaptureSettings.decodeParts(kv2) shouldBe s2
     // legacy cb key still decodes cleanly (removed cm falls back to Default)
     CaptureSettings.decodeParts(Map("cm" -> "flowhmr-clothed", "cf" -> "5", "ct" -> "8", "cb" -> "2")) shouldBe
       CaptureSettings(BodyModel.FlowHmrClothedCapture).withRange(13, 16)
     CaptureSettings.decodeParts(Map("cm" -> "gvhmr", "cb" -> "3")) shouldBe
-      CaptureSettings(BodyModel.FlowHmrClothedCapture).withEightCountRange(3)
+      CaptureSettings(BodyModel.PromptHmrClothedCapture).withEightCountRange(3)
     CaptureSettings.decodeParts(Map("cm" -> "bogus", "cf" -> "x", "ct" -> "y", "cp" -> "NaN")) shouldBe CaptureSettings.Default
   }
 
@@ -211,7 +212,7 @@ class TransportCaptureSpec extends AnyFunSuite with Matchers:
     source = CaptureSource.FlowHmrClothed)
   private val base = BasicStep.figure(Position.Closed).capturedFrom(clip, firstCountAt = 1.161, secondsPerCount = 0.3111)
 
-  test("a Transport defaults to FlowHMR (Clothed, Capture) and keeps goToCount behavior") {
+  test("a Transport defaults to PromptHMR (Clothed, Capture) and keeps goToCount behavior") {
     Transport() shouldBe Transport(false, 0.0, None, CaptureSettings.Default)
     Transport().capture.active shouldBe true
     Transport(playing = true, beat = 5.2).goToCount(3) shouldBe Transport(playing = false, beat = 2.0)
@@ -250,7 +251,7 @@ class TransportCaptureSpec extends AnyFunSuite with Matchers:
   }
 
 class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
-  test("a default state omits cm= and round-trips to FlowHMR (Clothed, Capture)") {
+  test("a default state omits cm= and round-trips to PromptHMR (Clothed, Capture)") {
     PlaybackState.encode(PlaybackState.Default) should not include ("cm=")
     PlaybackState.decode(PlaybackState.encode(PlaybackState.Default)).map(_.capture) shouldBe Some(CaptureSettings.Default)
   }
@@ -262,10 +263,10 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
       PlaybackState.decode(PlaybackState.encode(s)) shouldBe Some(s)
   }
 
-  test("an old stored state (no capture keys or removed model id) decodes to FlowHMR (Clothed, Capture)") {
+  test("an old stored state (no capture keys or removed model id) decodes to PromptHMR (Clothed, Capture)") {
     PlaybackState.decode("v1;bpm=170.0;beat=2.0;timing=On1;figure=Basic;cam=").map(_.capture) shouldBe Some(CaptureSettings.Default)
-    PlaybackState.decode("v1;bpm=138.0;beat=2.0;timing=On1;figure=Basic;cam=;cm=gvhmr").map(_.capture.model) shouldBe Some(BodyModel.FlowHmrClothedCapture)
-    PlaybackState.decode("v1;bpm=138.0;beat=2.0;timing=On1;figure=Basic;cam=;cm=smplx-clothed-capture").map(_.capture.model) shouldBe Some(BodyModel.FlowHmrClothedCapture)
+    PlaybackState.decode("v1;bpm=138.0;beat=2.0;timing=On1;figure=Basic;cam=;cm=gvhmr").map(_.capture.model) shouldBe Some(BodyModel.PromptHmrClothedCapture)
+    PlaybackState.decode("v1;bpm=138.0;beat=2.0;timing=On1;figure=Basic;cam=;cm=smplx-clothed-capture").map(_.capture.model) shouldBe Some(BodyModel.PromptHmrClothedCapture)
   }
 
   test("FlowHMR (Clothed, Capture) plays the captured takes on the clothed bodies") {
@@ -284,17 +285,17 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
       CaptureTake.CrossbodyLead.availableOn(m) shouldBe (m == BodyModel.FlowHmrClothedCapture || m == BodyModel.PromptHmrClothedCapture)
     for m <- BodyModel.values do
       CaptureTake.modelFor(CaptureTake.CrossbodyLead, m) shouldBe
-        (if m == BodyModel.PromptHmrClothedCapture then BodyModel.PromptHmrClothedCapture else BodyModel.FlowHmrClothedCapture)
+        (if m == BodyModel.FlowHmrClothedCapture then BodyModel.FlowHmrClothedCapture else BodyModel.PromptHmrClothedCapture)
   }
 
-  test("withTake switches to FlowHMR (Clothed, Capture) for capture-only takes; procedural models reset to BasicStep") {
+  test("withTake switches to PromptHMR (Clothed, Capture) for capture-only takes; procedural models reset to BasicStep") {
     val fromClothed = CaptureSettings(BodyModel.SmplxClothed).withTake(CaptureTake.CrossbodyLead)
-    (fromClothed.model, fromClothed.take) shouldBe ((BodyModel.FlowHmrClothedCapture, CaptureTake.CrossbodyLead))
+    (fromClothed.model, fromClothed.take) shouldBe ((BodyModel.PromptHmrClothedCapture, CaptureTake.CrossbodyLead))
     val fromMannequin = CaptureSettings(BodyModel.Mannequin).withTake(CaptureTake.CrossbodyLead)
-    (fromMannequin.model, fromMannequin.take) shouldBe ((BodyModel.FlowHmrClothedCapture, CaptureTake.CrossbodyLead))
+    (fromMannequin.model, fromMannequin.take) shouldBe ((BodyModel.PromptHmrClothedCapture, CaptureTake.CrossbodyLead))
     fromClothed.withModel(BodyModel.SmplxClothed).take shouldBe CaptureTake.BasicStep
     fromClothed.withModel(BodyModel.Mannequin).take shouldBe CaptureTake.BasicStep
-    fromClothed.withTake(CaptureTake.BasicStep) shouldBe CaptureSettings(BodyModel.FlowHmrClothedCapture)
+    fromClothed.withTake(CaptureTake.BasicStep) shouldBe CaptureSettings(BodyModel.PromptHmrClothedCapture)
     fromClothed.videoWall shouldBe true
   }
 
@@ -370,7 +371,7 @@ class PlaybackStateCaptureSpec extends AnyFunSuite with Matchers:
     m.source shouldBe Some(salsa.dsl.CaptureSource.PromptHmrClothed)
     BodyModel.ofSource(salsa.dsl.CaptureSource.PromptHmrClothed) shouldBe m
     BodyModel.parse("PROMPTHMR-CLOTHED") shouldBe Some(m)
-    BodyModel.Default shouldBe BodyModel.FlowHmrClothedCapture
+    BodyModel.Default shouldBe BodyModel.PromptHmrClothedCapture
     CaptureSettings.withQueryOverride(CaptureSettings.Default, "?cm=prompthmr-clothed").model shouldBe m
     CaptureSettings.withQueryOverride(CaptureSettings.Default, "?body=prompthmr-clothed").model shouldBe m
     val st = PlaybackState.Default.copy(capture = CaptureSettings(m))

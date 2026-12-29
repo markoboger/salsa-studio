@@ -33,8 +33,25 @@ final case class PlaybackState(
 )
 
 object PlaybackState:
-  val StorageKey: String = "salsa-studio:playback"
+  /** Versioned (v4, 2026-12-27): every page load (also a hard reload) starts with Body = PromptHMR. Older keys are
+    * dropped; the state under this key still restores clip, beat, camera etc., but never the Body.
+    */
+  val StorageKey: String = "salsa-studio:playback:v4"
+  val LegacyStorageKeys: List[String] =
+    List("salsa-studio:playback", "salsa-studio:playback:v2", "salsa-studio:playback:v3")
   val Default: PlaybackState = PlaybackState(Tempo.Default, 0, Timing.On1, "", None)
+
+  /** The Body of a fresh start (no state stored under StorageKey): PromptHMR (Clothed, Capture). */
+  val StartupBody: BodyModel = BodyModel.PromptHmrClothedCapture
+
+  /** The playback state a page load starts from: the state stored under StorageKey if it decodes (clip, beat,
+    * camera, ...), otherwise a fresh start; in both cases with Body = StartupBody (PromptHMR). A Body chosen
+    * earlier in the tab (e.g. FlowHMR) is not restored by a reload. `stored` is the raw sessionStorage value
+    * under StorageKey. A URL parameter cm/body can still pick another Body afterwards.
+    */
+  def startup(stored: Option[String]): PlaybackState =
+    val base = stored.flatMap(decode).getOrElse(Default)
+    base.copy(capture = base.capture.withModel(StartupBody))
 
   private def escape(s: String): String =
     s.replace("%", "%25").replace(";", "%3B").replace("=", "%3D")

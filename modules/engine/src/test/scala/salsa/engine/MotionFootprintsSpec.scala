@@ -261,3 +261,47 @@ class MotionFootprintsSpec extends AnyFunSuite with Matchers:
     val lStance = prints.find(p => p.dancer == Dancer.Leader && p.stance).get
     lStance.foot shouldBe Foot.Right
     lStance.counts should contain (5)
+
+  test("steppingStanceSoleAtBeat rescues a late-departing stepping foot to its post-step landed position and yaw"):
+    // 30 fps, spc = 0.40 s (12 frames per count). Beat tick at t = 0.40 s (frame 12).
+    // Foot is still resting on the previous spot (0, 0, yaw = 0) through frame 14, then lifts and moves
+    // rapidly across frames 15..18 to land and settle at (0.30, 0.15, yaw = 0.8) on frames 19..24.
+    val fps = 30.0
+    val samples = (0 to 25).map { f =>
+      if f <= 14 then SoleMark(Vec2(0.0, 0.0), 0.0, 0.0)
+      else if f < 19 then
+        val u = (f - 14).toDouble / 5.0
+        SoleMark(Vec2(0.30 * u, 0.15 * u), 0.8 * u, 0.06 * math.sin(math.Pi * u))
+      else SoleMark(Vec2(0.30, 0.15), 0.8, 0.0)
+    }
+    val prev = SoleMark(Vec2(0.0, 0.0), 0.0, 0.0)
+    val base = MotionFootprints.stanceSoleAtBeat(samples, fps, beatTime = 0.40, secondsPerCount = 0.40)
+    val stepped = MotionFootprints.steppingStanceSoleAtBeat(samples, fps, beatTime = 0.40, secondsPerCount = 0.40, prevMark = Some(prev))
+    // Without stepping awareness, stanceSoleAtBeat snaps to the pre-step spot
+    (base.center - prev.center).length should be < 0.02
+    // With stepping awareness, steppingStanceSoleAtBeat lands on the post-step spot and yaw
+    (stepped.center - Vec2(0.30, 0.15)).length should be < 0.02
+    math.abs(stepped.yaw - 0.8) should be < 0.05
+
+  test("steppingStanceSoleAtBeat keeps a genuinely stationary foot unchanged"):
+    val fps = 30.0
+    val samples = Vector.fill(26)(SoleMark(Vec2(0.10, -0.05), 0.25, 0.0))
+    val prev = SoleMark(Vec2(0.10, -0.05), 0.25, 0.0)
+    val res = MotionFootprints.steppingStanceSoleAtBeat(samples, fps, beatTime = 0.40, secondsPerCount = 0.40, prevMark = Some(prev))
+    res shouldBe MotionFootprints.stanceSoleAtBeat(samples, fps, beatTime = 0.40, secondsPerCount = 0.40)
+
+  test("captured footprints with steppingSoleAt align the decoded stepping foot and preserve count 1 when beat is bar start"):
+    def baseSoles(d: Dancer, f: Foot, k: Int): SoleMark =
+      val x = (if d == Dancer.Leader then -0.2 else 0.2) + (if f == Foot.Left then 0.08 else -0.08)
+      SoleMark(Vec2(x, 0.0), 0.0, 0.0)
+    val refined: (Dancer, Foot, Int, SoleMark) => SoleMark = (d, f, k, prev) =>
+      if d == Dancer.Leader && f == Foot.Right && k == 1 then SoleMark(Vec2(prev.center.x, 0.35), 0.6, 0.0)
+      else baseSoles(d, f, k)
+    val prints = MotionFootprints.captured("BasicStep", 0.0, baseSoles, steppingSoleAt = Some(refined))
+    // Count 1 is marked stance = true at beat 0.0, yet remains present in prints for both dancers
+    prints.filter(p => p.dancer == Dancer.Leader && p.beats.contains(0)).map(_.foot) shouldBe Vector(Foot.Left)
+    prints.filter(p => p.dancer == Dancer.Follower && p.beats.contains(0)).map(_.foot) shouldBe Vector(Foot.Right)
+    // Count 2 (beat 1, Leader Right) uses the refined landed position and yaw
+    val c2 = prints.find(p => p.dancer == Dancer.Leader && p.beats.contains(1)).get
+    c2.center.z shouldBe 0.35 +- 1e-6
+    c2.yaw shouldBe 0.6 +- 1e-6

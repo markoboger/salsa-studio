@@ -1,0 +1,104 @@
+{
+  "timestamp": "2026-12-26T13:52:59.570Z",
+  "staticReport": {
+    "summary": {
+      "lod6": 6,
+      "promptHmr": 237,
+      "gvhmr": 83
+    },
+    "failures": [],
+    "warnings": [
+      {
+        "clip": "yt:dance_dojo_on1:46",
+        "check": "prompthmr_span_vs_dur_warn",
+        "detail": {
+          "span": 32.6326,
+          "dur": 32.1655,
+          "diff": 0.4671
+        }
+      },
+      {
+        "clip": "yt:ekuRErhF_l4:23",
+        "check": "missing_from_gvhmr_index",
+        "detail": "present in PromptHMR only"
+      }
+    ]
+  },
+  "browserReport": {
+    "totalClips": 243,
+    "passedClips": 242,
+    "failedClips": [
+      {
+        "opt": "yt:ekuRErhF_l4:37",
+        "ok": false,
+        "errs": [
+          "visible_scenes:0",
+          "missing_footprints:0"
+        ],
+        "fpCount": 0,
+        "capLoadedCount": 1,
+        "state": "loading"
+      }
+    ],
+    "stressResults": {
+      "smplxToExtraClip": [
+        {
+          "opt": "yt:dance_dojo_on1:01",
+          "model": "smplx-clothed",
+          "capVis": true,
+          "smplxVis": false,
+          "fpCount": 12,
+          "ok": true,
+          "errs": []
+        },
+        {
+          "opt": "yt:library_of_dance_more:ats",
+          "model": "smplx-clothed",
+          "capVis": true,
+          "smplxVis": false,
+          "fpCount": 7,
+          "ok": true,
+          "errs": []
+        }
+      ],
+      "rapidSwitch": {
+        "ok": true,
+        "errs": [],
+        "final": {
+          "asset": "mocap/training_prompthmr/dance_dojo_on1/02_i0rQ3YlkgDw_Salsa_Dancing_Basic_Steps_for_Beginners__prompthmr_smplx_clothed.glb",
+          "state": "ready",
+          "capVisibleScenes": 1,
+          "fpCount": 12
+        }
+      },
+      "playbackSync": [
+        {
+          "cid": "yt:K9jNJCZ420E:02",
+          "startPos": 0,
+          "maxAbsDrift": 0.108,
+          "driftChecks": 5,
+          "ok": true,
+          "errs": []
+        },
+        {
+          "cid": "yt:dance_dojo_on1:01",
+          "startPos": 0,
+          "maxAbsDrift": 0.25,
+          "driftChecks": 5,
+          "ok": true,
+          "errs": []
+        },
+        {
+          "cid": "yt:library_of_dance_more:ats",
+          "startPos": 0,
+          "maxAbsDrift": 0.228,
+          "driftChecks": 5,
+          "ok": true,
+          "errs": []
+        }
+      ]
+    },
+    "consoleErrors": [],
+    "pageExceptions": []
+  }
+}

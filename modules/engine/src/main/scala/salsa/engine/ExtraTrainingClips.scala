@@ -18,13 +18,15 @@ final case class ExtraClipMeta(
 object ExtraTrainingClips:
   val DanceDojo: String      = "Dance Dojo"
   val LibraryOfDance: String = YoutubeTrainingClips.LibraryOfDance
+  val Salsaventura: String   = "Salsaventura"
 
   val DanceDojoPrefix: String      = "yt:dance_dojo_on1:"
   val LibraryOfDancePrefix: String = "yt:library_of_dance_more:"
+  val SalsaventuraPrefix: String   = "yt:salsaventura:"
 
   /** True for clip ids of the extra batches, which only have a PromptHMR GLB (no GVHMR GLB). */
   def isExtraClipId(id: String): Boolean =
-    id != null && (id.startsWith(DanceDojoPrefix) || id.startsWith(LibraryOfDancePrefix))
+    id != null && (id.startsWith(DanceDojoPrefix) || id.startsWith(LibraryOfDancePrefix) || id.startsWith(SalsaventuraPrefix))
 
   val Catalog: Vector[ExtraClipMeta] = Vector(
     ExtraClipMeta("yt:dance_dojo_on1:01", "FjuphdzCM48", DanceDojo, 1, "01_FjuphdzCM48_Basic_Salsa_Steps_for_Beginners_On1_Side", "Basic Salsa Steps for Beginners On1 - Side Basic & Front-Back Basic", Some("Beginner Salsa Moves On1"), 38.0),
@@ -192,6 +194,52 @@ object ExtraTrainingClips:
     ExtraClipMeta("yt:library_of_dance_more:lba", "khod6SpDp98", LibraryOfDance, 78, "salsa_lba_Basic", "Basic", None, 0.0),
     ExtraClipMeta("yt:library_of_dance_more:lcs", "MOcuVMcUZj4", LibraryOfDance, 79, "salsa_lcs_Cross_Body_Transition", "Cross-Body Transition", None, 0.0),
     ExtraClipMeta("yt:library_of_dance_more:btb", "-vUSxvUI-FU", LibraryOfDance, 80, "salsa_btb_Behind_the_Back_Hand_Change", "Behind-the-Back Hand Change", None, 0.0),
+    ExtraClipMeta("yt:salsaventura:01", "wV8cDpJa2f4", Salsaventura, 1, "01_wV8cDpJa2f4_Salsa_Beginners_1_Salsa_Basic_Step_for_the_Absol", "Salsa Basic Step for the Absolute Beginner", Some("Salsaventura Beginners 1"), 240.4),
+    ExtraClipMeta("yt:salsaventura:02", "p7Ns9DY7U70", Salsaventura, 2, "02_p7Ns9DY7U70_Salsa_Beginners_1_Single_Right_Turn_for_the_Abso", "Single Right Turn for the Absolute Beginner", Some("Salsaventura Beginners 1"), 308.2),
+    ExtraClipMeta("yt:salsaventura:03", "hl-S_ovXl0c", Salsaventura, 3, "03_hl-S_ovXl0c_Salsa_Beginners_1_Cross_Body_Lead_for_the_Absolu", "Cross Body Lead for the Absolute Beginner", Some("Salsaventura Beginners 1"), 391.0),
+    ExtraClipMeta("yt:salsaventura:04", "ZwlVUOLXzZo", Salsaventura, 4, "04_ZwlVUOLXzZo_Salsa_Beginners_1_Cross_Body_Lead_with_a_Single", "Cross Body Lead with a Single Right Turn for the Ladies", Some("Salsaventura Beginners 1"), 258.1),
+    ExtraClipMeta("yt:salsaventura:05", "BuixLDzJ2qE", Salsaventura, 5, "05_BuixLDzJ2qE_Salsa_Beginners_1_Single_Right_Turn_Single_Left", "Single Right Turn & Single Left Turn for Men", Some("Salsaventura Beginners 1"), 274.9),
+    ExtraClipMeta("yt:salsaventura:06", "PjlBNkSPGY4", Salsaventura, 6, "06_PjlBNkSPGY4_Salsa_Beginners_2_Cross_Body_Turn_Inside_Detaile", "Cross Body Turn Inside", Some("Salsaventura Beginners 2"), 470.0),
+    ExtraClipMeta("yt:salsaventura:07", "BI57h1R_0LY", Salsaventura, 7, "07_BI57h1R_0LY_Salsa_Beginners_2_Salsa_Shouldercheck_Detailed_e", "Salsa Shouldercheck", Some("Salsaventura Beginners 2"), 531.0),
+    ExtraClipMeta("yt:salsaventura:08", "Cb_dRVfA4VU", Salsaventura, 8, "08_Cb_dRVfA4VU_Salsa_Beginners_2_The_Butterfly_Move_How_to_Make", "The Butterfly Move - How to Make the Lady Shine on the Dancefloor", Some("Salsaventura Beginners 2"), 345.1),
+    ExtraClipMeta("yt:salsaventura:09", "8YPeJonETeY", Salsaventura, 9, "09_8YPeJonETeY_Salsa_Beginners_2_Salsa_Policeman_Detailed_infor", "Salsa Policeman", Some("Salsaventura Beginners 2"), 478.0),
+    ExtraClipMeta("yt:salsaventura:10", "RNytufhXbvc", Salsaventura, 10, "10_RNytufhXbvc_Salsa_Beginners_2_Pull_Across_1_The_Move_that_ad", "Pull Across #1 - The Move that adds a New Dimension for Men on the Dancefloor", Some("Salsaventura Beginners 2"), 234.0),
+    ExtraClipMeta("yt:salsaventura:11", "amXRctJw8S8", Salsaventura, 11, "11_amXRctJw8S8_Salsa_Beginners_3_The_Reversed_Cross_Body_Turn", "The Reversed Cross Body Turn", Some("Salsaventura Beginners 3"), 444.8),
+    ExtraClipMeta("yt:salsaventura:12", "OP3UmX71n88", Salsaventura, 12, "12_OP3UmX71n88_Salsa_Beginners_3_Sombrero_with_a_Cross_Body_Tur", "Sombrero with a Cross Body Turn Inside Shouldercheck", Some("Salsaventura Beginners 3"), 319.5),
+    ExtraClipMeta("yt:salsaventura:13", "ifr671vcim4", Salsaventura, 13, "13_ifr671vcim4_Salsa_Beginners_3_The_Enchufa_Enchufle", "The Enchufa | Enchufle", Some("Salsaventura Beginners 3"), 408.8),
+    ExtraClipMeta("yt:salsaventura:14", "ZOP9yjVvOEw", Salsaventura, 14, "14_ZOP9yjVvOEw_Salsa_Beginners_3_Box_1", "Box 1", Some("Salsaventura Beginners 3"), 545.9),
+    ExtraClipMeta("yt:salsaventura:15", "fZ7IaidNaME", Salsaventura, 15, "15_fZ7IaidNaME_Salsa_Beginners_3_Box_3_A_Simple_and_Surprising", "Box #3 - A Simple and Surprising Move", Some("Salsaventura Beginners 3"), 249.6),
+    ExtraClipMeta("yt:salsaventura:16", "S96OjCxB0DE", Salsaventura, 16, "16_S96OjCxB0DE_Salsa_Intermediate_1_Salsa_Class_Online_Short_De", "Salsa Class Online - Short Demonstration of Take Her for a Walk", Some("Salsaventura Intermediate 1"), 36.5),
+    ExtraClipMeta("yt:salsaventura:17", "ojSdNmx_0ZU", Salsaventura, 17, "17_ojSdNmx_0ZU_Salsa_Intermediate_1_The_Walk", "The Walk", Some("Salsaventura Intermediate 1"), 600.0),
+    ExtraClipMeta("yt:salsaventura:18", "zUppGRMtf2Q", Salsaventura, 18, "18_zUppGRMtf2Q_Salsa_Intermediate_1_Butterfly_Hammerlock", "Butterfly Hammerlock", Some("Salsaventura Intermediate 1"), 708.0),
+    ExtraClipMeta("yt:salsaventura:19", "OxR3QHEkYjM", Salsaventura, 19, "19_OxR3QHEkYjM_Salsa_Intermediate_1_Salsa_Hammerlock_Cross_Body", "Salsa Hammerlock & Cross Body Turn Inside", Some("Salsaventura Intermediate 1"), 518.8),
+    ExtraClipMeta("yt:salsaventura:20", "lXS0v8Zj4AI", Salsaventura, 20, "20_lXS0v8Zj4AI_Salsa_Intermediate_1_Drop_Catch_2", "Drop & Catch #2", Some("Salsaventura Intermediate 1"), 433.5),
+    ExtraClipMeta("yt:salsaventura:21", "NckDoCBlXRk", Salsaventura, 21, "21_NckDoCBlXRk_Salsa_Intermediate_2_Cross_Body_Lead_Plus", "Cross Body Lead Plus", Some("Salsaventura Intermediate 2"), 370.8),
+    ExtraClipMeta("yt:salsaventura:22", "Zw9Q9eTbTFw", Salsaventura, 22, "22_Zw9Q9eTbTFw_Salsa_Intermediate_2_Double_Right_Turn_The_Fake", "Double Right Turn - The Fake Copa #1", Some("Salsaventura Intermediate 2"), 510.8),
+    ExtraClipMeta("yt:salsaventura:23", "k6Tjiy1fvDo", Salsaventura, 23, "23_k6Tjiy1fvDo_Salsa_Intermediate_2_Copa_Detailed_explanation", "Copa", Some("Salsaventura Intermediate 2"), 399.6),
+    ExtraClipMeta("yt:salsaventura:24", "rruiNGjTH7Y", Salsaventura, 24, "24_rruiNGjTH7Y_Salsa_Intermediate_2_Embraced_Paperclip", "Embraced Paperclip", Some("Salsaventura Intermediate 2"), 315.0),
+    ExtraClipMeta("yt:salsaventura:25", "SlStW1k05R8", Salsaventura, 25, "25_SlStW1k05R8_Salsa_Intermediate_2_Take_her_for_a_Walk_Turn", "Take her for a Walk & Turn", Some("Salsaventura Intermediate 2"), 220.2),
+    ExtraClipMeta("yt:salsaventura:26", "6Zr4i-h3RWg", Salsaventura, 26, "26_6Zr4i-h3RWg_Salsa_Intermediate_3_Spiral_Turn", "Spiral Turn", Some("Salsaventura Intermediate 3"), 341.8),
+    ExtraClipMeta("yt:salsaventura:27", "zErkajwd1RA", Salsaventura, 27, "27_zErkajwd1RA_Salsa_Intermediate_3_Ladies_How_to_prepair_for_a", "Ladies, How to prepair for a turn in Salsa dancing after a check", Some("Salsaventura Intermediate 3"), 493.3),
+    ExtraClipMeta("yt:salsaventura:28", "qeB52pvtsgE", Salsaventura, 28, "28_qeB52pvtsgE_Salsa_Intermediate_3_Enchufa_Hook_Turn_FOUTE_OMS", "Enchufa Hook Turn", Some("Salsaventura Intermediate 3"), 306.6),
+    ExtraClipMeta("yt:salsaventura:29", "PM_7RMu1PGg", Salsaventura, 29, "29_PM_7RMu1PGg_Salsa_Intermediate_3_Embraced_Paperclip_2", "Embraced Paperclip #2", Some("Salsaventura Intermediate 3"), 315.0),
+    ExtraClipMeta("yt:salsaventura:30", "abSZVUMau78", Salsaventura, 30, "30_abSZVUMau78_Salsa_Intermediate_3_Reversed_Copa", "Reversed Copa", Some("Salsaventura Intermediate 3"), 212.7),
+    ExtraClipMeta("yt:salsaventura:31", "bZ4Zr7nq2TY", Salsaventura, 31, "31_bZ4Zr7nq2TY_Salsa_Advanced_1_Hammerlock_Copa_Wrap_including", "Hammerlock Copa Wrap including Ladies Styling", Some("Salsaventura Advanced 1"), 684.9),
+    ExtraClipMeta("yt:salsaventura:32", "eMsN0gc-NcY", Salsaventura, 32, "32_eMsN0gc-NcY_Salsa_Advanced_1_Enchufa_Hand_Slide_including_La", "Enchufa Hand Slide including Ladies Styling", Some("Salsaventura Advanced 1"), 807.0),
+    ExtraClipMeta("yt:salsaventura:33", "rl4kEV-c6aY", Salsaventura, 33, "33_rl4kEV-c6aY_Salsa_Advanced_1_Lead_Her_Around", "Lead Her Around", Some("Salsaventura Advanced 1"), 580.5),
+    ExtraClipMeta("yt:salsaventura:34", "tKWqtvDJLL8", Salsaventura, 34, "34_tKWqtvDJLL8_Salsa_Advanced_1_Copa_Around_the_World", "Copa Around the World", Some("Salsaventura Advanced 1"), 644.0),
+    ExtraClipMeta("yt:salsaventura:35", "mLnXPlcu_V0", Salsaventura, 35, "35_mLnXPlcu_V0_Salsa_Advanced_1_Salsa_Sensual_Move_For_On_The_D", "Salsa Sensual Move For On The Dancefloor", Some("Salsaventura Advanced 1"), 340.6),
+    ExtraClipMeta("yt:salsaventura:36", "L5NiN2XHcs0", Salsaventura, 36, "36_L5NiN2XHcs0_Salsa_Advanced_2_Cuban_Hook_From_our_Salsa_Advan", "Cuban Hook", Some("Salsaventura Advanced 2"), 611.6),
+    ExtraClipMeta("yt:salsaventura:37", "zzzE6kMsgF4", Salsaventura, 37, "37_zzzE6kMsgF4_Salsa_Advanced_2_Back_to_Back_Enchufa_From_our_S", "Back to Back Enchufa", Some("Salsaventura Advanced 2"), 395.3),
+    ExtraClipMeta("yt:salsaventura:38", "FZ5wRvTnBKM", Salsaventura, 38, "38_FZ5wRvTnBKM_Salsa_Advanced_2_Surprised_Walk_In_Out", "Surprised Walk In & Out", Some("Salsaventura Advanced 2"), 545.2),
+    ExtraClipMeta("yt:salsaventura:39", "RHHedLkxe6Q", Salsaventura, 39, "39_RHHedLkxe6Q_Salsa_Advanced_2_Bring_Her_Back", "Bring Her Back", Some("Salsaventura Advanced 2"), 386.3),
+    ExtraClipMeta("yt:salsaventura:40", "Bwj5Iv3f4o0", Salsaventura, 40, "40_Bwj5Iv3f4o0_Salsa_Advanced_2_Flick_Hammerlock_Thunderstorm", "Flick Hammerlock Thunderstorm", Some("Salsaventura Advanced 2"), 489.7),
+    ExtraClipMeta("yt:salsaventura:41", "LGj3XPGWzb4", Salsaventura, 41, "41_LGj3XPGWzb4_Salsa_Advanced_3_Go_With_the_Flow_From_our_Salsa", "Go With the Flow", Some("Salsaventura Advanced 3"), 358.9),
+    ExtraClipMeta("yt:salsaventura:42", "E3rhxH_rlsE", Salsaventura, 42, "42_E3rhxH_rlsE_Salsa_Advanced_3_Paperclip_Enchufa_From_our_Sals", "Paperclip Enchufa", Some("Salsaventura Advanced 3"), 574.0),
+    ExtraClipMeta("yt:salsaventura:43", "Z7VWeHME4lw", Salsaventura, 43, "43_Z7VWeHME4lw_Salsa_Advanced_3_Fake_Copa_Keep_Turning_From_our", "Fake Copa Keep Turning", Some("Salsaventura Advanced 3"), 535.2),
+    ExtraClipMeta("yt:salsaventura:44", "mvhL-zhcYOg", Salsaventura, 44, "44_mvhL-zhcYOg_Salsa_Advanced_3_Show_the_World", "Show the World", Some("Salsaventura Advanced 3"), 327.4),
+    ExtraClipMeta("yt:salsaventura:45", "q8Gt-QlmSS8", Salsaventura, 45, "45_q8Gt-QlmSS8_Salsa_Advanced_3_Arm_Wrap_Cross_on_6", "Arm Wrap Cross on 6", Some("Salsaventura Advanced 3"), 514.3),
+    ExtraClipMeta("yt:salsaventura:46", "vt-n8B5nEAU", Salsaventura, 46, "46_vt-n8B5nEAU_Salsa_Advanced_3_Embrace_Enchufa_with_Cross_on_3", "Embrace Enchufa with Cross on 3", Some("Salsaventura Advanced 3"), 580.7),
   )
 
   private val byId: Map[String, ExtraClipMeta] = Catalog.map(m => m.id -> m).toMap

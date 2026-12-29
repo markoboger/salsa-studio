@@ -91,7 +91,7 @@ object CameraPreset:
     (c, u, n)
 
   /** The camera pose of a preset for the couple's placements (world); None for Free. */
-  def pose(preset: CameraPreset, leader: Placement, follower: Placement): Option[CameraPose] =
+  def pose(preset: CameraPreset, leader: Placement, follower: Placement, aspect: Double = RearAspect): Option[CameraPose] =
     val (c, u, n) = frame(leader, follower)
     def at(p: Vec2, y: Double) = Vec3(p.x, y, p.z)
     preset match
@@ -99,13 +99,24 @@ object CameraPreset:
       case Front => Some(CameraPose(Vec3(c.x + 0.4, 1.9, c.z + 3.6), Vec3(c.x, 0.9, c.z)))
       case Top   => Some(CameraPose(Vec3(c.x, TopHeight, c.z + TopOffset), Vec3(c.x, 0.0, c.z)))
       case Side  => Some(CameraPose(at(c + n * SideDistance, SideHeight), at(c, LookHeight)))
-      case BehindLeader =>
-        Some(CameraPose(at(leader.anchor - u * ShoulderBack + n * ShoulderSide, ShoulderHeight), at(follower.anchor, PartnerLook)))
-      case BehindFollower =>
-        Some(CameraPose(at(follower.anchor + u * ShoulderBack + n * ShoulderSide, ShoulderHeight), at(leader.anchor, PartnerLook)))
+      case BehindLeader   => Some(rearPose(leaderSide = true))
+      case BehindFollower => Some(rearPose(leaderSide = false))
       case Video         => None // see videoPose
       case Leaderboard   => None // see leaderboardPose
       case Followerboard => None // see leaderboardPose
+
+  /** Leader and Follower views: behind the dancer, at the same distance from the origin (3.91 m) and the same height as
+    * before, rotated further around behind the dancer (Leader toward -x, Follower toward +x), looking at the couple.
+    */
+  val RearAspect: Double       = 1440.0 / 900.0
+  val RearCameraHeight: Double = 1.16
+  val RearLookHeight: Double   = 0.96
+  val RearCameraX: Double      = -1.85
+  val RearCameraZ: Double      = 3.45
+
+  def rearPose(leaderSide: Boolean): CameraPose =
+    val x = if leaderSide then RearCameraX else -RearCameraX
+    CameraPose(Vec3(x, RearCameraHeight, RearCameraZ), Vec3(0, RearLookHeight, 0))
 
   /** Does the camera look (almost) straight down? */
   def looksStraightDown(position: Vec3, target: Vec3): Boolean =

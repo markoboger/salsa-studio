@@ -33,6 +33,7 @@ object StudioBarVideoFilter:
   val Open   = "Open"
   val Cuddle = "Cuddle"
   val Siete  = "SieteFollower"
+  val Sweetheart = "Sweetheart"
 
   /** "None": closed embrace / no hand-to-hand hold. The other values are the HandHoldChoice holds. */
   val NoneHold: String = "None"
@@ -152,6 +153,19 @@ object StudioBarVideoFilter:
     c.category.exists(_.toLowerCase.contains("abrazando")) || c.slug.toLowerCase.contains("candado") ||
       text(c).contains("cuddle")
 
+  /** Abrazala (R to R): an embracing figure, listed under Cuddle as a further position; it still starts in Open. */
+  private def isAbrazala(c: YoutubeTrainingClip): Boolean = text(c).contains("abrazala")
+
+  private def isSweetheart(c: YoutubeTrainingClip): Boolean =
+    text(c).contains("sweetheart")
+
+  /** Further positions a clip passes through, besides its starting position (the head of positionsOf, which the
+    * boards' known start state uses). Appended, never put first, so the starting position stays unchanged.
+    */
+  private def furtherPositions(c: YoutubeTrainingClip): Vector[String] =
+    (if isSiete(c) then Vector(Siete) else Vector.empty) ++ (if isCuddle(c) || isAbrazala(c) then Vector(Cuddle) else Vector.empty) ++
+      (if isSweetheart(c) then Vector(Sweetheart) else Vector.empty)
+
   /** Positions of a clip: Closed for the closed basic step, Closed and Open for the closed-open transition,
     * SieteFollower for the Siete family, Cuddle for the embracing figures (Abrazando, Candado), else Open.
     */
@@ -160,7 +174,8 @@ object StudioBarVideoFilter:
     else if isClosed(c) then Vector(Closed)
     else
       val extra = (if isSiete(c) then Vector(Siete) else Vector.empty) ++ (if isCuddle(c) then Vector(Cuddle) else Vector.empty)
-      if extra.isEmpty then Vector(Open) else extra
+      if extra.isEmpty then Vector(Open) ++ furtherPositions(c).filterNot(_ == Open)
+      else (extra ++ furtherPositions(c)).distinct
 
   /** Handholds of a clip: the video category where it names the hold ("A una mano (R to R)", "Con dos manos
     * (cruzadas)"), "None" for the closed embrace, else the analysed starting hold.
@@ -181,9 +196,18 @@ object StudioBarVideoFilter:
   private def clipVideo(c: YoutubeTrainingClip): StudioVideo =
     StudioVideo(c.id, "slug:" + c.slug.toLowerCase, c.menuLabel, c.author, positionsOf(c), handholdsOf(c))
 
-  /** Every video of the Video menu, in its order: the Library of Dance takes, then the YouTube training clips. */
+  private var cachedCatalogRef: Vector[YoutubeTrainingClip] = null
+  private var cachedVideos: Vector[StudioVideo] = Vector.empty
+
+  /** Every video of the Video menu, in its order: the Library of Dance takes, then the YouTube training clips.
+    * Cached by reference equality on YoutubeTrainingClips.catalog so per-frame or UI queries never re-parse all clips.
+    */
   def Videos: Vector[StudioVideo] =
-    CaptureTake.values.toVector.map(libraryVideo) ++ YoutubeTrainingClips.catalog.map(clipVideo)
+    val cat = YoutubeTrainingClips.catalog
+    if !(cat eq cachedCatalogRef) then
+      cachedVideos = CaptureTake.values.toVector.map(libraryVideo) ++ cat.map(clipVideo)
+      cachedCatalogRef = cat
+    cachedVideos
 
   def videoOf(menuValue: String): Option[StudioVideo] = Videos.find(_.menuValue == menuValue)
 
@@ -331,3 +355,36 @@ object StudioBarVideoFilter:
   /** Cascading non-empty default, Figure -> Author: the first author the Author dropdown offers for the video figure. */
   def defaultAuthor(position: Option[String], handhold: Option[String], figureKey: Option[String], videos: Vector[StudioVideo] = Videos): Option[String] =
     figureKey.flatMap(f => barAuthorOptions(position, handhold, Some(f), videos).headOption)
+
+  /** Option value prefix of one individual video in the Figure dropdown (followed by the video's menuValue). */
+  val VideoClipPrefix: String = "videoclip:"
+
+  /** The videos of the Figure dropdown, one entry per video (videos that share a figure key, e.g. El Uno or Setenta of
+    * two authors, stay separate entries), in dropdown order.
+    */
+  def barVideoEntries(position: Option[String], handhold: Option[String], videos: Vector[StudioVideo] = Videos): Vector[StudioVideo] =
+    barVideos(position, handhold, videos)
+
+  /** Display labels of a video list: a label that occurs more than once gets " (1)", " (2)", ... in list order; a label
+    * that occurs once stays unchanged. The trailing " (N)" author count is not part of the label here.
+    */
+  def disambiguateLabels(labels: Vector[String]): Vector[String] =
+    val counts = labels.groupBy(identity).view.mapValues(_.size).toMap
+    val seen = scala.collection.mutable.Map.empty[String, Int]
+    labels.map { l =>
+      if counts.getOrElse(l, 0) <= 1 then l
+      else
+        val n = seen.getOrElse(l, 0) + 1
+        seen(l) = n
+        s"$l ($n)"
+    }
+
+  /** Next (+1) / previous (-1) entry of a list, wrapping around; None for an empty list. An unknown current entry
+    * starts at the first (next) or last (previous) entry.
+    */
+  def stepInList(list: Vector[String], current: Option[String], delta: Int): Option[String] =
+    if list.isEmpty then None
+    else
+      current.flatMap(c => list.indexOf(c) match { case -1 => None; case i => Some(i) }) match
+        case Some(i) => Some(list(((i + delta) % list.size + list.size) % list.size))
+        case None    => Some(if delta >= 0 then list.head else list.last)

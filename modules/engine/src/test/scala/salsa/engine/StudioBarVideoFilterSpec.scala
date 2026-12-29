@@ -49,6 +49,7 @@ class StudioBarVideoFilterSpec extends AnyFunSuite:
     assert(lr.contains("lib:crossbody-lead"))
     assert(!lr.contains("slug:basicstep_closed"))
     val rr = barFigureOptions(Some(Open), Some("RightRight")).map(_._1)
+    // Abrazala is now listed under Cuddle as well, but still starts in Open (Right-Right hand hold)
     assert(rr.contains("slug:abrazala"))
     assert(rr.contains("slug:dedo"))
     assert(!rr.contains("lib:crossbody-lead"))
@@ -147,6 +148,13 @@ class StudioBarSubtreeCountSpec extends AnyFunSuite:
       barPositionVideos(Some(Open)).count(_.figureKey == "slug:setenta"))
   }
 
+  test("Videos caches the derived catalog across repeated calls while YoutubeTrainingClips.catalog is unchanged") {
+    val first  = Videos
+    val second = Videos
+    assert(first eq second)
+    assert(first.size == CaptureTake.values.length + YoutubeTrainingClips.catalog.size)
+  }
+
 class StudioBarCascadeDefaultSpec extends AnyFunSuite:
   import StudioBarVideoFilter.*
   val holds: Vector[String] = HandHoldChoice.Options.map((h, _) => HandHoldChoice.value(h))
@@ -181,4 +189,115 @@ class StudioBarCascadeDefaultSpec extends AnyFunSuite:
     for p <- Position.values.map(_.toString); (k, _) <- barFigureOptions(Some(p), Some("LeftRight")) do
       val au = defaultAuthor(Some(p), Some("LeftRight"), Some(k))
       assert(au.isDefined && barResolve(Some(p), Some("LeftRight"), Some(k), au).isDefined, s"$p $k")
+  }
+
+class StudioBarPositionEnrichmentSpec extends AnyFunSuite:
+  import StudioBarVideoFilter.*
+
+  private def readFile(path: String): String =
+    scalajs.js.Dynamic.global.require("fs").readFileSync(path, "UTF-8").asInstanceOf[String]
+
+  /** takes + 84 Cuban clips + finished extra batches, as in the browser. */
+  private lazy val allVideos: Vector[StudioVideo] =
+    val index = PromptHmrTrainingIndex.decode(readFile("web/public/mocap/training_prompthmr/index.json"))
+    val extra = ExtraTrainingClips.finishedClips(index)
+    Videos ++ extra.filterNot(c => Videos.exists(_.menuValue == c.id)).map { c =>
+      StudioVideo(c.id, "slug:" + c.slug.toLowerCase, c.menuLabel, c.author, positionsOf(c), handholdsOf(c))
+    }
+
+  test("Sweetheart clips are danced in Sweetheart (after their Open start)") {
+    val sw = allVideos.filter(_.menuValue.startsWith("yt:library_of_dance_more:sw"))
+    assert(sw.size == 3, sw.map(_.menuValue))
+    sw.foreach(v => assert(v.positions == Vector(Open, Sweetheart), v.menuValue))
+    val combo = allVideos.find(_.menuValue == "yt:library_of_dance_more:wim").get
+    assert(combo.positions == Vector(Open, Sweetheart))
+    assert(allVideos.count(_.positions.contains(Sweetheart)) == 4)
+  }
+
+  test("Abrazala is a Cuddle figure (after its Open start)") {
+    assert(allVideos.find(_.menuValue == "yt:ekuRErhF_l4:24").get.positions == Vector(Open, Cuddle))
+    assert(allVideos.count(_.positions.contains(Cuddle)) == 6)
+  }
+
+  test("Siete family including Siete Setenta is SieteFollower") {
+    assert(allVideos.count(_.positions.contains(Siete)) == 6)
+    assert(allVideos.find(_.menuValue == "yt:ekuRErhF_l4:03").get.positions == Vector(Siete))
+  }
+
+  test("the starting position (head) stays as before, so knownStartState and the boards do not change") {
+    allVideos.filter(_.menuValue.startsWith("yt:")).foreach { v =>
+      val clip = YoutubeTrainingClips.catalog.find(_.id == v.menuValue).orElse(
+        ExtraTrainingClips.finishedClips(PromptHmrTrainingIndex.decode(readFile("web/public/mocap/training_prompthmr/index.json")))
+          .find(_.id == v.menuValue))
+      clip.foreach { c =>
+        val (pos, _) = YoutubeClipBoard.knownStartState(c)
+        assert(pos.map(_.toString) == v.positions.headOption.flatMap(p => Position.values.find(_.toString == p)).map(_.toString), v.menuValue)
+      }
+    }
+    assert(allVideos.find(_.menuValue == "yt:library_of_dance_more:swb").flatMap(v => Position.values.find(_.toString == v.positions.head)) == Some(Position.Open))
+    assert(allVideos.find(_.menuValue == "yt:K9jNJCZ420E:03").get.positions == Vector(Closed, Open))
+  }
+
+  test("every position of every video is a Position enum value") {
+    val names = Position.values.map(_.toString).toSet
+    allVideos.foreach(v => v.positions.foreach(p => assert(names.contains(p), s"${v.menuValue}: $p")))
+  }
+
+class StudioBarDuplicateVideoSpec extends AnyFunSuite:
+  test("videos sharing a figure key stay separate entries of the Figure dropdown") {
+    val entries = StudioBarVideoFilter.barVideoEntries(Some(StudioBarVideoFilter.Open), None)
+    val elUno = entries.filter(_.figureKey.endsWith("eluno"))
+    assert(elUno.size >= 2, elUno.map(_.menuValue).toString)
+    assert(elUno.map(_.menuValue).distinct.size == elUno.size)
+    assert(entries.map(_.menuValue).distinct.size == entries.size)
+  }
+
+  test("duplicate display names get (1), (2), ...; unique names stay unchanged") {
+    assert(StudioBarVideoFilter.disambiguateLabels(Vector("El Uno", "Setenta", "El Uno", "Sombrero", "Setenta")) ==
+      Vector("El Uno (1)", "Setenta (1)", "El Uno (2)", "Sombrero", "Setenta (2)"))
+    assert(StudioBarVideoFilter.disambiguateLabels(Vector("A", "B")) == Vector("A", "B"))
+    assert(StudioBarVideoFilter.disambiguateLabels(Vector.empty) == Vector.empty)
+  }
+
+  test("ArrowDown / ArrowUp step to the next / previous video of the filtered list, wrapping around") {
+    val list = Vector("a", "b", "c")
+    assert(StudioBarVideoFilter.stepInList(list, Some("a"), 1) == Some("b"))
+    assert(StudioBarVideoFilter.stepInList(list, Some("c"), 1) == Some("a"))
+    assert(StudioBarVideoFilter.stepInList(list, Some("a"), -1) == Some("c"))
+    assert(StudioBarVideoFilter.stepInList(list, Some("b"), -1) == Some("a"))
+    assert(StudioBarVideoFilter.stepInList(list, None, 1) == Some("a"))
+    assert(StudioBarVideoFilter.stepInList(list, None, -1) == Some("c"))
+    assert(StudioBarVideoFilter.stepInList(list, Some("zz"), 1) == Some("a"))
+    assert(StudioBarVideoFilter.stepInList(Vector.empty, None, 1) == None)
+  }
+
+  test("the Controls bar is a collapsible bar of its own, labelled Controls, next to Sound") {
+    assert(UiBar.values.contains(UiBar.Controls))
+    assert(CollapsibleBars.MenuLabel == "Controls")
+    val wide = CollapsibleBars.defaultState(narrow = false)
+    assert(!wide(UiBar.Controls)) // collapsed by default
+    assert(CollapsibleBars.toggle(wide, UiBar.Controls, narrow = false)(UiBar.Controls))
+    assert(!CollapsibleBars.toggle(wide, UiBar.Controls, narrow = false)(UiBar.Sound))
+  }
+
+class UnifiedPositionDropdownSpec extends AnyFunSuite:
+  import salsa.dsl.Position
+
+  test("the unified Position dropdown lists every Studio position, including the ones without videos (0)") {
+    val names = Position.values.toVector.map(_.toString)
+    assert(names == Vector("Closed", "HalfOpen", "Open", "Cuddle", "Sweetheart", "ShadowFollower", "ShadowLeader",
+      "SieteFollower", "FalseSieteFollower", "SieteLeader", "FalseSieteLeader"))
+    val zero = names.filter(p => ClipTags.positionAnyCount(StudioBarVideoFilter.Videos.map(v =>
+      CatalogEntry(v.menuValue, v.menuValue, v.figureLabel, v.author, "youtube", v.positions, v.handholds, v.figureKey, Set.empty)), p) == 0)
+    assert(zero.contains("HalfOpen"))
+    assert(zero.contains("ShadowFollower") && zero.contains("ShadowLeader"))
+    assert(zero.contains("FalseSieteFollower") && zero.contains("FalseSieteLeader") && zero.contains("SieteLeader"))
+  }
+
+  test("positions of the Studio dropdown missing from the Tags Position facet are kept in the union") {
+    val tagPositions = Set("Closed", "Open", "Cuddle", "Sweetheart", "SieteFollower")
+    val union = Position.values.toVector.map(_.toString)
+    assert(tagPositions.subsetOf(union.toSet))
+    assert(union.filterNot(tagPositions.contains) == Vector("HalfOpen", "ShadowFollower", "ShadowLeader",
+      "FalseSieteFollower", "SieteLeader", "FalseSieteLeader"))
   }

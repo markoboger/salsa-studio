@@ -34,7 +34,7 @@ TAXONOMY: "OrderedDict[str, tuple[str, str]]" = OrderedDict([
     # Style (dance style / timing as taught by the source)
     ("Cuban", (STYLE, "Cuban salsa / Casino, circular figures (Rueda de Casino vocabulary)")),
     ("Linear", (STYLE, "Linear salsa (slot), Cross-Body based")),
-    ("On1", (STYLE, "Taught and counted On1 (explicit in the source titles)")),
+    ("ON1", (STYLE, "Danced and counted ON1: every video of the catalog")),
     # Level
     ("Basic", (LEVEL, "Beginner level (Dance Dojo 'Beginner', basic steps, first figures)")),
     ("Intermediate", (LEVEL, "Intermediate level")),
@@ -83,6 +83,16 @@ TAXONOMY: "OrderedDict[str, tuple[str, str]]" = OrderedDict([
     ("Hesitation", (FIGURE, "Hesitation / checks")),
     # Element: cross-cutting movement properties
     ("Turn", (ELEMENT, "Contains any turn or spin")),
+    ("Turn Left", (ELEMENT, "Contains a left turn (counter-clockwise from turning dancer's perspective)")),
+    ("Turn Right", (ELEMENT, "Contains a right turn (clockwise from turning dancer's perspective)")),
+    ("Half Turn", (ELEMENT, "Contains a half turn (~180°)")),
+    ("Full Turn", (ELEMENT, "Contains a full turn (~360°)")),
+    ("1.5 Turns", (ELEMENT, "Contains one and a half turns (~540°)")),
+    ("Multiple Turns", (ELEMENT, "Contains two or more turns (≥720°)")),
+    ("Turn on 1", (ELEMENT, "Contains a turn starting on count 1")),
+    ("Turn on 3", (ELEMENT, "Contains a turn starting on count 3")),
+    ("Turn on 5", (ELEMENT, "Contains a turn starting on count 5")),
+    ("Turn on 7", (ELEMENT, "Contains a turn starting on count 7")),
     ("Hand Change", (ELEMENT, "Hand change / behind-the-back hand change / hand switch")),
     ("Walk / Traveling", (ELEMENT, "Traveling figures, walks, paseos")),
     ("Break", (ELEMENT, "Breaks (back break, crossover break, fallaway break)")),
@@ -92,6 +102,8 @@ TAXONOMY: "OrderedDict[str, tuple[str, str]]" = OrderedDict([
     ("Closed Position", (POSITION, "Starts / danced in closed position")),
     ("Open Position", (POSITION, "Starts / danced in open position")),
     ("Cuddle Position", (POSITION, "Cuddle / embracing position")),
+    ("Sweetheart Position", (POSITION, "Sweetheart position (side by side, same direction, both hands held)")),
+    ("Siete Position", (POSITION, "Siete position (Siete family, dancers offset to their own left)")),
 ])
 
 def _strip(s: str) -> str:
@@ -104,7 +116,7 @@ def tag_id(name: str) -> str:
 
 # Search aliases (Spanish / spelling variants) -> tag. Used by the UI search, not stored per clip.
 ALIASES = {
-    "casino": "Cuban", "rueda": "Cuban", "cubana": "Cuban", "on 1": "On1", "on-1": "On1", "la style": "Linear",
+    "casino": "Cuban", "rueda": "Cuban", "cubana": "Cuban", "on 1": "ON1", "on-1": "ON1", "on1": "ON1", "la style": "Linear",
     "ny style": "Linear", "beginner": "Basic", "basico": "Basic",
     "cross body": "Cross Body Lead", "crossbody": "Cross Body Lead", "cross-body": "Cross Body Lead",
     "dile que no": "Dile Que No", "enchufla": "Enchufla", "70": "Setenta", "setenta": "Setenta",
@@ -364,12 +376,15 @@ TURN_WORDS = [r"\bturns?\b", r"\bspins?\b", r"\b360\b", r"vuelta", r"enchufla", 
 
 
 def style_tags(c: dict) -> list[str]:
-    if c["batch"] == "dance_dojo_on1":
-        return ["Linear", "On1"]
+    # ON1 is a tag of every video of the catalog (YouTube clips and built-in Library of Dance takes); the synthesized
+    # DSL figures (salsa_studio) are not videos and do not get it.
+    on1 = [] if c["batch"] == "salsa_studio" else ["ON1"]
+    if c["batch"] in ("dance_dojo_on1", "salsaventura"):
+        return ["Linear"] + on1
     if c["batch"] in ("library_of_dance_more", "library_of_dance"):
-        return ["Linear"]
+        return ["Linear"] + on1
     if c["batch"] == "training_84":
-        return ["Cuban"]
+        return ["Cuban"] + on1
     if c["batch"] == "salsa_studio":
         return ["Cuban"] if "guapea" in c["slug"].lower() else ["Linear"]
     raise ValueError(f"unknown batch {c['batch']} for {c['id']}")
@@ -380,7 +395,7 @@ CUBAN_BASIC = ["basicstep", "dilequeno", "guapea", "positionchange", "enchufla"]
 
 def level_tag(c: dict, text: str, label_text: str | None = None) -> str:
     label_text = text if label_text is None else label_text
-    if c["batch"] == "dance_dojo_on1":
+    if c["batch"] in ("dance_dojo_on1", "salsaventura"):
         cat = norm(c.get("category")) + " " + text
         if "advanced" in norm(c.get("category")):
             return "Advanced"
@@ -413,10 +428,14 @@ def level_tag(c: dict, text: str, label_text: str | None = None) -> str:
     raise ValueError(c["id"])
 
 
+#: Synthesized DSL figures whose Studio bar position is Closed (ClipTags.dslPlacement).
+CLOSED_BY_DEFAULT = {"dsl:basicStep"}
+
+
 def position_tags(c: dict, text: str) -> list[str]:
     out = []
     slug = norm(c["slug"])
-    if c["id"] in ("take:basic",):
+    if c["id"] in ("take:basic", "dsl:basicStep"):
         return ["Closed Position"]
     if has(text, r"transition") and has(text, r"closed", r"cerrado") or "closed open transition" in slug:
         return ["Closed Position", "Open Position"]
@@ -426,6 +445,13 @@ def position_tags(c: dict, text: str) -> list[str]:
         out.append("Open Position")
     if has(text, r"cuddle", r"abrazando", r"abrazala", r"embrace"):
         out.append("Cuddle Position")
+    if has(text, r"sweetheart"):
+        out.append("Sweetheart Position")
+    if (has(text, r"siete") or "siete" in norm(c.get("category") or "")) and not has(text, r"siesta"):
+        out.append("Siete Position")
+    # Every other clip is danced in open position (the Studio bar's Position dropdown treats it as Open too).
+    if not out and c["id"] not in CLOSED_BY_DEFAULT:
+        out.append("Open Position")
     return out
 
 
@@ -476,12 +502,43 @@ def order_tags(tags: set[str]) -> list[str]:
     return sorted(tags, key=lambda t: (FACET_ORDER.index(TAXONOMY[t][0]), idx[t]))
 
 
-def tag_clip(c: dict) -> dict:
+TURN_DIRECTION_TAGS = {"left": "Turn Left", "right": "Turn Right"}
+TURN_AMOUNT_TAGS = {"half": "Half Turn", "full": "Full Turn", "1.5": "1.5 Turns", "multiple": "Multiple Turns"}
+TURN_START_COUNT_TAGS = {1: "Turn on 1", 3: "Turn on 3", 5: "Turn on 5", 7: "Turn on 7"}
+
+
+def load_clip_turns(turns_path: str | None = None) -> dict[str, list[dict]]:
+    if turns_path is None:
+        turns_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clip_turns.json")
+    if not os.path.exists(turns_path):
+        return {}
+    raw = json.load(open(turns_path, encoding="utf-8")).get("clips", {})
+    return {cid: entry.get("turns", []) for cid, entry in raw.items() if not entry.get("skipped")}
+
+
+def motion_turn_tags(turns: list[dict]) -> list[str]:
+    if not turns:
+        return []
+    out = ["Turn"]
+    for t in turns:
+        d = TURN_DIRECTION_TAGS.get(t.get("direction"))
+        if d:
+            out.append(d)
+        a = TURN_AMOUNT_TAGS.get(t.get("amount"))
+        if a:
+            out.append(a)
+        sc = TURN_START_COUNT_TAGS.get(t.get("startCount"))
+        if sc:
+            out.append(sc)
+    return out
+
+
+def tag_clip(c: dict, turns_by_clip: dict[str, list[dict]] | None = None) -> dict:
     label = c["label"]
     code = c["id"].rsplit(":", 1)[-1]
     if c["batch"] == "library_of_dance_more" and code in LOD_LABEL_FIX:
         label = LOD_LABEL_FIX[code]
-    stem = "" if c["batch"] in ("dance_dojo_on1", "library_of_dance_more") else (c["slug"] or "")
+    stem = "" if c["batch"] in ("dance_dojo_on1", "library_of_dance_more", "salsaventura") else (c["slug"] or "")
     text = norm(" ".join([label or "", stem, c.get("category") or ""]))
     label_text = norm(label or "")
     tags: set[str] = set(style_tags(c))
@@ -489,6 +546,8 @@ def tag_clip(c: dict) -> dict:
     figs = figure_tags(c, text)
     tags.update(figs)
     tags.update(element_tags(c, text, figs))
+    if turns_by_clip is not None:
+        tags.update(motion_turn_tags(turns_by_clip.get(c["id"], [])))
     tags.update(position_tags(c, text))
     tags.update(MANUAL.get(c["id"], []))
     # a clip without any figure/element tag still gets the generic movement tag from its name: none expected
@@ -502,9 +561,10 @@ def tag_clip(c: dict) -> dict:
     ])
 
 
-def build(src: str) -> dict:
+def build(src: str, turns_path: str | None = None) -> dict:
     clips = load_catalog(src)
-    tagged = [tag_clip(c) for c in clips]
+    turns_by_clip = load_clip_turns(turns_path)
+    tagged = [tag_clip(c, turns_by_clip) for c in clips]
     counts = Counter(t for c in tagged for t in c["tags"])
     taxonomy = OrderedDict()
     for f in FACET_ORDER:

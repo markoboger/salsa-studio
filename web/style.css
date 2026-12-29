@@ -451,6 +451,7 @@ button.edit-align-switch.active { background: #0f766e; color: #ffffff; border-co
 .leaderboard-editor select.lb-level { max-width: 120px; padding: 4px 6px; font-size: 12px; font-weight: 600; background: #ffffff; color: #0f766e; border: 1px solid #cbd5e1; border-radius: 5px; }
 .leaderboard-editor .lb-bar-start-handhold { margin-left: 8px; font-size: 12px; font-weight: 600; color: #7e22ce; }
 .leaderboard-editor.follower .lb-bar-start-handhold { color: #be185d; }
+.leaderboard-editor .lb-bar-turns { margin-left: 8px; font-size: 12px; font-weight: 600; color: #7dd3fc; }
 
 /* YouTube training clip (Yant y Polina (Poly Na), jose lunares 2) as the studio background, behind the transparent canvas */
 /* YouTube training clip (Yant y Polina (Poly Na), jose lunares 2) on the 3D Video Wall: the iframe box is mapped onto
@@ -503,7 +504,7 @@ button.magnet-menu-btn { padding: 2px 6px; font-size: 11px; line-height: 1.2; }
 .magnet-strength-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .magnet-strength-label { color: #cbd5e1; font-size: 11px; }
 .magnet-strength-row input[type="range"] { flex: 1; accent-color: #14b8a6; }
-.magnet-strength-val { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; font-size: 11px; color: #e2e8f0; }
+.magnet-strength-val { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; font-size: 11px; color: #e2e8f0; }
 .magnet-pairs-grid { display: flex; flex-wrap: wrap; gap: 5px; }
 button.magnet-pair-pill {
   padding: 3px 8px;
@@ -516,4 +517,88 @@ button.magnet-pair-pill {
   cursor: pointer;
 }
 button.magnet-pair-pill.active { background: #0f766e; color: #ffffff; border-color: #5eead4; }
-button.magnet-pair-pill.overridden { border-color: #f5c542; }
+/* manually overridden magnet pairs are yellow (same palette as select.filter-active): filled when forced on, outlined when forced off */
+button.magnet-pair-pill.manual-on,
+button.magnet-pair-pill.active.manual-on { background: #f5c542; color: #1d2230; border-color: #f5c542; font-weight: 600; }
+button.magnet-pair-pill.manual-off { background: rgba(245, 197, 66, 0.16); color: #f5c542; border-color: #f5c542; border-style: dashed; }
+
+/* Main menu tag facet dropdowns (Style, Level, Figure, Element, Position), right after Tags */
+.panel.topbar select.tag-facet-select { max-width: 150px; font-size: 12px; padding: 3px 4px; }
+.panel.topbar select.tag-facet-select:disabled { opacity: 0.45; }
+
+/* Controls bar: collapsible like Sound, directly left of the Sound strip (placed by Main.placeControlsBar) */
+.controls-bar { position: fixed; right: 12px; top: 300px; z-index: 3; background: rgba(20, 24, 36, 0.82); padding: 6px; border-radius: 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; width: 210px; overflow-y: auto; font-size: 12px; }
+.controls-bar button.bar-toggle { width: 100%; }
+.controls-bar.collapsed { width: 92px; background: transparent; padding: 0; }
+.controls-bar.collapsed > :not(button.bar-toggle) { display: none; }
+.controls-bar .controls-section { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.controls-bar .controls-section:empty { display: none; }
+.controls-bar .segmented, .controls-bar .edit-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.controls-bar .edit-align-bar { display: flex; flex-direction: column; gap: 4px; }
+.controls-bar .magnet-control-wrap { display: flex; gap: 4px; }
+.controls-bar .magnet-control-wrap .magnet-toggle-btn { flex: 1; }
+.controls-bar .capture-field { display: flex; flex-direction: row; align-items: center; gap: 6px; color: #c9d1ea; }
+.controls-bar label { color: #c9d1ea; display: flex; align-items: center; gap: 6px; }
+
+/* active main menu filters are highlighted in yellow */
+.panel.topbar select.filter-active { background: #f5c542; color: #1d2230; border-color: #f5c542; font-weight: 600; }
+.panel.topbar select.filter-active option { background: #232838; color: #eef; font-weight: normal; }
+/* magnet settings inline in the Controls bar */
+.controls-bar .magnet-popover.magnet-inline { position: static; display: flex; flex-direction: column; gap: 4px; width: auto; max-width: none; box-shadow: none; background: transparent; padding: 0; }
+.controls-bar .magnet-pairs-grid { display: flex; flex-wrap: wrap; gap: 3px; }
+.controls-bar .magnet-strength-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.controls-bar .magnet-strength-row input { width: 90px; }
+.controls-bar .magnet-popover-opts { display: flex; flex-direction: column; gap: 2px; }
+.controls-bar #edit-arms-bar, .controls-bar .edit-align-controls { display: flex; flex-direction: column; gap: 3px; }
+.controls-bar select { max-width: 100%; font-size: 12px; }
+.instrument-strip .sound-video-audio { pointer-events: auto; display: flex; align-items: center; gap: 4px; justify-content: center; background: rgba(20, 24, 36, 0.82); padding: 4px; border-radius: 8px; margin-top: 6px; color: #c9d1ea; font-size: 11px; }
+
+/* second header row: metadata of the current video / figure, below the main menu */
+.video-info-row { position: fixed; top: 120px; left: 12px; z-index: 3; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; background: rgba(20, 24, 36, 0.82); padding: 4px 10px; border-radius: 8px; font-size: 12px; color: #eef; max-width: calc(100vw - 260px); }
+.video-info-row .video-info-item { display: inline-flex; gap: 4px; white-space: nowrap; }
+.video-info-row .video-info-key { color: #9aa4c4; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; align-self: center; }
+.video-info-row .video-info-value { font-weight: 600; }
+.video-info-row .video-info-item[data-field="Phrase & Count"] .video-info-value { color: #f5c542; font-variant-numeric: tabular-nums; }
+
+/* compact Sound without the Band instruments: start at the top of the strip, Controls below it */
+.instrument-strip { justify-content: flex-start !important; top: 368px !important; }
+@media (max-width: 700px) { .instrument-strip { top: auto !important; justify-content: flex-end !important; } }
+
+/* Video audio in Sound: same look as the Music / Metronome toggles */
+.instrument-strip button.sound-video-audio-btn { pointer-events: auto; display: flex; align-items: center; gap: 6px; width: 92px; margin-top: 6px; padding: 5px 6px; font-size: 12px; text-align: left; }
+.instrument-strip button.sound-video-audio-btn::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #f5c542; }
+.instrument-strip button.sound-video-audio-btn.muted { background: #6b2a33; border-color: #e2555f; color: #ffd9dc; text-decoration: line-through; }
+.instrument-strip button.sound-video-audio-btn.muted::before { background: #e2555f; }
+.instrument-strip.collapsed button.sound-video-audio-btn { display: none; }
+.video-info-row a.video-info-link { color: #f5c542; text-decoration: underline; cursor: pointer; }
+/* tidy, compact Magnets and Edit Arms inside Controls */
+.controls-bar { gap: 4px; padding: 5px; }
+.controls-bar .controls-section { gap: 3px; }
+.controls-bar .magnet-popover.magnet-inline { gap: 3px; font-size: 11px; }
+.controls-bar .magnet-popover-opts label, .controls-bar .magnet-popover-opts .capture-field { font-size: 11px; }
+.controls-bar .magnet-pair-pill { padding: 2px 5px; font-size: 10px; }
+.controls-bar #edit-arms-bar, .controls-bar .edit-align-controls { gap: 2px; font-size: 11px; }
+
+/* old bottom video bar: its info is in the second header row */
+#capture-bar { display: none !important; }
+.panel.topbar { z-index: 6; }
+#video-info-row, #video-info-row a.video-info-link { pointer-events: auto; }
+#video-info-row { z-index: 4; }
+/* Figur verschieben inline in Controls: its move buttons wrap in rows so they fit without scrolling */
+.controls-bar #edit-align-bar .edit-align-controls { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; }
+.controls-bar #edit-align-bar .edit-align-controls button.edit-align-chip { flex: 1 1 auto; }
+.controls-bar #footprint-move-bar { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 0; }
+
+/* Sound menu: one continuous dark panel (like Controls / Camera) with internal sections instead of separate boxes. */
+.instrument-strip:not(.collapsed) { background: rgba(20, 24, 36, 0.82); padding: 6px; border-radius: 10px; width: 196px; bottom: auto; max-height: calc(100vh - 368px - 76px); overflow-y: auto; pointer-events: auto; }
+.instrument-strip:not(.collapsed) > .instrument-list,
+.instrument-strip:not(.collapsed) > .mute-list,
+.instrument-strip:not(.collapsed) > .voice-list,
+.instrument-strip:not(.collapsed) > .music-source-box,
+.instrument-strip:not(.collapsed) > .sound-video-audio { background: transparent; border-radius: 0; padding: 6px 2px; margin-top: 0; }
+.instrument-strip:not(.collapsed) > .mute-list,
+.instrument-strip:not(.collapsed) > .voice-list,
+.instrument-strip:not(.collapsed) > .music-source-box,
+.instrument-strip:not(.collapsed) > .sound-video-audio { border-top: 1px solid rgba(120, 132, 170, 0.28); }
+.instrument-strip:not(.collapsed) button.bar-toggle { margin-bottom: 2px; }
+@media (max-width: 700px) { .instrument-strip:not(.collapsed) { max-height: calc(100vh - 200px); } }

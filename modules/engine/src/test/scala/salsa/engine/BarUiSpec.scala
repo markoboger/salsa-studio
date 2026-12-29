@@ -93,9 +93,14 @@ class BarUiSpec extends AnyFunSuite with Matchers:
     CollapsibleBars.closeMenu(menu)(UiBar.Menu) shouldBe false
   }
 
-  test("collapsible bars: on a wide screen all bars start open and fold independently") {
+  test("collapsible bars: on a wide screen all bars start open except Controls and Sound, which start collapsed, and fold independently") {
     val wide = CollapsibleBars.defaultState(narrow = false)
-    wide.values.forall(identity) shouldBe true
+    wide.filter((b, _) => b != UiBar.Controls && b != UiBar.Sound).values.forall(identity) shouldBe true
+    wide(UiBar.Controls) shouldBe false
+    wide(UiBar.Sound) shouldBe false
+    // a click opens them
+    CollapsibleBars.toggle(wide, UiBar.Controls, narrow = false)(UiBar.Controls) shouldBe true
+    CollapsibleBars.toggle(wide, UiBar.Sound, narrow = false)(UiBar.Sound) shouldBe true
     val s = CollapsibleBars.toggle(wide, UiBar.Video, narrow = false)
     s(UiBar.Video) shouldBe false
     s(UiBar.Steps) shouldBe true

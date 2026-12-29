@@ -38,7 +38,7 @@ def _opt_float(key, default):
     return default if v is None else (None if v.lower() == "none" else float(v))
 COUNT_ONE = _opt_float("--count-one", 1.161)
 SECONDS_PER_COUNT = _opt_float("--seconds-per-count", 0.3111)
-VIDEO_FPS = 30000 / 1001
+VIDEO_FPS = _opt_float("--fps", 30000 / 1001)
 BODY_MODELS = os.environ.get("BODY_MODELS", "/Volumes/ORICO/rgb-mocap-prototype/models/body_models")
 MODELS = {
     "smplx": os.path.join(BODY_MODELS, "smplx", "SMPLX_NEUTRAL.npz"),

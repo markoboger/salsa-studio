@@ -177,7 +177,7 @@ object InstrumentStrip:
 
   /** Right edge, below the big count, above the bottom transport bar; narrow so it covers little of the scene. */
   val Css: String =
-    """.instrument-strip { position: fixed; right: 12px; top: 112px; bottom: 76px; width: 92px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; z-index: 2; }
+    """.instrument-strip { position: fixed; right: 12px; top: 112px; bottom: 76px; width: 136px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; z-index: 2; }
       |.instrument-strip .instrument-list { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; max-height: 100%; overflow-y: auto; background: rgba(20, 24, 36, 0.82); padding: 8px 6px; border-radius: 10px; }
       |.instrument-strip .strip-title { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa4c4; text-align: center; }
       |.instrument-strip button.instrument { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 6px; font-size: 12px; text-align: left; user-select: none; transition: opacity 120ms, background 120ms; }
@@ -202,6 +202,20 @@ object InstrumentStrip:
       |.instrument-strip button.lang-toggle.on { background: #34405c; border-color: #f5c542; color: #f5c542; font-weight: 700; }
       |.instrument-strip button.lang-toggle.off { color: #7d86a0; background: #232838; }
       |.instrument-strip button.lang-toggle.voice-off { opacity: 0.45; }
+      |.instrument-strip .music-source-box { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 8px; background: rgba(20, 24, 36, 0.88); padding: 8px 6px; border-radius: 10px; }
+      |.instrument-strip .music-source-list { display: flex; flex-direction: column; gap: 3px; }
+      |.instrument-strip .music-source-subtitle { font-size: 9px; letter-spacing: 0.04em; color: #9aa4c4; margin-top: 3px; padding-left: 2px; }
+      |.instrument-strip button.music-source-item { display: flex; align-items: flex-start; gap: 6px; width: 100%; padding: 4px 6px; font-size: 11px; line-height: 1.25; text-align: left; color: #c9d1ea; background: #232838; border: 1px solid #3c4664; border-radius: 6px; cursor: pointer; user-select: none; }
+      |.instrument-strip button.music-source-item::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 3px; border-radius: 50%; background: #4a5370; }
+      |.instrument-strip button.music-source-item:hover { border-color: #f5c542; }
+      |.instrument-strip button.music-source-item.on { background: #34405c; border-color: #f5c542; color: #fff; font-weight: 600; }
+      |.instrument-strip button.music-source-item.on::before { background: #f5c542; box-shadow: 0 0 4px #f5c542; }
+      |.instrument-strip .music-nudge-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; align-items: center; }
+      |.instrument-strip button.music-nudge-btn { padding: 3px 1px; font-size: 10px; text-align: center; background: #232838; color: #d0d7ee; border: 1px solid #3c4664; border-radius: 4px; cursor: pointer; }
+      |.instrument-strip button.music-nudge-btn:hover { background: #34405c; border-color: #f5c542; color: #f5c542; }
+      |.instrument-strip button.music-nudge-val { padding: 3px 1px; font-size: 9px; text-align: center; font-variant-numeric: tabular-nums; background: #1a1f2e; color: #f5c542; border: 1px solid #3c4664; border-radius: 4px; cursor: pointer; }
+      |.instrument-strip .music-attrib { font-size: 9px; line-height: 1.25; color: #9aa4c4; word-break: break-word; }
+      |.instrument-strip .music-attrib a { color: #9ec5ff; text-decoration: underline; }
       |""".stripMargin
 
   def injectCss(): Unit =

@@ -97,3 +97,24 @@ class ExtraTrainingClipsSpec extends AnyFunSuite with BeforeAndAfterEach:
     assert(PromptHmrTrainingIndex.entryFor("yt:K9jNJCZ420E:01", BodyModel.PromptHmrClothedCapture, gvhmr, index).exists(_.asset.contains("_prompthmr_")))
     assert(PromptHmrTrainingIndex.sourceLabel(BodyModel.FlowHmrClothedCapture, "yt:K9jNJCZ420E:01", gvhmr) == "GVHMR (Clothed, Capture)")
   }
+
+  test("the catalog knows all 46 Salsaventura clips and registers them with author Salsaventura and YouTube startSec") {
+    val svMeta = ExtraTrainingClips.Catalog.filter(_.id.startsWith(ExtraTrainingClips.SalsaventuraPrefix))
+    assert(svMeta.size == 46)
+    assert(svMeta.forall(_.author == ExtraTrainingClips.Salsaventura))
+    assert(ExtraTrainingClips.isExtraClipId("yt:salsaventura:01"))
+    val svIdx = Map(
+      "yt:salsaventura:01" -> TrainingMocapEntry(
+        "yt:salsaventura:01",
+        "mocap/training_prompthmr/salsaventura/01_wV8cDpJa2f4_Salsa_Beginners_1_Salsa_Basic_Step_for_the_Absol_prompthmr_smplx_clothed.glb",
+        44.96, 25.0, Some(187.0), Some(232.0)
+      )
+    )
+    assert(ExtraTrainingClips.registerFromIndex(svIdx))
+    val c = YoutubeTrainingClips.parse("yt:salsaventura:01").get
+    assert(c.author == "Salsaventura")
+    assert(c.videoId == "wV8cDpJa2f4")
+    assert(c.startSec == 187.0)
+    assert(c.youtubeUrl == "https://youtu.be/wV8cDpJa2f4?t=187")
+    assert(YoutubeTrainingClips.MenuAuthors.contains("Salsaventura"))
+  }

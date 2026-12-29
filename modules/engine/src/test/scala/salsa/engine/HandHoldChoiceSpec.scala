@@ -45,11 +45,11 @@ class HandHoldChoiceSpec extends AnyFunSuite:
     val i = items.indexOf(TopBar.Item.HandHold)
     assert(i > 0)
     assert(items(i - 1) == TopBar.Item.Position)
-    // KS-69: Figur (the figure option under the hand hold) sits between Handhaltung and Step
-    assert(items(i + 1) == TopBar.Item.Variation)
-    assert(items(i + 2) == TopBar.Item.Tags)
-    assert(items(i + 3) == TopBar.Item.Figure)
-    assert(TopBar.Item.Variation.label == "Figur")
+    // Author is inserted after Handhaltung; then the Figure and Element tag filters and the Video dropdown
+    assert(items(i + 1) == TopBar.Item.TagFigure)
+    assert(items(i + 2) == TopBar.Item.TagElement)
+    assert(items(i + 3) == TopBar.Item.Variation)
+    assert(TopBar.Item.Variation.label == "Video")
     assert(TopBar.Item.HandHold.label == "Handhaltung")
   }
 
